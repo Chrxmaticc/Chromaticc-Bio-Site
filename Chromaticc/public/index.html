@@ -44,7 +44,7 @@
   --r3:12px;
   --pill:999px;
   --f:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --mono:var(--f);
   --ease:cubic-bezier(.22,1,.36,1);
   --pad:clamp(18px,4vw,28px);
   --max:1120px;
@@ -102,8 +102,8 @@ p{margin:0}
   border-color:rgba(255,255,255,.13);box-shadow:0 16px 40px -28px #000;
 }
 .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;letter-spacing:-.04em;padding:4px 2px;flex:none}
-.brand svg{width:20px;height:20px;color:var(--accent-b);transition:transform .6s var(--ease)}
-.brand:hover svg{transform:rotate(90deg)}
+.brand svg{width:21px;height:21px;color:var(--accent-b);transform:rotate(-7deg);transition:transform .6s var(--ease)}
+.brand:hover svg{transform:rotate(3deg)}
 .nav-links{display:flex;align-items:center;gap:2px;margin-left:14px}
 .nav-links a{
   font-size:13px;font-weight:500;color:rgba(255,255,255,.55);letter-spacing:-.01em;
@@ -178,7 +178,15 @@ p{margin:0}
 .pill-tag:hover{border-color:var(--line3);background:rgba(255,255,255,.08)}
 .pill-tag b{color:var(--fg);font-weight:600}
 .hero h1{display:flex;align-items:center;justify-content:center;gap:.14em;flex-wrap:wrap}
-.hero h1 .logo{width:.62em;height:.62em;flex:none;margin-top:.04em;color:var(--accent-b);filter:drop-shadow(0 0 18px rgba(161,62,207,.45))}
+.hero h1 .home{
+  width:.72em;height:.72em;flex:none;margin-top:.02em;display:grid;place-items:center;
+  border-radius:26%;background:linear-gradient(160deg,#1d1222,#0a0a0a);
+  border:1px solid var(--accent-line);transform:rotate(-9deg);
+  box-shadow:0 16px 38px -18px var(--glow),inset 0 1px 0 rgba(255,255,255,.1);
+  transition:transform .7s var(--ease);
+}
+.hero h1:hover .home{transform:rotate(2deg)}
+.hero h1 .home svg{width:64%;height:64%;color:var(--accent-b);filter:drop-shadow(0 0 10px rgba(161,62,207,.45))}
 .hero-sub{
   max-width:34ch;margin:18px auto 0;color:var(--dim);font-size:clamp(.96rem,1.4vw,1.06rem);
   line-height:1.55;text-wrap:pretty;letter-spacing:-.012em;
@@ -572,7 +580,7 @@ footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24p
 <header class="nav" id="nav">
   <div class="nav-in">
     <a href="/" class="brand" aria-label="Chromaticc home">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="currentColor"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.5 22.6 24 10.5l13.5 12.1"/><path d="M14.6 21v17.6h18.8V21"/><path d="M20.8 38.6V29.9h6.4v8.7"/></svg>
       <span>chromaticc</span>
     </a>
     <nav class="nav-links" aria-label="Main">
@@ -616,7 +624,13 @@ footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24p
       </a>
 
       <h1 data-rv style="--dl:60ms">
-        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="currentColor"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="home" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M10.5 22.6 24 10.5l13.5 12.1"/>
+            <path d="M14.6 21v17.6h18.8V21"/>
+            <path d="M20.8 38.6V29.9h6.4v8.7"/>
+          </svg>
+        </span>
         chromaticc
       </h1>
 
@@ -1012,7 +1026,7 @@ footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24p
     <div class="f-grid">
       <div class="f-col f-brand">
         <a href="/" class="brand">
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none"><circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="currentColor"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 48 48" aria-hidden="true" width="21" height="21" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10.5 22.6 24 10.5l13.5 12.1"/><path d="M14.6 21v17.6h18.8V21"/><path d="M20.8 38.6V29.9h6.4v8.7"/></svg>
           <span>chromaticc</span>
         </a>
         <p>one page, built by you, on a canvas, in about a minute. made in a bedroom, not a boardroom.</p>

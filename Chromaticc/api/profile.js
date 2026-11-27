@@ -1150,6 +1150,8 @@ ${auroraCSS}
     });
   })();
   <\/script>
+  <a href="/report.html?u=${encodeURIComponent(ctx.user.username)}" rel="nofollow"
+     style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;font:600 9.5px/1 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.34);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">report</a>
 </body>
 </html>`;
 
