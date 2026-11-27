@@ -5,6 +5,7 @@
 //   /api/save-layout     → /api/data?op=save-layout
 //   /api/get-badges      → /api/data?op=badges
 //   /api/increment-view  → /api/data?op=view
+//   /api/guestbook       → /api/data?op=guestbook
 
 import { pool, requireAuth } from './_lib.js';
 
@@ -146,6 +147,63 @@ async function viewCount(req, res) {
   return res.status(405).json({ error: 'Method not allowed' });
 }
 
+/* ───────── guestbook ───────── */
+// Public: profiles embed this widget for signed-out visitors, so there is no
+// session. Reads and writes are keyed by the profile owner's username, and
+// every field is capped so a stranger cannot grow the row without limit.
+async function guestbook(req, res) {
+  if (req.method === 'GET') {
+    const username = String((req.query && req.query.username) || '').trim();
+    if (!username) return res.status(400).json({ message: 'Username required' });
+
+    try {
+      const r = await pool.query(
+        `SELECT g.author, g.text, g.created_at AS "createdAt"
+         FROM guestbook g
+         JOIN users u ON u.id = g.user_id
+         WHERE LOWER(u.username) = LOWER($1)
+         ORDER BY g.created_at DESC
+         LIMIT 200`,
+        [username]
+      );
+      return res.status(200).json(r.rows);
+    } catch (err) {
+      console.error('[guestbook:read]', err.message);
+      return res.status(500).json({ message: 'Server error' });
+    }
+  }
+
+  if (req.method === 'POST') {
+    const body = req.body || {};
+    const username = String(body.username || '').trim();
+    const text = String(body.text || '').trim().slice(0, 500);
+    const author = String(body.author || '').trim().slice(0, 40) || 'Anonymous';
+
+    if (!username || !text) return res.status(400).json({ message: 'Missing fields' });
+
+    try {
+      const owner = await pool.query(
+        'SELECT id FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1',
+        [username]
+      );
+      if (!owner.rows.length) return res.status(404).json({ message: 'No such user' });
+
+      const r = await pool.query(
+        `INSERT INTO guestbook (user_id, author, text)
+         VALUES ($1, $2, $3)
+         RETURNING author, text, created_at AS "createdAt"`,
+        [owner.rows[0].id, author, text]
+      );
+      return res.status(200).json({ success: true, entry: r.rows[0] });
+    } catch (err) {
+      console.error('[guestbook:write]', err.message);
+      return res.status(500).json({ message: 'Server error' });
+    }
+  }
+
+  return res.status(405).json({ message: 'Method not allowed' });
+}
+
 /* ───────── router ───────── */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -164,6 +222,7 @@ export default async function handler(req, res) {
       case 'save-layout': return await saveLayout(req, res);
       case 'badges': return await badges(req, res);
       case 'view': return await viewCount(req, res);
+      case 'guestbook': return await guestbook(req, res);
       default: return res.status(404).json({ message: 'Unknown data operation' });
     }
   } catch (err) {

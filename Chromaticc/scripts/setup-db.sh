@@ -59,6 +59,17 @@ CREATE INDEX IF NOT EXISTS moderation_events_open_idx
 CREATE INDEX IF NOT EXISTS moderation_events_hash_idx
   ON moderation_events (hash);
 
+CREATE TABLE IF NOT EXISTS guestbook (
+  id         bigserial PRIMARY KEY,
+  user_id    bigint NOT NULL,
+  author     text NOT NULL DEFAULT 'Anonymous',
+  text       text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS guestbook_user_idx
+  ON guestbook (user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS reports (
   id            bigserial PRIMARY KEY,
   page          text NOT NULL,
@@ -76,5 +87,5 @@ CREATE INDEX IF NOT EXISTS reports_open_idx
 SQL
 
 echo "→ tables present:"
-psql "$DATABASE_URL" -c "\dt blocked_hashes" -c "\dt moderation_events" -c "\dt reports"
+psql "$DATABASE_URL" -c "\dt blocked_hashes" -c "\dt moderation_events" -c "\dt guestbook" -c "\dt reports"
 echo "done."

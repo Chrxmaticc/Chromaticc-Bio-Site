@@ -17,6 +17,22 @@
       "destination": "/api/auth?op=logout"
     },
     {
+      "source": "/api/logout-all",
+      "destination": "/api/auth?op=logout-all"
+    },
+    {
+      "source": "/api/change-password",
+      "destination": "/api/auth?op=change-password"
+    },
+    {
+      "source": "/api/delete-account",
+      "destination": "/api/auth?op=delete-account"
+    },
+    {
+      "source": "/api/guestbook",
+      "destination": "/api/data?op=guestbook"
+    },
+    {
       "source": "/api/get-layout",
       "destination": "/api/data?op=layout"
     },

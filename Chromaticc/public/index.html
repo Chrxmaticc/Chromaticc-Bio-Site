@@ -37,8 +37,8 @@
   --card2:#141414;
   --fg:#f5f5f5;
   --dim:rgba(245,245,245,.55);
-  --dim2:rgba(255,255,255,.35);
-  --dim3:rgba(255,255,255,.18);
+  --dim2:rgba(255,255,255,.55);
+  --dim3:rgba(255,255,255,.48);
   --line:rgba(255,255,255,.07);
   --line2:rgba(255,255,255,.12);
   --line3:rgba(255,255,255,.22);
@@ -372,7 +372,8 @@ section[id]{scroll-margin-top:92px}
 .wc-6{grid-column:9/13;grid-row:4/7;transform:rotate(-1.9deg)}
 
 .wc-user{display:flex;align-items:center;gap:9px}
-.wc-ava{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fg);color:var(--ink-on);font-size:11px;font-weight:800;position:relative}
+/* two classes so .wc-user span below cannot dim the letter into the chip */
+.wc-user .wc-ava{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fg);color:var(--ink-on);font-size:11px;font-weight:800;position:relative}
 .wc-ava i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--accent-b);border:2px solid var(--card2)}
 .wc-user b{display:block;font-size:12px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
 .wc-user span{display:block;font-size:10px;color:var(--dim2);line-height:1.4}
@@ -622,7 +623,7 @@ footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24p
 /* dark values live in :root; light only swaps the same tokens */
 html[data-theme="light"]{
   --bg:#f4f4f1;--bg2:#ececea;--card:#ffffff;--card2:#f7f7f5;--fg:#0b0b0b;
-  --dim:rgba(10,10,10,.62);--dim2:rgba(10,10,10,.42);--dim3:rgba(10,10,10,.24);
+  --dim:rgba(10,10,10,.62);--dim2:rgba(10,10,10,.58);--dim3:rgba(10,10,10,.62);
   --line:rgba(0,0,0,.09);--line2:rgba(0,0,0,.15);--line3:rgba(0,0,0,.34);
   --glass:rgba(0,0,0,.04);
   --accent:#0b0b0b;--accent-b:#0b0b0b;--accent-soft:rgba(0,0,0,.08);--accent-line:rgba(0,0,0,.22);--glow:rgba(0,0,0,.16);

@@ -5,9 +5,12 @@
 //   /api/signup → /api/auth?op=signup
 //   /api/verify → /api/auth?op=verify
 //   /api/logout → /api/auth?op=logout
+//   /api/logout-all      → /api/auth?op=logout-all
+//   /api/change-password → /api/auth?op=change-password
+//   /api/delete-account  → /api/auth?op=delete-account
 
 import crypto from 'crypto';
-import { pool, getSession, readRawToken } from './_lib.js';
+import { pool, getSession, readRawToken, requireAuth } from './_lib.js';
 
 const COOKIE_MAX_AGE = 2592000; // 30 days
 
@@ -196,13 +199,87 @@ async function logout(req, res) {
   return res.status(200).json({ ok: true });
 }
 
+/* ───────── change password ───────── */
+async function changePassword(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const newPassword = String((req.body && req.body.newPassword) || '');
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: 'Password must be 6+ characters' });
+  }
+
+  try {
+    const password_hash = await hashPassword(newPassword);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [password_hash, session.user.id]);
+
+    // every other device is signed out; this session stays alive
+    await pool.query(
+      'DELETE FROM sessions WHERE user_id = $1 AND token <> $2',
+      [session.user.id, session.token]
+    ).catch(() => {});
+
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[change-password] error:', err.message);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+/* ───────── logout everywhere ───────── */
+async function logoutAll(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  try {
+    await pool.query('DELETE FROM sessions WHERE user_id = $1', [session.user.id]);
+    await pool.query('UPDATE users SET token = NULL WHERE id = $1', [session.user.id]);
+  } catch (err) {
+    console.error('[logout-all] error:', err.message);
+  }
+
+  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  return res.status(200).json({ ok: true });
+}
+
+/* ───────── delete account ───────── */
+async function deleteAccount(req, res) {
+  if (req.method !== 'DELETE' && req.method !== 'POST') {
+    return res.status(405).json({ message: 'Method not allowed' });
+  }
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const id = session.user.id;
+
+  try {
+    // Optional tables are best-effort, the same way admin delete-user does it.
+    await pool.query('DELETE FROM sessions WHERE user_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM user_badges WHERE user_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM guestbook WHERE user_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM profiles WHERE user_id = $1', [id]).catch(() => {});
+    await pool.query('DELETE FROM users WHERE id = $1', [id]);
+  } catch (err) {
+    console.error('[delete-account] error:', err.message);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+
+  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  return res.status(200).json({ ok: true });
+}
+
 /* ───────── router ───────── */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
 
@@ -213,6 +290,9 @@ export default async function handler(req, res) {
     case 'signup': return signup(req, res);
     case 'verify': return verify(req, res);
     case 'logout': return logout(req, res);
+    case 'logout-all': return logoutAll(req, res);
+    case 'change-password': return changePassword(req, res);
+    case 'delete-account': return deleteAccount(req, res);
     default: return res.status(404).json({ message: 'Unknown auth operation' });
   }
 }
