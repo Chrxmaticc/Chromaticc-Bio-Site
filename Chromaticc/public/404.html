@@ -17,8 +17,8 @@
   --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.35);
   --text: #ececf4;
-  --text-muted: #8a8aa0;
-  --text-dim: #56566a;
+  --text-muted: #8a8a92;
+  --text-dim: #565660;
   --accent: #ffffff;
   --accent-2: #b0b0b0;
   --accent-glow: rgba(255, 255, 255, 0.4);
@@ -27,13 +27,13 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f2f5;
+  --bg: #f4f4f1;
   --surface: rgba(255, 255, 255, 0.85);
-  --surface-2: rgba(245, 240, 244, 0.9);
+  --surface-2: rgba(245, 245, 245, 0.9);
   --border: rgba(0, 0, 0, 0.12);
   --border-strong: rgba(0, 0, 0, 0.35);
   --text: #0a0a0a;
-  --text-muted: #6a6a80;
+  --text-muted: #6a6a72;
   --text-dim: #8a8aa0;
   --accent: #0a0a0a;
   --accent-2: #444444;
@@ -268,14 +268,14 @@ body::after {
   transform: translateY(-2px);
 }
 .btn-discord {
-  background: #5865F2;
-  color: #fff;
+  background: var(--accent);
+  color: var(--bg);
   border: none;
 }
 .btn-discord:hover {
-  background: #4752C4;
+  opacity: .88;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(88,101,242,0.5);
+  box-shadow: 0 8px 24px var(--accent-glow);
 }
 
 /* ════════ FOOTER ════════ */

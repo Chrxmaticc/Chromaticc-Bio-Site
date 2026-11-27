@@ -1,0 +1,218 @@
+// api/auth.js
+//
+// One function, four operations. vercel.json rewrites the old paths:
+//   /api/login  → /api/auth?op=login
+//   /api/signup → /api/auth?op=signup
+//   /api/verify → /api/auth?op=verify
+//   /api/logout → /api/auth?op=logout
+
+import crypto from 'crypto';
+import { pool, getSession, readRawToken } from './_lib.js';
+
+const COOKIE_MAX_AGE = 2592000; // 30 days
+
+function hashPassword(password) {
+  return new Promise((resolve, reject) => {
+    const salt = crypto.randomBytes(16).toString('hex');
+    crypto.scrypt(password, salt, 64, (err, key) => {
+      if (err) reject(err);
+      else resolve(salt + ':' + key.toString('hex'));
+    });
+  });
+}
+
+function verifyPassword(password, stored) {
+  return new Promise((resolve, reject) => {
+    const [salt, key] = String(stored || '').split(':');
+    if (!salt || !key) return resolve(false);
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(key === derivedKey.toString('hex'));
+    });
+  });
+}
+
+function clientMeta(req) {
+  return {
+    userAgent: (req.headers['user-agent'] || '').slice(0, 200),
+    ip: (req.headers['x-forwarded-for'] || '').split(',')[0].trim().slice(0, 60) || null
+  };
+}
+
+function secureFlag(req) {
+  return req.headers.host && !req.headers.host.includes('localhost') ? '; Secure' : '';
+}
+
+function newToken() {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+/* ───────── login ───────── */
+async function login(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ message: 'Missing fields' });
+
+  try {
+    const result = await pool.query(
+      'SELECT id, username, password_hash FROM users WHERE username = $1 OR email = $1',
+      [username]
+    );
+    const user = result.rows[0];
+    if (!user) return res.status(401).json({ message: 'Invalid credentials' });
+
+    const valid = await verifyPassword(password, user.password_hash);
+    if (!valid) return res.status(401).json({ message: 'Invalid credentials' });
+
+    const token = newToken();
+    const { userAgent, ip } = clientMeta(req);
+
+    // Write to BOTH places so either auth path works
+    let sessionOk = false;
+    try {
+      await pool.query(
+        `INSERT INTO sessions (token, user_id, user_agent, ip)
+         VALUES ($1, $2, $3, $4)`,
+        [token, user.id, userAgent, ip]
+      );
+      sessionOk = true;
+    } catch (err) {
+      console.error('[login] sessions insert failed:', err.message);
+    }
+
+    try {
+      await pool.query('UPDATE users SET token = $1 WHERE id = $2', [token, user.id]);
+    } catch (err) {
+      console.error('[login] users.token update failed:', err.message);
+      // If BOTH writes fail, this login is useless — bail loudly
+      if (!sessionOk) return res.status(500).json({ message: 'Session write failed' });
+    }
+
+    // Opportunistic cleanup, fire and forget
+    pool.query('DELETE FROM sessions WHERE user_id = $1 AND expires_at < NOW()', [user.id]).catch(() => {});
+
+    res.setHeader('Set-Cookie', `token=${token}; Path=/; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}${secureFlag(req)}`);
+
+    return res.status(200).json({
+      token,
+      user: { id: user.id, username: user.username }
+    });
+  } catch (err) {
+    console.error('[login] error:', err.message);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+/* ───────── signup ───────── */
+async function signup(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const { username, email, password } = req.body || {};
+  if (!username || !email || !password) return res.status(400).json({ message: 'Missing fields' });
+
+  if (!/^[a-zA-Z0-9_.-]{2,32}$/.test(username)) {
+    return res.status(400).json({ message: 'Username: 2-32 chars, letters/numbers/._- only' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ message: 'Password must be 6+ characters' });
+  }
+
+  try {
+    const existing = await pool.query(
+      'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2)',
+      [username, email]
+    );
+    if (existing.rows.length) {
+      return res.status(409).json({ message: 'Username or email already taken' });
+    }
+
+    const password_hash = await hashPassword(password);
+
+    const created = await pool.query(
+      'INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id, username, created_at',
+      [username, email, password_hash]
+    );
+    const user = created.rows[0];
+
+    // seed empty profile row
+    await pool.query(
+      'INSERT INTO profiles (user_id, layout_data, view_count) VALUES ($1, $2, 0) ON CONFLICT (user_id) DO NOTHING',
+      [user.id, JSON.stringify({ layout: [], settings: {} })]
+    );
+
+    const token = newToken();
+    const { userAgent, ip } = clientMeta(req);
+
+    await pool.query(
+      'INSERT INTO sessions (token, user_id, user_agent, ip) VALUES ($1, $2, $3, $4)',
+      [token, user.id, userAgent, ip]
+    );
+
+    res.setHeader('Set-Cookie', `token=${token}; Path=/; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}${secureFlag(req)}`);
+
+    return res.status(200).json({
+      token,
+      user: { id: user.id, username: user.username }
+    });
+  } catch (err) {
+    console.error('[signup] error:', err.message);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+/* ───────── verify ───────── */
+async function verify(req, res) {
+  const session = await getSession(req);
+  if (!session) return res.status(401).json({ valid: false });
+
+  return res.status(200).json({
+    valid: true,
+    user: {
+      id: session.user.id,
+      username: session.user.username,
+      email: session.user.email,
+      createdAt: session.user.created_at
+    }
+  });
+}
+
+/* ───────── logout ───────── */
+async function logout(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const token = readRawToken(req);
+  if (token) {
+    try {
+      await pool.query('DELETE FROM sessions WHERE token = $1', [token]);
+      await pool.query('UPDATE users SET token = NULL WHERE token = $1', [token]);
+    } catch (err) {
+      console.error('[logout] error:', err.message);
+    }
+  }
+
+  // clear cookie regardless
+  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  return res.status(200).json({ ok: true });
+}
+
+/* ───────── router ───────── */
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+
+  if (req.method === 'OPTIONS') return res.status(204).end();
+
+  const op = String((req.query && req.query.op) || '').toLowerCase();
+
+  switch (op) {
+    case 'login': return login(req, res);
+    case 'signup': return signup(req, res);
+    case 'verify': return verify(req, res);
+    case 'logout': return logout(req, res);
+    default: return res.status(404).json({ message: 'Unknown auth operation' });
+  }
+}

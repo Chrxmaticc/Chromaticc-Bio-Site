@@ -7,8 +7,8 @@
 import { put } from '@vercel/blob';
 import formidable from 'formidable';
 import fs from 'fs';
-import { getSession } from './_auth.js';
-import { scanUpload, recordEvent, BLOCK, REVIEW, ALLOW } from './_moderation.js';
+import { getSession } from './_lib.js';
+import { scanUpload, recordEvent, BLOCK, REVIEW, ALLOW } from './_lib.js';
 
 export const config = {
   api: { bodyParser: false },

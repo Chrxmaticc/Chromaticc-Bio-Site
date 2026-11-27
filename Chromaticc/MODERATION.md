@@ -28,21 +28,23 @@ That is the honest version. Anything claiming more is selling you something.
 
 ## What is wired up
 
-- `api/_moderation.js` — hash blocklist check, Sightengine call, verdict
-  (`allow` / `review` / `block`), event log, webhook alert.
+- `api/_lib.js` — shared server helpers: the pool, session lookup, hash
+  blocklist check, Sightengine call, verdict (`allow` / `review` / `block`),
+  event log, webhook alert.
 - `api/upload.js` — runs every file through it **before** `put()`. A `block`
   never reaches blob storage and the temp file is deleted.
 - `api/report.js` — public reporting endpoint. `csam` reports are stored as
   `critical` and alerted immediately.
-- `sql/moderation.sql` — `blocked_hashes`, `moderation_events`, `reports`.
+- `scripts/setup-db.sh` — creates `blocked_hashes`, `moderation_events` and
+  `reports` in whatever `DATABASE_URL` points at.
 - `public/report.html` — the form users land on.
 
 ## Setup
 
-1. Run the schema:
+1. Run the schema (`DATABASE_URL` needs to be exported in this shell):
 
    ```bash
-   psql "$DATABASE_URL" -f sql/moderation.sql
+   ./scripts/setup-db.sh
    ```
 
 2. Create a Sightengine account and take the free tier (it covers a few

@@ -1,7 +1,7 @@
 // api/save-profile.js
 import { Pool } from 'pg';
 import crypto from 'crypto';
-import { requireAuth } from './_auth.js';
+import { requireAuth } from './_lib.js';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,

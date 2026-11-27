@@ -6,8 +6,7 @@
 // reporter's description.
 
 import crypto from 'crypto';
-import { pool } from './_auth.js';
-import { alert } from './_moderation.js';
+import { pool, alert } from './_lib.js';
 
 const REASONS = new Set([
   'csam',
