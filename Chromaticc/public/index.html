@@ -4,874 +4,505 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chromaticc — your page, actually yours</title>
-<meta name="description" content="A drag-and-drop bio page with a real canvas. 60+ live widgets, Discord presence, now playing, guestbook. Free, and it takes about a minute.">
+<meta name="description" content="One page for everything you are. Drag-and-drop canvas, 60+ live widgets, Discord presence, now playing. Free, and it takes about a minute.">
 <link rel="canonical" href="https://chromaticc.creepers.lol/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chromaticc — your page, actually yours">
-<meta property="og:description" content="Everyone else gives you a template. We gave you a canvas.">
+<meta property="og:description" content="One link. Everything you are.">
 <meta property="og:image" content="https://chromaticc.creepers.lol/Chromaticc.png">
-<meta name="theme-color" content="#08080a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Martian+Mono:wght@300..700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23050505'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23f5f5f5' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23f5f5f5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,800,900&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js')</script>
-<noscript><style>[data-rv],.ln>span,.pcard,.bb{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>[data-rv]{opacity:1!important;transform:none!important}</style></noscript>
 <style>
 /* ============================================================
-   chromaticc — one ink, five greys, zero accent colours.
-   rounded things. soft light. loud type.
+   chromaticc — satoshi, one near-black, one near-white.
    ============================================================ */
 :root{
-  --bg:#08080a;
-  --bg2:#0b0b0d;
-  --card:#101012;
-  --card2:#141417;
-  --fg:#f4f4f1;
-  --dim:#9d9d99;
-  --dim2:#6a6a66;
-  --dim3:#464643;
-  --line:rgba(255,255,255,.075);
-  --line2:rgba(255,255,255,.14);
-  --line3:rgba(255,255,255,.3);
-  --glass:rgba(255,255,255,.035);
-  --r:28px;
-  --r2:20px;
-  --r3:14px;
+  --bg:#050505;
+  --bg2:#0a0a0a;
+  --card:#0b0b0b;
+  --card2:#141414;
+  --fg:#f5f5f5;
+  --dim:rgba(245,245,245,.55);
+  --dim2:rgba(255,255,255,.35);
+  --dim3:rgba(255,255,255,.18);
+  --line:rgba(255,255,255,.07);
+  --line2:rgba(255,255,255,.12);
+  --line3:rgba(255,255,255,.22);
+  --glass:rgba(255,255,255,.055);
+  --r:20px;
+  --r2:16px;
+  --r3:12px;
   --pill:999px;
-  --d:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,sans-serif;
-  --m:"Martian Mono",ui-monospace,"SF Mono",Menlo,monospace;
-  --s:Georgia,"Times New Roman",Times,serif;
-  --ease:cubic-bezier(.16,1,.3,1);
-  --ease2:cubic-bezier(.4,0,.2,1);
-  --pad:clamp(18px,4vw,44px);
-  --max:1240px;
+  --f:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --pad:clamp(18px,4vw,28px);
+  --max:1120px;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{
-  margin:0;background:var(--bg);color:var(--fg);
-  font-family:var(--d);font-optical-sizing:auto;font-weight:400;
-  font-size:clamp(15px,1vw,16.5px);line-height:1.6;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);
+  font-size:15px;line-height:1.6;font-weight:400;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   overflow-x:hidden;
 }
 img,svg{display:block}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit;color:inherit}
-::selection{background:var(--fg);color:var(--bg)}
-:focus-visible{outline:2px solid var(--fg);outline-offset:4px;border-radius:4px}
-html.inv body{filter:invert(1)}
+::selection{background:var(--fg);color:#050505}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:6px}
 
 .wrap{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.ic{width:1.05em;height:1.05em;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
-.ic--fill{fill:currentColor;stroke:none}
-
-/* ---------- atmosphere ---------- */
-.grain{
-  position:fixed;inset:0;z-index:120;pointer-events:none;opacity:.045;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.lines{
-  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px);
-  background-size:calc(100% / 6) 100%;
-  -webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);
-  mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);
-}
-@media (max-width:860px){.lines{background-size:50% 100%;opacity:.35}}
-.prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:130;pointer-events:none}
-.prog i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:var(--fg)}
+.ic{width:1em;height:1em;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em}
 
 /* ---------- type ---------- */
-h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.035em;line-height:.96;text-wrap:balance}
-h2{font-size:clamp(2rem,4.8vw,3.7rem)}
-h3{font-size:clamp(1.05rem,1.5vw,1.28rem);font-weight:600;letter-spacing:-.02em;line-height:1.2}
-.serif{font-family:var(--s);font-style:italic;font-weight:400;letter-spacing:-.02em}
-.mono{font-family:var(--m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);font-weight:400}
-.lede{font-size:clamp(.98rem,1.15vw,1.08rem);color:var(--dim);line-height:1.62;text-wrap:pretty;max-width:56ch;margin:0}
-.lede b{color:var(--fg);font-weight:600}
-.chrome{
-  background:linear-gradient(178deg,#fff 0%,#dcdcd8 24%,#77776f 50%,#ececea 74%,#fff 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
+h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.045em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.9rem,6.6vw,4.5rem);font-weight:900;letter-spacing:-.055em;line-height:.94}
+h2{font-size:clamp(1.85rem,3.4vw,2.4rem);letter-spacing:-.042em;line-height:1.08}
+h3{font-size:1.02rem;font-weight:700;letter-spacing:-.022em;line-height:1.3}
+p{margin:0}
+.d{color:rgba(255,255,255,.3)}
+.sub{color:var(--dim);font-size:.94rem;line-height:1.65;text-wrap:pretty}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;
+  color:var(--dim2);letter-spacing:-.01em;margin-bottom:14px;
 }
-.sec-idx{
-  display:inline-flex;align-items:center;gap:10px;
-  font-family:var(--m);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim2);
-}
-.sec-idx::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--fg);flex:none;opacity:.65}
-.sec-idx{white-space:nowrap}
-.sec-idx b{color:var(--fg);font-weight:500}
+.eyebrow .ic{width:13px;height:13px;opacity:.8}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--fg);flex:none;opacity:.75}
+.dot-live{background:#f5f5f5;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.82)}}
 
 /* ---------- reveal ---------- */
-.js [data-rv]{opacity:0;transform:translate3d(0,26px,0)}
-.js [data-rv].in{opacity:1;transform:none;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0ms)}
-.js [data-rv="scale"]{transform:scale(.965)}
-.js [data-rv="clip"]{opacity:1;transform:none;clip-path:inset(0 0 102% 0)}
-.js [data-rv="clip"].in{clip-path:inset(0 0 -2% 0);transition:clip-path 1.1s var(--ease);transition-delay:var(--d,0ms)}
+.js [data-rv]{opacity:0;transform:translate3d(0,18px,0)}
+.js [data-rv].in{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--dl,0ms)}
 
 /* ---------- nav ---------- */
-.nav{
-  position:fixed;top:10px;left:12px;right:12px;z-index:110;margin-inline:auto;
-  max-width:var(--max);display:flex;align-items:center;gap:14px;
-  padding:9px 9px 9px 18px;border-radius:var(--pill);
-  border:1px solid transparent;background:transparent;
-  transition:background .4s var(--ease2),border-color .4s,padding .4s var(--ease),top .4s var(--ease);
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:14px var(--pad);display:flex;justify-content:center;pointer-events:none}
+.nav-in{
+  pointer-events:auto;width:100%;max-width:var(--max);display:flex;align-items:center;gap:6px;
+  padding:7px 7px 7px 16px;border-radius:var(--pill);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  transition:background .35s,border-color .35s,padding .35s var(--ease),box-shadow .35s;
 }
-.nav.scrolled{
-  top:8px;padding:6px 6px 6px 16px;
-  background:rgba(10,10,12,.72);border-color:var(--line);
-  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
-  box-shadow:0 10px 40px -20px rgba(0,0,0,.9);
+.nav.scrolled .nav-in{
+  padding:5px 5px 5px 14px;background:rgba(255,255,255,.075);
+  border-color:rgba(255,255,255,.13);box-shadow:0 16px 40px -28px #000;
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.035em;font-size:1rem;padding:6px 0}
-.brand svg{width:22px;height:22px;flex:none;transition:transform .7s var(--ease)}
-.brand:hover svg{transform:rotate(180deg)}
-.brand em{font-style:normal;font-family:var(--m);font-size:8px;letter-spacing:.1em;color:var(--dim2);border:1px solid var(--line2);border-radius:var(--pill);padding:3px 6px;margin-left:2px;transform:translateY(-1px)}
-.nav-links{display:flex;gap:2px;margin-left:auto}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;letter-spacing:-.04em;padding:4px 2px;flex:none}
+.brand svg{width:20px;height:20px;transition:transform .6s var(--ease)}
+.brand:hover svg{transform:rotate(90deg)}
+.nav-links{display:flex;align-items:center;gap:2px;margin-left:14px}
 .nav-links a{
-  font-family:var(--m);font-size:10px;letter-spacing:.04em;color:var(--dim);
-  padding:9px 13px;border-radius:var(--pill);transition:color .2s,background .2s;
+  font-size:13px;font-weight:500;color:rgba(255,255,255,.55);letter-spacing:-.01em;
+  padding:7px 11px;border-radius:var(--pill);transition:color .2s,background .2s;
 }
-.nav-links a:hover{color:var(--fg);background:var(--glass)}
-.nav-cta{display:flex;align-items:center;gap:6px}
+.nav-links a:hover{color:var(--fg);background:rgba(255,255,255,.07)}
+.nav-cta{display:flex;align-items:center;gap:6px;margin-left:auto}
 .burger{
-  display:none;margin-left:auto;width:42px;height:42px;border-radius:50%;
-  border:1px solid var(--line2);background:transparent;
+  display:none;width:36px;height:36px;border-radius:50%;flex:none;
+  border:1px solid var(--line2);background:rgba(255,255,255,.06);
   align-items:center;justify-content:center;flex-direction:column;gap:4px;cursor:pointer;
 }
-.burger span{display:block;width:15px;height:1.6px;background:var(--fg);border-radius:2px;transition:transform .35s var(--ease),opacity .2s}
-.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(5.6px) rotate(45deg)}
+.burger span{display:block;width:13px;height:1.5px;background:var(--fg);border-radius:2px;transition:transform .35s var(--ease),opacity .2s}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(5.5px) rotate(45deg)}
 .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
-.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-5.6px) rotate(-45deg)}
+.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
 
-/* mobile sheet */
 .sheet{
-  position:fixed;inset:0;z-index:105;background:rgba(8,8,10,.97);
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  padding:clamp(80px,14vh,120px) var(--pad) 40px;
-  display:flex;flex-direction:column;
-  clip-path:circle(0% at calc(100% - 44px) 40px);
-  transition:clip-path .65s var(--ease);pointer-events:none;
+  position:fixed;inset:0;z-index:95;background:rgba(5,5,5,.98);
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+  padding:clamp(78px,13vh,110px) var(--pad) 34px;display:flex;flex-direction:column;
+  clip-path:circle(0% at calc(100% - 40px) 34px);
+  transition:clip-path .6s var(--ease);pointer-events:none;
 }
-.sheet.open{clip-path:circle(150% at calc(100% - 44px) 40px);pointer-events:auto}
+.sheet.open{clip-path:circle(150% at calc(100% - 40px) 34px);pointer-events:auto}
 .sheet a{
-  display:flex;align-items:baseline;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);
-  font-size:clamp(1.8rem,9vw,2.6rem);font-weight:700;letter-spacing:-.045em;
+  display:flex;align-items:baseline;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);
+  font-size:clamp(1.6rem,7.5vw,2.2rem);font-weight:800;letter-spacing:-.045em;
 }
-.sheet a span{font-family:var(--m);font-size:9px;color:var(--dim2);letter-spacing:.14em;min-width:20px}
-.sheet .sheet-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:26px}
-.sheet .sheet-foot a{font-size:1rem;border:0;padding:0;color:var(--dim)}
+.sheet a span{font-size:11px;font-weight:500;color:var(--dim2);letter-spacing:0;min-width:18px;font-family:var(--mono)}
+.sheet-foot{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding-top:24px}
+.sheet-foot a{font-size:.95rem;font-weight:500;border:0;padding:8px 0;color:var(--dim)}
 
-/* ---------- buttons: pill only. no squares. ---------- */
+/* ---------- buttons ---------- */
 .btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  padding:12px 20px;border:1px solid var(--line2);border-radius:var(--pill);
-  font-family:var(--m);font-size:10.5px;font-weight:500;letter-spacing:.02em;
-  background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap;
-  transition:background .25s var(--ease),color .25s,border-color .25s,transform .25s var(--ease),box-shadow .3s;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:38px;padding:0 17px;border:1px solid var(--line2);border-radius:var(--pill);
+  background:transparent;color:var(--fg);font-size:13px;font-weight:500;letter-spacing:-.01em;
+  cursor:pointer;white-space:nowrap;transition:background .22s,color .22s,border-color .22s,transform .22s var(--ease);
 }
-.btn:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:hover{background:rgba(255,255,255,.09);border-color:var(--line3)}
 .btn:active{transform:scale(.975)}
-.btn--solid{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
-.btn--solid:hover{background:transparent;color:var(--fg);border-color:var(--line3)}
-.btn--ghost{border-color:transparent;color:var(--dim);padding-inline:14px}
-.btn--ghost:hover{background:var(--glass);color:var(--fg);border-color:transparent}
-.btn .ic{width:14px;height:14px;stroke-width:1.8}
-.btn--sm{padding:9px 15px;font-size:9.5px}
+.btn-solid{background:var(--fg);color:#050505;border-color:var(--fg);font-weight:700}
+.btn-solid:hover{background:#d8d8d8;border-color:#d8d8d8;color:#050505}
+.btn-ghost{border-color:transparent;color:var(--dim);padding-inline:12px}
+.btn-ghost:hover{background:rgba(255,255,255,.07);color:var(--fg);border-color:transparent}
+.btn .ic{width:13px;height:13px;stroke-width:2}
+.btn-sm{height:32px;padding:0 13px;font-size:12px}
+.btn-lg{height:44px;padding:0 22px;font-size:13.5px}
 
 /* ---------- hero ---------- */
-.hero{
-  position:relative;z-index:2;
-  padding-top:clamp(110px,15vh,168px);padding-bottom:clamp(30px,5vh,60px);
-  min-height:100svh;display:flex;align-items:center;overflow-x:clip;
+.hero{position:relative;padding-top:clamp(120px,17vh,168px);padding-bottom:clamp(26px,5vh,48px);overflow:hidden}
+.hero-light{position:absolute;inset:-30% -10% auto;height:min(760px,96vh);pointer-events:none;z-index:0}
+.hero-light::before{
+  content:"";position:absolute;left:50%;top:0;width:min(1100px,130vw);height:620px;transform:translateX(-50%);
+  background:radial-gradient(52% 52% at 50% 34%,rgba(255,255,255,.13),rgba(255,255,255,.045) 42%,transparent 72%);
+  filter:blur(12px);
 }
-.hero::before{
-  content:"";position:absolute;inset:-20% 0 auto;height:70%;z-index:-1;pointer-events:none;
-  background:radial-gradient(60% 60% at 50% 0%,rgba(255,255,255,.07),transparent 70%);
+.hero-light::after{
+  content:"";position:absolute;left:50%;top:-6%;width:min(840px,110vw);height:420px;transform:translateX(-50%);
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,255,255,.1),transparent 70%);
+  filter:blur(38px);
 }
-.hero-grid{
-  display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
-  gap:clamp(30px,4.4vw,66px);align-items:center;width:100%;
+.hero .wrap{position:relative;z-index:1}
+.hero-in{max-width:680px;margin-inline:auto;text-align:center}
+.pill-tag{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 13px 6px 11px;margin-bottom:22px;
+  border:1px solid var(--line2);border-radius:var(--pill);background:rgba(255,255,255,.05);
+  font-size:12px;font-weight:500;color:var(--dim);letter-spacing:-.01em;
+  transition:border-color .25s,background .25s;
 }
-.tag{
-  display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 10px;
-  border:1px solid var(--line2);border-radius:var(--pill);background:rgba(255,255,255,.03);
-  font-family:var(--m);font-size:9.5px;color:var(--dim);letter-spacing:.02em;
-  margin-bottom:clamp(16px,2.4vh,26px);
+.pill-tag:hover{border-color:var(--line3);background:rgba(255,255,255,.08)}
+.pill-tag b{color:var(--fg);font-weight:600}
+.hero h1{display:flex;align-items:center;justify-content:center;gap:.14em;flex-wrap:wrap}
+.hero h1 .logo{width:.62em;height:.62em;flex:none;margin-top:.04em}
+.hero h1 .logo circle{stroke:#f5f5f5}
+.hero-sub{
+  max-width:34ch;margin:18px auto 0;color:var(--dim);font-size:clamp(.96rem,1.4vw,1.06rem);
+  line-height:1.55;text-wrap:pretty;letter-spacing:-.012em;
 }
-.tag b{color:var(--fg);font-weight:500}
-.tag .dot{width:6px;height:6px;border-radius:50%;background:var(--fg);flex:none;margin-left:2px;animation:pulse 2.6s var(--ease2) infinite}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
-
-.hero h1{
-  font-size:clamp(2.5rem,6.2vw,5.15rem);font-weight:800;letter-spacing:-.048em;line-height:.9;
-}
-.ln{display:block;overflow:hidden;padding-bottom:.13em;margin-bottom:-.095em}
-.ln > span{display:block}
-.js .ln > span{transform:translate3d(0,116%,0);transition:transform 1.1s var(--ease);transition-delay:var(--d,0ms)}
-.loaded .ln > span{transform:none}
-.hero h1 .accent{position:relative;display:inline-block}
-.hero h1 .accent .rule{
-  position:absolute;left:0;right:0;bottom:-.05em;height:clamp(3px,.34vw,5px);border-radius:3px;background:var(--fg);
-  transform:scaleX(0);transform-origin:0 50%;transition:transform 1s .8s var(--ease);
-}
-.loaded .hero h1 .accent .rule{transform:scaleX(1)}
-
-.hero-sub{max-width:46ch;color:#a5a5a1;margin:clamp(18px,2.6vh,28px) 0 0;font-size:clamp(.97rem,1.1vw,1.06rem);line-height:1.62;text-wrap:pretty}
 .hero-sub b{color:var(--fg);font-weight:600}
 
 /* claim */
-.claim{margin-top:clamp(20px,2.8vh,30px);max-width:540px}
+.claim{margin:30px auto 0;max-width:470px;text-align:left}
 .claim-field{
-  display:flex;align-items:center;gap:2px;padding:5px 5px 5px 16px;
-  border:1px solid var(--line2);border-radius:var(--pill);background:rgba(255,255,255,.035);
-  transition:border-color .3s,background .3s,box-shadow .3s;
+  display:flex;align-items:center;gap:2px;padding:4px;padding-left:14px;
+  border:1px solid rgba(255,255,255,.14);border-radius:var(--pill);
+  background:rgba(10,10,10,.85);
+  transition:border-color .25s,box-shadow .25s,background .25s;
 }
-.claim-field:focus-within{border-color:var(--line3);background:rgba(255,255,255,.07);box-shadow:0 0 0 4px rgba(255,255,255,.04)}
-.claim-pre{
-  font-family:var(--m);font-size:10.5px;color:var(--dim2);white-space:nowrap;user-select:none;
-  display:flex;align-items:center;gap:1px;
+.claim-field:focus-within{
+  border-color:rgba(255,255,255,.3);background:#0d0d0d;
+  box-shadow:0 0 0 4px rgba(255,255,255,.05),0 14px 40px -24px #000;
 }
-.claim-pre b{font-weight:400}
+.claim-pre{display:flex;align-items:center;gap:0;font-family:var(--mono);font-size:11.5px;color:var(--dim2);white-space:nowrap;user-select:none;-webkit-user-select:none}
 .claim-pre i{font-style:normal;color:var(--dim3)}
 .claim-field input{
-  flex:1 1 90px;min-width:0;background:transparent;border:0;outline:0;
-  font-family:var(--m);font-size:12px;color:var(--fg);padding:10px 4px;
+  flex:1 1 60px;min-width:0;background:transparent;border:0;outline:0;
+  font-family:var(--mono);font-size:12.5px;color:var(--fg);padding:10px 4px 10px 2px;letter-spacing:-.025em;
 }
-.claim-field input::placeholder{color:#4e4e4b}
-.claim-field .btn{padding:11px 18px;flex:none}
+.claim-field input::placeholder{color:rgba(255,255,255,.28)}
+.claim-field .btn{height:38px;flex:none}
 .claim-note{
-  font-family:var(--m);font-size:9.5px;margin:9px 4px 0;color:var(--dim2);
-  min-height:1.8em;transition:color .25s;letter-spacing:.01em;line-height:1.5;
+  margin:10px 6px 0;font-size:12px;line-height:1.5;color:var(--dim2);
+  min-height:1.6em;transition:color .2s;letter-spacing:-.005em;
 }
-.claim-note.ok{color:var(--fg)}
-.claim-note.no{color:#c9c9c4}
+.claim-note.ok{color:rgba(245,245,245,.8)}
+.claim-note.no{color:#d4d4d4}
 .claim-note.ok::before{content:"→ "}
 .claim-note.no::before{content:"× "}
 
-.hero-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:clamp(16px,2.4vh,26px)}
-.hero-facts{
-  display:flex;gap:clamp(14px,2.4vw,30px);flex-wrap:wrap;margin-top:clamp(24px,3.6vh,40px);
-  padding-top:18px;border-top:1px solid var(--line);
-}
-.hero-facts div{display:flex;flex-direction:column;gap:2px}
-.hero-facts b{font-family:var(--m);font-size:13px;font-weight:500;letter-spacing:-.01em}
-.hero-facts span{font-family:var(--m);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2)}
+.hero-meta{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:26px;font-size:12px;color:var(--dim2)}
+.hero-meta span{display:inline-flex;align-items:center;gap:6px}
+.hero-meta b{color:rgba(245,245,245,.8);font-weight:600}
+.hero-meta i{width:1px;height:11px;background:var(--line2);display:block}
 
-/* hero cards */
-.hero-right{position:relative}
-.stage{position:relative;display:flex;flex-direction:column;gap:12px;perspective:1200px;padding-bottom:104px}
+/* ---------- sections ---------- */
+section{position:relative}
+section[id]{scroll-margin-top:92px}
+.sec{padding-block:clamp(56px,8vw,92px)}
+.sec-tight{padding-block:clamp(40px,6vw,64px)}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(18px,4vw,56px);flex-wrap:wrap;margin-bottom:clamp(24px,3.4vw,40px)}
+.shead-c{text-align:center;justify-content:center;flex-direction:column;align-items:center}
+.shead-l{max-width:520px}
+.shead .sub{max-width:38ch}
+.sec-idx{
+  display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:500;
+  color:rgba(255,255,255,.32);letter-spacing:0;margin-bottom:12px;
+}
+.sec-idx::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.4)}
+
+/* ---------- pages marquee ---------- */
+.pages{padding-block:clamp(30px,5vw,54px) clamp(30px,5vw,54px);overflow:hidden}
+.pages .shead{margin-bottom:clamp(22px,3vw,32px)}
+.marquee{
+  position:relative;display:flex;flex-direction:column;gap:10px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+}
+.mq{display:flex;width:max-content;gap:10px;will-change:transform}
+.mq-a{animation:slide 68s linear infinite}
+.mq-b{animation:slide 82s linear infinite reverse}
+.marquee:hover .mq{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+
 .pcard{
-  position:relative;border-radius:var(--r);overflow:hidden;
-  border:1px solid var(--line2);background:linear-gradient(180deg,#131316,#0d0d0f);
-  box-shadow:0 40px 80px -46px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07);
-  transform:rotate(-1.1deg);transition:transform .7s var(--ease),box-shadow .7s var(--ease),border-color .3s;
+  position:relative;flex:0 0 auto;width:252px;padding:13px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);overflow:hidden;
+  transition:border-color .3s,transform .3s var(--ease),background .3s;
 }
-.stage:hover .pcard{transform:rotate(0deg)}
-.pcard-cover{
-  height:86px;position:relative;border-bottom:1px solid var(--line);
-  background-image:repeating-linear-gradient(128deg,rgba(255,255,255,.11) 0 1px,transparent 1px 9px),linear-gradient(180deg,rgba(255,255,255,.06),transparent);
+.pcard:hover{border-color:rgba(255,255,255,.18);transform:translateY(-2px);background:#0e0e0e}
+.pcard::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(180px circle at 50% 0%,rgba(255,255,255,.07),transparent 70%);
 }
-.pcard-cover::after{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(70% 120% at 20% 0%,rgba(255,255,255,.16),transparent 60%);
+.pcard:hover::before{opacity:1}
+.pc-top{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.pc-ava{
+  width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--card2);border:1px solid rgba(255,255,255,.1);
+  font-size:12px;font-weight:800;color:var(--fg);letter-spacing:-.03em;
 }
-.pcard-live{
-  position:absolute;right:12px;top:12px;z-index:1;display:inline-flex;align-items:center;gap:6px;
-  padding:5px 10px;border-radius:var(--pill);background:rgba(8,8,10,.6);
-  border:1px solid var(--line2);font-family:var(--m);font-size:8px;letter-spacing:.08em;color:#e6e6e2;
-  backdrop-filter:blur(6px);
+.pc-id{min-width:0}
+.pc-name{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.pc-name .ic{width:11px;height:11px;color:rgba(255,255,255,.45)}
+.pc-handle{font-size:10.5px;color:var(--dim2);line-height:1.4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-bio{
+  font-size:11.5px;line-height:1.45;color:rgba(245,245,245,.7);letter-spacing:-.005em;
+  min-height:2.9em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-.pcard-live i{width:5px;height:5px;border-radius:50%;background:#fff;animation:pulse 2s infinite}
-.pcard-main{padding:0 clamp(16px,1.8vw,22px) clamp(16px,1.8vw,22px);position:relative}
-.pcard-ava{
-  width:60px;height:60px;border-radius:50%;margin-top:-30px;display:grid;place-items:center;
-  font-family:var(--m);font-size:20px;font-weight:600;color:var(--bg);background:var(--fg);
-  border:3px solid #0e0e10;position:relative;z-index:1;
+.pc-icons{display:flex;gap:5px;margin-top:10px}
+.pc-icons i{
+  width:20px;height:20px;border-radius:6px;display:grid;place-items:center;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:rgba(255,255,255,.6);
 }
-.pcard-ava .presence{
-  position:absolute;right:1px;bottom:2px;width:14px;height:14px;border-radius:50%;
-  background:#fff;border:3px solid #0e0e10;
+.pc-icons .ic{width:10px;height:10px}
+.pc-bars{display:flex;flex-direction:column;gap:5px;margin-top:11px}
+.pc-bar{
+  height:22px;border-radius:var(--pill);border:1px solid var(--line);
+  background:linear-gradient(100deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.26) 22%,rgba(255,255,255,.10) 44%,rgba(255,255,255,.18) 100%);
+  background-size:220% 100%;animation:shine 6s linear infinite;
 }
-.pcard h3{font-size:1.32rem;margin-top:10px;letter-spacing:-.03em}
-.pcard-at{font-family:var(--m);font-size:9.5px;color:var(--dim2);margin:3px 0 0}
-.pcard-bio{font-size:.86rem;color:#a8a8a4;line-height:1.55;margin:10px 0 0;max-width:34ch}
-.pcard-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.pcard-chips a{
-  display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:var(--pill);
-  border:1px solid var(--line);background:rgba(255,255,255,.04);
-  font-family:var(--m);font-size:8.5px;color:#dcdcd8;transition:background .2s,border-color .2s,transform .2s;
-}
-.pcard-chips a:hover{background:rgba(255,255,255,.12);border-color:var(--line3);transform:translateY(-1px)}
-.pcard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.pcard-stats b{display:block;font-family:var(--m);font-size:14px;font-weight:500;line-height:1}
-.pcard-stats span{display:block;font-family:var(--m);font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);margin-top:5px}
-.pcard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
-.copy{
-  display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:var(--pill);
-  border:1px solid var(--line);background:transparent;cursor:pointer;
-  font-family:var(--m);font-size:9px;color:var(--dim);transition:all .22s;
-}
-.copy:hover{color:var(--fg);border-color:var(--line3)}
-.copy.done{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.pcard-foot .tiny{font-family:var(--m);font-size:8px;color:var(--dim3);letter-spacing:.06em}
+.pc-bar.short{width:72%}
+@keyframes shine{0%{background-position:120% 0}100%{background-position:-20% 0}}
+.pc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;font-size:9.5px;color:var(--dim3);font-family:var(--mono);letter-spacing:-.02em}
+.pc-foot b{font-weight:500;color:rgba(255,255,255,.4)}
 
-.mini-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pmini{
-  border:1px solid var(--line2);border-radius:var(--r2);padding:14px;background:linear-gradient(180deg,#121215,#0c0c0e);
-  box-shadow:0 20px 40px -30px rgba(0,0,0,.9);transition:transform .6s var(--ease),border-color .3s;
+/* ---------- widgets stage ---------- */
+.widgets{padding-block:clamp(60px,9vw,104px);overflow:hidden}
+.wstage{
+  position:relative;min-height:clamp(300px,31vw,350px);margin-top:clamp(24px,3.4vw,38px);
+  display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr);gap:12px;
 }
-.pmini-1{transform:rotate(1.6deg)}
-.pmini-2{transform:rotate(-1.4deg)}
-.stage:hover .pmini{transform:rotate(0)}
-.pmini-h{display:flex;align-items:center;gap:6px;font-family:var(--m);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2)}
-.pmini-h .ic{width:12px;height:12px}
-.pmini-song{font-size:.92rem;font-weight:600;margin-top:10px;letter-spacing:-.02em}
-.pmini-song em{display:block;font-style:normal;font-family:var(--m);font-size:8.5px;color:var(--dim2);font-weight:400;margin-top:3px;letter-spacing:.02em}
-.pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
-.pbar i{display:block;height:100%;width:38%;border-radius:2px;background:var(--fg)}
-.pmini-t{display:flex;justify-content:space-between;font-family:var(--m);font-size:7.5px;color:var(--dim3);margin-top:6px}
-.pmini-row{display:flex;align-items:center;gap:7px;font-family:var(--m);font-size:9px;color:#d2d2ce;margin-top:10px}
-.pmini-row .dot{width:6px;height:6px;border-radius:50%;background:var(--fg);flex:none}
-.pmini-row.dim{color:var(--dim2);font-size:8.5px;margin-top:6px}
-.bars{display:flex;align-items:flex-end;gap:2px;height:10px;flex:none;margin-left:auto}
-.bars i{width:2px;background:var(--fg);border-radius:1px;animation:bar .9s steps(3) infinite alternate}
+.wstage::before{
+  content:"";position:absolute;left:50%;top:46%;width:min(720px,86vw);height:340px;transform:translate(-50%,-50%);
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,255,255,.09),transparent 70%);filter:blur(28px);pointer-events:none;
+}
+.wc{
+  position:relative;z-index:1;padding:13px;border-radius:var(--r2);
+  border:1px solid rgba(255,255,255,.11);background:linear-gradient(180deg,#191919,#111);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 24px 50px -34px #000;will-change:transform;
+  transition:border-color .3s,box-shadow .3s;
+}
+.wc:hover{border-color:rgba(255,255,255,.24);box-shadow:0 30px 60px -30px #000}
+.wc-h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:500;color:var(--dim2);margin-bottom:9px;letter-spacing:0}
+.wc-h .ic{width:12px;height:12px;opacity:.75}
+.wc-h .live{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:9px;color:rgba(255,255,255,.5)}
+.wc-h .live i{width:4px;height:4px;border-radius:50%;background:#f5f5f5;animation:pulse 2s infinite}
+
+.wc-1{grid-column:1/5;grid-row:1/4;transform:rotate(-1.6deg)}
+.wc-2{grid-column:5/9;grid-row:1/4;transform:rotate(0deg);z-index:2}
+.wc-3{grid-column:9/13;grid-row:1/4;transform:rotate(1.5deg)}
+.wc-4{grid-column:1/5;grid-row:4/7;transform:rotate(1.7deg)}
+.wc-5{grid-column:5/9;grid-row:4/7;transform:rotate(-1.2deg);z-index:2}
+.wc-6{grid-column:9/13;grid-row:4/7;transform:rotate(-1.9deg)}
+
+.wc-user{display:flex;align-items:center;gap:9px}
+.wc-ava{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fg);color:#050505;font-size:11px;font-weight:800;position:relative}
+.wc-ava i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#f5f5f5;border:2px solid #101010}
+.wc-user b{display:block;font-size:12px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.wc-user span{display:block;font-size:10px;color:var(--dim2);line-height:1.4}
+.wc-rows{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.wc-row{display:flex;align-items:center;gap:7px;font-size:10px;color:rgba(245,245,245,.62);padding:6px 8px;border-radius:var(--pill);border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.wc-row i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.85);flex:none}
+.wc-row i.idle{background:rgba(255,255,255,.4)}
+.wc-row em{margin-left:auto;font-style:normal;font-size:9px;color:var(--dim3)}
+
+.wc-song{font-size:12.5px;font-weight:700;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc-artist{font-size:10px;color:var(--dim2);margin-top:1px}
+.wc-prog{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:10px;overflow:hidden}
+.wc-prog i{display:block;height:100%;width:38%;border-radius:2px;background:var(--fg)}
+.wc-time{display:flex;justify-content:space-between;font-size:9px;color:var(--dim3);margin-top:5px;font-family:var(--mono)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:10px;flex:none}
+.bars i{width:2px;background:currentColor;border-radius:1px;animation:bar .9s steps(3) infinite alternate}
 .bars i:nth-child(1){height:40%;animation-delay:0s}
 .bars i:nth-child(2){height:90%;animation-delay:.15s}
 .bars i:nth-child(3){height:55%;animation-delay:.3s}
 .bars i:nth-child(4){height:100%;animation-delay:.08s}
-@keyframes bar{from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+@keyframes bar{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
 
-.sticker{
-  position:absolute;right:-8px;bottom:-22px;z-index:5;width:124px;padding:12px 13px;
-  background:var(--fg);color:var(--bg);border-radius:4px;
-  font-family:var(--m);font-size:8.5px;line-height:1.5;
-  transform:rotate(-6deg);cursor:grab;touch-action:none;user-select:none;
-  box-shadow:6px 6px 0 rgba(0,0,0,.5);transition:box-shadow .3s;
-}
-.sticker:active{cursor:grabbing;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
-.sticker b{display:block;font-weight:600;font-size:9.5px;margin-bottom:3px}
-.stage-cap{font-family:var(--m);font-size:8.5px;color:var(--dim3);letter-spacing:.06em;margin:14px 0 0;max-width:calc(100% - 148px)}
-@media (pointer:coarse){.sticker{display:none}}
+.wc-big{display:flex;align-items:baseline;gap:5px;margin-top:4px}
+.wc-big b{font-size:22px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.wc-big span{font-size:10px;color:var(--dim2)}
+.wc-sub{font-size:10px;color:var(--dim2);margin-top:4px}
+.wc-spark{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:8px}
+.wc-spark i{flex:1;border-radius:2px 2px 1px 1px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.14));height:var(--h,40%)}
+.wc-track{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 8px;border-radius:var(--pill);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.wc-track .sq{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#2a2a2a,#0f0f0f);border:1px solid var(--line2);flex:none}
+.wc-track div{min-width:0}
+.wc-track b{display:block;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc-track span{display:block;font-size:9px;color:var(--dim3)}
+.wc-pill{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;color:rgba(255,255,255,.6);border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:var(--pill);padding:4px 8px;margin-top:9px}
 
-/* ---------- ticker ---------- */
-.ticker{
-  position:relative;z-index:3;background:var(--fg);color:var(--bg);
-  padding:14px 0;overflow:hidden;margin-block:clamp(30px,6vh,70px);
-  transform:skewY(var(--skew,0deg));will-change:transform;
-}
-.ticker-track{display:flex;width:max-content;animation:slide 52s linear infinite}
-.ticker:hover .ticker-track{animation-play-state:paused}
-@keyframes slide{to{transform:translateX(-50%)}}
-.ticker span{
-  font-family:var(--m);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
-  padding-inline:16px;white-space:nowrap;display:inline-flex;align-items:center;gap:16px;color:#3a3a38;
-}
-.ticker span::after{content:"✦";font-size:8px;color:#a0a09c}
-.ticker b{color:var(--bg);font-weight:700}
+/* ---------- features list ---------- */
+.feats-l{max-width:560px;margin-bottom:clamp(26px,3.6vw,40px)}
+.feats-l h2{margin-bottom:12px}
+.feats-l .sub{max-width:38ch}
+.feat-list{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(24px,4vw,52px)}
+.feat{border-top:1px solid var(--line);padding:22px 0;display:grid;grid-template-columns:32px 1fr;gap:12px}
+.feat:nth-last-child(-n+2){border-bottom:1px solid var(--line)}
+.feat-n{font-size:11px;font-weight:500;color:rgba(255,255,255,.3);padding-top:4px;font-family:var(--mono)}
+.feat h3{margin-bottom:4px}
+.feat p{font-size:.87rem;color:var(--dim);line-height:1.6;max-width:46ch}
+.feat-ic{float:right;width:26px;height:26px;color:rgba(255,255,255,.28)}
 
-/* ---------- section shells ---------- */
-section{position:relative;z-index:2}
-.sec{padding-block:clamp(64px,10vh,128px)}
-.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:clamp(20px,4vw,60px);margin-bottom:clamp(30px,5vh,54px);flex-wrap:wrap}
-.sec-head-l{max-width:min(660px,50%)}
-.sec-head .sec-idx{margin-bottom:16px}
-.sec-head h2{margin-top:4px}
-.sec-head > p{margin:0;max-width:34ch;color:var(--dim);font-size:.9rem;line-height:1.62}
-
-/* ---------- bento ---------- */
-.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.tile{
-  position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;
-  padding:clamp(18px,2vw,26px);border:1px solid var(--line);border-radius:var(--r);
-  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
-  transition:border-color .4s,transform .5s var(--ease);
-  min-height:180px;
+/* ---------- ways in ---------- */
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:clamp(22px,3vw,32px)}
+.way{
+  position:relative;padding:clamp(20px,2.6vw,28px);border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);
+  transition:border-color .3s,background .3s;
 }
-.tile::before{
-  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
-  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.09),transparent 70%);
-}
-.tile:hover{border-color:var(--line2);transform:translateY(-3px)}
-.tile:hover::before{opacity:1}
-.tile > *{position:relative;z-index:1}
-.tile-a{grid-column:span 4;min-height:280px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.008))}
-.tile-b{grid-column:span 2;min-height:280px}
-.tile-c,.tile-d,.tile-e{grid-column:span 2}
-.tile-f,.tile-g{grid-column:span 3}
-.tile-k{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--fg)}
-.tile-k .ic{width:17px;height:17px}
-.tile h3{font-size:clamp(1rem,1.3vw,1.14rem)}
-.tile p{margin:0;font-size:.85rem;color:var(--dim);line-height:1.56;max-width:38ch}
-.tile-tag{margin-top:auto;font-family:var(--m);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim3)}
-
-/* tile-a mini canvas */
-.mini-canvas{
-  position:relative;flex:1;min-height:120px;margin-top:6px;border-radius:var(--r2);
-  border:1px dashed var(--line2);
-  background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1px);
-  background-size:16px 16px;
-}
-.mc{position:absolute;display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;border:1px solid var(--line2);background:#141417;font-family:var(--m);font-size:8.5px;color:#dededa;box-shadow:0 8px 20px -12px #000;transition:transform .5s var(--ease),border-color .3s}
-.mc-1{left:8%;top:16%;transform:rotate(-3deg)}
-.mc-2{left:46%;top:38%;transform:rotate(2deg)}
-.mc-3{left:16%;top:62%;transform:rotate(-1.5deg)}
-.mc-2{border-color:var(--line3);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 14px 30px -14px #000}
-.mc-2::after{content:"";position:absolute;inset:-6px;border:1px dashed rgba(255,255,255,.4);border-radius:999px}
-.tile-a:hover .mc-2{transform:rotate(2deg) translate(16px,-10px)}
-.tile-a:hover .mc-1{transform:rotate(-4deg) translate(-6px,4px)}
-.mc-cursor{position:absolute;left:58%;top:56%;color:var(--fg);filter:drop-shadow(0 2px 3px #000);transition:transform .5s var(--ease)}
-.mc-cursor svg{width:18px;height:18px}
-.mc-cursor span{display:block;margin:1px 0 0 13px;padding:2px 6px;border-radius:999px;background:var(--fg);color:var(--bg);font-family:var(--m);font-size:7px}
-.tile-a:hover .mc-cursor{transform:translate(14px,-16px)}
-
-/* tile-b icon wall */
-.icon-wall{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
-.icon-wall i{
-  display:grid;place-items:center;aspect-ratio:1;border-radius:14px;
-  border:1px solid var(--line);background:rgba(255,255,255,.03);color:#cfcfca;
-  transition:background .3s,color .3s,transform .4s var(--ease);
-}
-.icon-wall i .ic{width:16px;height:16px}
-.icon-wall i:hover{background:var(--fg);color:var(--bg);transform:translateY(-2px)}
-
-/* presence list */
-.pres{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.pres div{display:flex;align-items:center;gap:9px;font-family:var(--m);font-size:9px;color:#cfcfca;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
-.pres i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--fg)}
-.pres .idle{background:#8d8d88}
-.pres .dnd{background:#3d3d3b}
-.pres em{margin-left:auto;font-style:normal;color:var(--dim3);font-size:8px}
-
-/* big zero */
-.zero{font-family:var(--m);font-size:clamp(3.4rem,5vw,4.6rem);line-height:.85;letter-spacing:-.06em;font-weight:500;margin-top:4px;display:flex;align-items:center;gap:14px}
-.zero s{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;text-decoration:none;color:var(--dim2)}
-.zero s .ic{width:16px;height:16px}
-
-/* fill bar */
-.fill{margin-top:auto;display:flex;flex-direction:column;gap:7px}
-.fill-track{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
-.fill-track i{display:block;height:100%;width:0;border-radius:99px;background:var(--fg);transition:width 1.6s var(--ease) .2s}
-.in .fill-track i,.tile:hover .fill-track i{width:84%}
-.fill-l{display:flex;justify-content:space-between;font-family:var(--m);font-size:8px;color:var(--dim3);letter-spacing:.1em}
-
-/* guestbook */
-.gb{display:flex;flex-direction:column;gap:7px;margin-top:6px}
-.gb div{font-size:.82rem;color:#c2c2bd;padding:9px 12px;border-radius:16px 16px 16px 4px;background:rgba(255,255,255,.05);border:1px solid var(--line);line-height:1.45}
-.gb div:nth-child(2){border-radius:16px 16px 4px 16px;margin-left:auto;background:rgba(255,255,255,.09);color:#eaeae6}
-
-/* speed */
-.spark{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:6px}
-.spark i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.2));height:var(--h,40%)}
-/* ---------- build (pinned) ---------- */
-.build{height:290vh;position:relative}
-.build-stage{
-  position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;
-  padding-block:clamp(70px,9vh,96px) clamp(16px,3vh,30px);overflow:hidden;
-}
-.build-stage .wrap{height:100%;display:flex;flex-direction:column;justify-content:center}
-.build-grid{
-  display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
-  gap:clamp(24px,3.6vw,56px);align-items:center;width:100%;height:100%;min-height:0;
-}
-.build-copy{min-height:0;display:flex;flex-direction:column;justify-content:center}
-.build-copy h2{margin-top:14px;font-size:clamp(1.8rem,3.5vw,3rem)}
-.steps{list-style:none;margin:clamp(18px,3vh,30px) 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
-.steps li{
-  display:grid;grid-template-columns:30px 1fr;gap:12px;padding:clamp(10px,1.5vh,15px) 0;
-  border-top:1px solid var(--line);opacity:.34;
-  transition:opacity .5s var(--ease),transform .5s var(--ease);
-}
-.steps li.on{opacity:1;transform:translateX(3px)}
-.steps li .n{font-family:var(--m);font-size:9px;color:var(--dim2);padding-top:5px;letter-spacing:.1em}
-.steps li.on .n{color:var(--fg)}
-.steps li h3{margin-bottom:4px;font-size:clamp(.95rem,1.15vw,1.06rem)}
-.steps li p{margin:0;font-size:.83rem;color:var(--dim2);line-height:1.5;max-width:30ch}
-.steps li.on p{color:var(--dim)}
-
-.canvas{
-  position:relative;height:100%;min-height:0;max-height:600px;display:flex;flex-direction:column;
-  border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(180deg,#101013,#0a0a0c);
-  overflow:hidden;min-width:0;box-shadow:0 40px 90px -50px #000,inset 0 1px 0 rgba(255,255,255,.06);
-  transition:border-color .5s,box-shadow .5s;
-}
-.canvas.done{border-color:var(--line3);box-shadow:0 40px 90px -44px #000,0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.1)}
-.canvas-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;border-bottom:1px solid var(--line);flex:none}
-.canvas-bar .dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--dim3)}
-.canvas-bar .dot:nth-child(2){opacity:.6}
-.canvas-bar .dot:nth-child(3){opacity:.35}
-.canvas-bar em{
-  min-width:0;font-family:var(--m);font-style:normal;font-size:8.5px;letter-spacing:.09em;
-  color:var(--dim2);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  display:flex;align-items:center;gap:6px;
-}
-.canvas-bar .live{display:none;min-width:0;overflow:hidden;color:var(--bg);background:var(--fg);padding:3px 8px;border-radius:99px}
-.canvas-bar .live span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;min-width:0}
-.canvas.done .live{display:inline-flex;align-items:center;gap:5px}
-.canvas.done .edit{display:none}
-.canvas-stage{
-  position:relative;flex:1;min-height:0;
-  background-image:
-    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
-  background-size:26px 26px;background-position:center;
-}
-.canvas-stage::after{
-  content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;
-  background:rgba(255,255,255,.1);opacity:0;transition:opacity .4s;
-}
-.canvas.dragging .canvas-stage::after{opacity:1}
-.bb{position:absolute;opacity:0;will-change:transform,opacity}
-.bb-ava{
-  left:8%;top:9%;width:clamp(42px,4.4vw,56px);aspect-ratio:1;border-radius:50%;
-  background:var(--fg);color:var(--bg);display:grid;place-items:center;
-  font-family:var(--m);font-size:clamp(15px,1.5vw,18px);font-weight:600;
-}
-.bb-name{left:calc(8% + clamp(52px,5.4vw,70px));top:10%;font-size:clamp(14px,1.5vw,19px);font-weight:700;letter-spacing:-.03em;line-height:1}
-.bb-name small{display:block;font-family:var(--m);font-size:8px;color:var(--dim2);letter-spacing:.02em;margin-top:4px;font-weight:400}
-.bb-bio{left:calc(8% + clamp(52px,5.4vw,70px));top:26%;font-size:clamp(8.5px,.8vw,10.5px);color:var(--dim);max-width:50%;line-height:1.55}
-.bb-badge{
-  right:7%;top:8%;left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;
-  border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.05);
-  font-family:var(--m);font-size:8px;color:#dededa;
-}
-.bb-badge i{width:5px;height:5px;border-radius:50%;background:var(--fg);animation:pulse 2s infinite}
-.bb-link{
-  left:8%;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  width:43%;padding:9px 12px;border-radius:999px;border:1px solid var(--line2);
-  background:rgba(255,255,255,.045);font-family:var(--m);font-size:9px;color:var(--fg);
-}
-.bb-link span{color:var(--dim3);font-size:8px}
-.bb-link b{display:flex;align-items:center;gap:7px;font-weight:400}
-.bb-link1{top:41%}
-.bb-link2{top:54%}
-.bb-music{
-  left:56%;top:42%;width:37%;padding:10px;border-radius:var(--r3);border:1px solid var(--line2);
-  background:#16161a;transition:border-color .3s,box-shadow .3s;
-}
-.bb-music::after{
-  content:"";position:absolute;inset:-7px;border-radius:calc(var(--r3) + 6px);
-  border:1px dashed rgba(255,255,255,.45);opacity:0;transition:opacity .3s;
-}
-.bb-music.drag{border-color:var(--fg);box-shadow:0 20px 40px -20px #000;z-index:20}
-.bb-music.drag::after{opacity:1}
-.bb-music .t{font-family:var(--m);font-size:7.5px;color:#d2d2ce;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;min-width:0}
-.bb-music .t .bars{margin-left:0}
-.bb-music .p{height:3px;border-radius:2px;background:var(--dim3);margin-top:9px;overflow:hidden}
-.bb-music .p i{display:block;height:100%;width:44%;border-radius:2px;background:var(--fg)}
-.bb-stats{left:8%;top:68%;display:flex;gap:clamp(14px,2vw,24px)}
-.bb-stats b{display:block;font-family:var(--m);font-size:clamp(11px,1vw,13px);font-weight:500;color:var(--fg);line-height:1}
-.bb-stats span{display:block;font-family:var(--m);font-size:7px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);margin-top:5px}
-.bb-star{right:8%;bottom:9%;color:var(--fg)}
-.bb-star svg{width:clamp(20px,2.2vw,28px);height:auto}
-.ghost-cursor{position:absolute;left:0;top:0;z-index:9;pointer-events:none;transform:translate3d(0,0,0)}
-.ghost-cursor svg{width:18px;height:18px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
-.ghost-cursor span{
-  display:block;margin:3px 0 0 14px;padding:3px 8px;border-radius:999px;background:var(--fg);color:var(--bg);
-  font-family:var(--m);font-size:7px;letter-spacing:.06em;white-space:nowrap;
-}
-@media (pointer:coarse){.ghost-cursor{display:none}}
-.canvas-hint{position:absolute;left:14px;bottom:11px;font-family:var(--m);font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim3)}
-
-/* ---------- widget marquee ---------- */
-.marquee-sec{padding-block:clamp(30px,5vh,64px);overflow:hidden}
-.marquee-sec .sec-idx{margin-bottom:22px;display:flex;justify-content:center}
-.marquee{position:relative;display:flex;flex-direction:column;gap:10px;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
-}
-.mq{display:flex;width:max-content;gap:10px;will-change:transform}
-.mq-1{animation:mq 44s linear infinite}
-.mq-2{animation:mq 54s linear infinite reverse}
-.marquee:hover .mq{animation-play-state:paused}
-@keyframes mq{to{transform:translateX(-50%)}}
-.chip{
-  display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;
-  border:1px solid var(--line);background:rgba(255,255,255,.028);
-  font-family:var(--m);font-size:9.5px;letter-spacing:.02em;color:#cacac5;white-space:nowrap;
-  transition:background .25s,color .25s,border-color .25s;
-}
-.chip:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.chip .ic{width:13px;height:13px;color:inherit}
-.chip b{font-weight:400;color:var(--dim3);font-size:8px}
-
-/* ---------- showcase (horizontal pin) ---------- */
-.showcase{position:relative;height:300vh}
-.showcase-pin{
-  position:sticky;top:0;height:100vh;height:100svh;
-  display:flex;flex-direction:column;justify-content:center;gap:clamp(26px,4.4vh,50px);
-  overflow:hidden;padding-top:clamp(20px,4vh,50px);
-}
-.sc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap;width:100%}
-.sc-head h2{margin-top:14px;font-size:clamp(1.9rem,4.4vw,3.4rem)}
-.sc-head p{margin:0;max-width:32ch;color:var(--dim);font-size:.9rem;line-height:1.6}
-.rail{display:flex;gap:clamp(12px,1.4vw,20px);padding-inline:var(--pad);will-change:transform}
-.railbar{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
-.railbar-track{height:1px;background:var(--line);position:relative;overflow:hidden}
-.railbar-track i{position:absolute;inset:0;background:var(--fg);transform:scaleX(0);transform-origin:0 50%}
-.pg{
-  flex:0 0 clamp(290px,31vw,400px);display:flex;flex-direction:column;
-  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);
-  transition:border-color .4s,transform .5s var(--ease);
-}
-.pg:hover{border-color:var(--line2);transform:translateY(-4px)}
-.pg-prev{display:flex;padding:clamp(12px,1.4vw,16px);flex:1;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.06),transparent 70%)}
-.wf{display:flex;flex-direction:column;gap:8px;background:#0a0a0c;border:1px solid var(--line);border-radius:var(--r3);padding:13px;flex:1;width:100%}
-.wf-hatch{height:44px;border-radius:9px;border:1px solid var(--line);background-image:repeating-linear-gradient(128deg,rgba(255,255,255,.13) 0 1px,transparent 1px 8px)}
-.wf-row{display:flex;align-items:center;gap:9px}
-.wf-ava{width:26px;height:26px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-family:var(--m);font-size:9.5px;font-weight:700;flex:none}
-.wf-name{height:8px;width:44%;border-radius:4px;background:var(--dim)}
-.wf-tiny{height:5px;width:66%;border-radius:3px;background:var(--dim3)}
-.wf-tiny.s2{width:40%}
-.wf-link{height:26px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 9px;font-family:var(--m);font-size:7.5px;color:var(--dim)}
-.wf-link i{font-style:normal;color:var(--dim3)}
-.wf-music{display:flex;align-items:center;gap:7px;font-family:var(--m);font-size:7.5px;color:#cfcfca;border:1px solid var(--line);border-radius:999px;padding:7px 10px}
-.wf-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:9px;font-family:var(--m);font-size:6.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim3)}
-.wf-center{align-items:center;text-align:center;display:flex;flex-direction:column;gap:9px;padding-block:8px}
-.wf-big{height:12px;width:58%;border-radius:6px;background:var(--fg)}
-.pg-meta{padding:14px 16px 16px;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.pg-meta h3{font-size:.95rem}
-.pg-meta p{margin:4px 0 0;font-size:.76rem;color:var(--dim2);line-height:1.5;max-width:24ch}
-.pg-meta .go{
-  font-family:var(--m);font-size:8px;color:var(--dim2);border:1px solid var(--line);
-  border-radius:999px;padding:5px 9px;white-space:nowrap;flex:none;transition:all .25s;
-}
-.pg:hover .go{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-
-/* ---------- manifesto ---------- */
-.manifesto{padding-block:clamp(80px,14vh,170px)}
-.manifesto .sec-idx{margin-bottom:clamp(24px,4vh,44px);font-size:9.5px;letter-spacing:.18em;line-height:1}
-.manifesto p{
-  margin:0;font-size:clamp(1.5rem,3.5vw,3rem);font-weight:400;letter-spacing:-.032em;
-  line-height:1.24;width:min(100%,1040px);text-wrap:pretty;
-}
-.manifesto .w{color:#38383a;transition:color .45s ease}
-.manifesto .w.lit{color:var(--fg)}
-.manifesto .w.lit.acc{font-family:var(--s);font-style:italic;color:var(--fg)}
-
-/* ---------- numbers ---------- */
-.numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid var(--line);padding-top:clamp(26px,4vh,44px)}
-.num{padding:clamp(16px,2vw,26px) clamp(14px,1.8vw,22px);border-radius:var(--r2);border:1px solid transparent;transition:border-color .4s,background .4s}
-.num:hover{border-color:var(--line);background:rgba(255,255,255,.02)}
-.num b{
-  display:block;font-size:clamp(2rem,4.4vw,3.4rem);font-weight:700;letter-spacing:-.055em;line-height:1;
-  font-variant-numeric:tabular-nums;
-}
-.num span{display:block;font-family:var(--m);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);margin-top:12px}
-.num small{display:block;font-size:.76rem;color:var(--dim2);margin-top:8px;line-height:1.55}
-
-/* ---------- compare ---------- */
-.cmp-card{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.038),rgba(255,255,255,.008));overflow:hidden}
-.cmp{width:100%;border-collapse:collapse;font-size:.89rem}
-.cmp th,.cmp td{padding:16px 18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
-.cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
-.cmp thead th{font-family:var(--m);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);font-weight:400;padding-block:18px}
-.cmp thead th:first-child{width:26%}
-.cmp thead th:last-child{color:var(--fg)}
-.cmp tbody th{font-weight:500;color:#cfcfca;font-size:.86rem}
-.cmp td{color:var(--dim3);font-size:.85rem}
-.cmp td:last-child{color:var(--fg)}
-.cmp tbody tr{transition:background .25s}
-.cmp tbody tr:hover{background:rgba(255,255,255,.025)}
-.mark{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--fg);color:var(--bg);margin-right:8px;vertical-align:-2px}
-.mark .ic{width:9px;height:9px;stroke-width:2.6}
-
-/* ---------- community ---------- */
-.comm{
-  position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:clamp(20px,3vw,34px);
-  background:linear-gradient(160deg,#151518,#0b0b0d 60%);
-  padding:clamp(28px,5vw,64px);
-}
-.comm::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background-image:radial-gradient(circle,rgba(255,255,255,.3) 1px,transparent 1px);
-  background-size:10px 10px;
-  -webkit-mask-image:radial-gradient(circle at 88% 10%,#000,transparent 58%);
-  mask-image:radial-gradient(circle at 88% 10%,#000,transparent 58%);
-}
-.comm::after{
-  content:"";position:absolute;width:420px;height:420px;right:-120px;top:-160px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.12),transparent 65%);pointer-events:none;
-}
-.comm > *{position:relative;z-index:1}
-.comm h2{margin:14px 0 14px;max-width:16ch;font-size:clamp(1.9rem,4vw,3.2rem)}
-.comm .lede{max-width:46ch}
-.comm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
-.comm-faces{display:flex;align-items:center;gap:12px;margin-top:26px;flex-wrap:wrap}
-.faces{display:flex}
-.faces i{
-  width:30px;height:30px;border-radius:50%;border:2px solid #0f0f12;margin-left:-9px;
-  display:grid;place-items:center;font-family:var(--m);font-style:normal;font-size:9.5px;
-  font-weight:600;color:var(--bg);background:var(--dim);
-}
-.faces i:nth-child(2){background:var(--fg)}
-.faces i:nth-child(3){background:#a8a8a3}
-.faces i:nth-child(4){background:#dcdcd8}
-.faces i:nth-child(5){background:#7c7c77;color:#f4f4f1}
-.faces i:first-child{margin-left:0}
-.comm-faces span{font-family:var(--m);font-size:9.5px;color:var(--dim2);letter-spacing:.02em}
+.way:hover{border-color:var(--line2);background:#0d0d0d}
+.way-hi{border-color:rgba(255,255,255,.2);background:linear-gradient(180deg,#151515,#0c0c0c)}
+.way-hi:hover{border-color:rgba(255,255,255,.3)}
+.way-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.way-top h3{font-size:1rem}
+.way-tag{font-size:10px;font-weight:500;color:rgba(255,255,255,.6);border:1px solid var(--line2);border-radius:var(--pill);padding:3px 9px;white-space:nowrap}
+.way-price{display:flex;align-items:baseline;gap:4px;font-size:2.2rem;font-weight:900;letter-spacing:-.055em;line-height:1}
+.way-price span{font-size:.8rem;font-weight:500;letter-spacing:-.01em;color:var(--dim2)}
+.way p{font-size:.85rem;color:var(--dim);margin-top:8px;line-height:1.55}
+.way ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.way li{display:flex;align-items:flex-start;gap:8px;font-size:.83rem;color:rgba(245,245,245,.72);line-height:1.45}
+.way li .ic{width:12px;height:12px;margin-top:3px;color:rgba(255,255,255,.55);stroke-width:2.4}
+.way .btn{width:100%;margin-top:20px}
+.ways-note{font-size:11.5px;color:var(--dim3);text-align:center;margin-top:14px}
 
 /* ---------- faq ---------- */
-.faq{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(26px,4.6vw,70px);align-items:start}
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(26px,4.6vw,64px);align-items:start}
+.faq-l{position:sticky;top:104px}
+.faq-l h2{margin-bottom:12px}
+.faq-l .sub{max-width:30ch;margin-bottom:18px}
 .faq-list{border-top:1px solid var(--line)}
 details{border-bottom:1px solid var(--line)}
 summary{
-  list-style:none;cursor:pointer;padding:18px 4px;display:flex;align-items:center;justify-content:space-between;gap:18px;
-  font-size:1rem;font-weight:500;letter-spacing:-.012em;transition:color .2s;
+  list-style:none;cursor:pointer;padding:17px 2px;display:flex;align-items:center;justify-content:space-between;gap:18px;
+  font-size:14.5px;font-weight:600;letter-spacing:-.018em;transition:color .2s;
 }
 summary::-webkit-details-marker{display:none}
 summary:hover{color:#fff}
 summary i{
-  flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;
-  font-style:normal;font-size:13px;color:var(--dim);transition:transform .4s var(--ease),background .25s,color .25s,border-color .25s;
+  flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);
+  display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:400;color:var(--dim);
+  transition:transform .4s var(--ease),background .25s,color .25s,border-color .25s;
 }
-details[open] summary i{transform:rotate(135deg);background:var(--fg);color:var(--bg);border-color:var(--fg)}
-details p{margin:0 0 20px;color:var(--dim);font-size:.9rem;line-height:1.68;max-width:56ch;padding-right:20px}
-details p b{color:var(--fg);font-weight:500}
-.faq .inline{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--dim3)}
-.faq .inline:hover{text-decoration-color:var(--fg)}
+details[open] summary i{transform:rotate(135deg);background:var(--fg);color:#050505;border-color:var(--fg)}
+details p{margin:0 0 18px;color:var(--dim);font-size:.87rem;line-height:1.68;max-width:54ch;padding-right:16px}
+details p b{color:var(--fg);font-weight:600}
+.inline{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.28)}
+.inline:hover{text-decoration-color:var(--fg)}
 
-/* ---------- final ---------- */
-.final{padding-block:clamp(70px,12vh,150px) clamp(30px,5vh,60px);text-align:center;position:relative;overflow:hidden}
-.final h2{font-size:clamp(2.4rem,6.6vw,5.4rem);font-weight:800;letter-spacing:-.052em;line-height:.92}
-.final .lede{margin:22px auto 0;max-width:36ch;text-align:center}
-.final .claim{margin:30px auto 0;max-width:500px;text-align:left}
-.final .fine{font-family:var(--m);font-size:9.5px;color:var(--dim2);margin-top:18px;letter-spacing:.02em}
+/* ---------- cta ---------- */
+.cta{padding-block:clamp(64px,10vw,116px) clamp(20px,4vw,40px);text-align:center;overflow:hidden}
+.cta h2{font-size:clamp(2.1rem,5.2vw,3.5rem);font-weight:900;letter-spacing:-.05em;line-height:1.02}
+.cta .sub{margin:16px auto 0;max-width:32ch}
+.cta .claim{margin-top:26px}
+.cta .fine{font-size:11.5px;color:var(--dim2);margin-top:16px}
 .wordmark{
-  display:block;margin:clamp(46px,8vh,90px) auto 0;width:100%;
-  font-size:clamp(3.4rem,15.4vw,13rem);font-weight:800;letter-spacing:-.06em;line-height:.86;
-  color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.16);
-  transition:color .6s var(--ease),-webkit-text-stroke-color .6s;
-  transform:scale(var(--fw,1));transform-origin:50% 100%;will-change:transform;
+  display:block;margin:clamp(34px,6vw,64px) auto 0;width:100%;
+  font-size:clamp(3rem,16vw,11rem);font-weight:900;letter-spacing:-.065em;line-height:.82;
+  color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.13);
+  transition:color .5s var(--ease),-webkit-text-stroke-color .5s;
+  user-select:none;
 }
-.wordmark:hover{color:var(--fg);-webkit-text-stroke-color:transparent}
+.wordmark:hover{color:rgba(255,255,255,.06);-webkit-text-stroke-color:rgba(255,255,255,.3)}
 
 /* ---------- footer ---------- */
-footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;position:relative;z-index:2}
-.f-grid{display:grid;grid-template-columns:1.7fr repeat(3,1fr);gap:clamp(22px,3vw,44px)}
-.f-col h5{font-family:var(--m);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim2);margin:0 0 14px;font-weight:400}
-.f-col a{display:flex;align-items:center;gap:7px;font-size:.86rem;color:var(--dim);padding:6px 0;transition:color .2s,transform .2s}
-.f-col a:hover{color:#fff;transform:translateX(3px)}
-.f-col .ic{width:13px;height:13px;opacity:.7}
-.f-brand p{font-size:.82rem;color:var(--dim2);max-width:30ch;margin:14px 0 0;line-height:1.62}
+footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24px}
+.f-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:clamp(20px,3vw,40px)}
+.f-brand .brand{font-size:14px}
+.f-brand p{font-size:12.5px;color:var(--dim2);max-width:28ch;margin-top:12px;line-height:1.6}
+.f-col h5{font-size:11px;font-weight:500;color:rgba(255,255,255,.32);margin:0 0 12px;letter-spacing:-.005em}
+.f-col a{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);padding:5px 0;transition:color .2s,transform .2s}
+.f-col a:hover{color:var(--fg);transform:translateX(2px)}
+.f-col .ic{width:12px;height:12px;opacity:.7}
 .f-bottom{
-  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;
-  margin-top:clamp(30px,4.4vh,50px);padding-top:20px;border-top:1px solid var(--line);
-  font-family:var(--m);font-size:9px;color:var(--dim3);letter-spacing:.02em;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-top:clamp(24px,3.4vw,38px);padding-top:18px;border-top:1px solid var(--line);
+  font-size:11px;color:rgba(255,255,255,.28);
 }
 .f-bottom a:hover{color:var(--fg)}
 .f-bottom .stat{display:inline-flex;align-items:center;gap:6px}
-.f-bottom .stat i{width:5px;height:5px;border-radius:50%;background:var(--fg);animation:pulse 2.4s infinite}
+.f-bottom .stat i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.7);animation:pulse 2.4s infinite}
 
 /* ---------- responsive ---------- */
-@media (max-width:1080px){
-  .hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:32px}
-  .build-grid{grid-template-columns:.86fr 1.14fr;gap:24px}
-  .f-grid{grid-template-columns:1.4fr repeat(3,1fr)}
+@media (max-width:1000px){
+  .faq{grid-template-columns:1fr;gap:28px}
+  .faq-l{position:static}
+  .faq-l .sub{max-width:44ch}
+  .wstage{min-height:300px;gap:10px}
+  .f-grid{grid-template-columns:1.3fr repeat(3,1fr)}
 }
-@media (max-width:960px){
+@media (max-width:860px){
   .nav-links{display:none}
   .nav-cta{margin-left:auto}
-  .burger{display:flex;margin-left:0}
-  .nav{padding:7px 7px 7px 16px}
-  .nav.scrolled{padding:5px 5px 5px 14px}
-  .hero{min-height:0;padding-top:clamp(108px,14vh,150px);padding-bottom:40px}
-  .hero-grid{grid-template-columns:minmax(0,1fr);gap:clamp(34px,5vh,52px)}
-  .hero-left,.hero-right{min-width:0}
-  .sec-head-l{max-width:100%}
-  .hero-right{max-width:440px;margin-inline:auto;width:100%}
-  .hero h1{font-size:clamp(2.6rem,9.4vw,4.6rem)}
-  .bento{grid-template-columns:repeat(2,1fr)}
-  .tile-a,.tile-b{grid-column:span 2;min-height:0}
-  .tile-c,.tile-d,.tile-e{grid-column:span 1}
-  .tile-f,.tile-g{grid-column:span 1}
-  .numbers{grid-template-columns:1fr 1fr}
-  .faq{grid-template-columns:1fr}
-  .f-grid{grid-template-columns:1fr 1fr}
-  .f-brand{grid-column:span 2}
-  .build{height:auto;padding-block:clamp(50px,9vh,90px)}
-  .build-stage{position:static;height:auto;padding-block:0;display:block}
-  .build-grid{grid-template-columns:minmax(0,1fr);gap:26px;height:auto}
-  .canvas{max-height:none;height:clamp(320px,58vh,460px)}
-  .bb{opacity:1!important;transform:none!important}
-  .canvas.done .edit{display:none}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
-  .steps li{grid-template-columns:1fr;gap:5px;padding:12px;border:1px solid var(--line);border-radius:var(--r3);opacity:1;transform:none}
-  .steps li h3{font-size:.9rem;line-height:1.15}
-  .steps li p{display:none}
-  .steps li .n{padding-top:0}
-  .showcase{height:auto}
-  .showcase-pin{position:static;height:auto;overflow:visible;padding-block:clamp(40px,7vh,80px)}
-  .rail{overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:none}
-  .rail::-webkit-scrollbar{display:none}
-  .pg{flex:0 0 min(80vw,340px);scroll-snap-align:center}
-  .railbar{display:none}
+  .burger{display:flex}
+  .hero{padding-top:clamp(104px,14vh,132px)}
+  .wstage{grid-template-columns:1fr 1fr;grid-template-rows:none;min-height:0;gap:10px}
+  .wc{grid-column:auto!important;grid-row:auto!important;transform:none!important}
+  .feat-list{grid-template-columns:1fr}
+  .feat:nth-last-child(-n+2){border-bottom:0}
+  .feat:last-child{border-bottom:1px solid var(--line)}
 }
 @media (max-width:640px){
-  :root{--r:22px;--r2:18px;--r3:12px}
-  .nav{top:8px;left:8px;right:8px;gap:8px}
-  .nav-cta .btn--ghost{display:none}
-  .nav-cta .btn{padding:9px 12px;font-size:9px}
-  .brand em{display:none}
-  .brand{font-size:.94rem}
-  .claim-field{padding:4px 4px 4px 14px}
-  .claim-pre{font-size:8.5px;color:var(--dim2);letter-spacing:-.01em}
-  .claim-field input{font-size:11px;padding:10px 3px}
-  .claim-field .btn{padding:10px 15px;font-size:9.5px}
-  .hero-actions{gap:6px}
-  .hero-actions .btn{flex:1 1 auto}
-  .hero-facts{gap:16px;justify-content:space-between}
-  .hero-facts div{flex:1 1 40%}
-  .pcard-main{padding-inline:16px}
-  .pcard-bio{font-size:.82rem}
-  .mini-row{grid-template-columns:1fr 1fr;gap:10px}
-  .pmini{padding:12px}
-  .pmini-song{font-size:.82rem}
-  .ticker span{font-size:9px;padding-inline:12px;gap:12px}
-  .bento{gap:10px}
-  .tile-c,.tile-d,.tile-e,.tile-f,.tile-g{grid-column:span 2}
-  .tile{min-height:0;padding:18px}
-  .tile-a{min-height:250px}
-  .numbers{grid-template-columns:1fr;gap:0}
-  .num{border-bottom:1px solid var(--line);border-radius:0;padding-inline:0}
-  .num:last-child{border-bottom:0}
-  .num:hover{background:transparent}
-  .cmp thead th:first-child,.cmp tbody th{display:none}
-  .cmp th,.cmp td{padding:13px 12px;font-size:.8rem}
-  .cmp-card{border-radius:18px}
-  .comm{padding:24px}
-  .f-grid{grid-template-columns:1fr;gap:24px}
-  .f-brand{grid-column:auto}
-  .f-bottom{font-size:8.5px}
-  .sticker{display:none}
-  .stage-cap{display:none}
-  .wordmark{font-size:20vw}
-}
-@media (max-height:760px) and (min-width:961px){
-  .build-stage{padding-block:78px 16px}
-  .steps li{padding:8px 0}
-  .steps li p{font-size:.78rem}
-  .canvas{max-height:calc(100svh - 140px)}
-  .hero{padding-top:120px}
+  body{font-size:14.5px}
+  :root{--r:18px;--r2:15px}
+  .nav{padding:10px 12px}
+  .nav-in{padding:6px 6px 6px 14px}
+  .nav.scrolled .nav-in{padding:5px 5px 5px 12px}
+  .nav-cta .btn-ghost{display:none}
+  .nav-cta .btn{height:34px;padding:0 13px;font-size:12px}
+  .brand{font-size:14px}
+  .hero{padding-top:104px;padding-bottom:20px}
+  .hero h1{font-size:clamp(2.6rem,13vw,3.6rem);gap:.1em}
+  .hero-sub{font-size:.92rem;max-width:30ch;margin-top:14px}
+  .pill-tag{font-size:11px;margin-bottom:18px}
+  .claim{margin-top:24px}
+  .claim-field{padding-left:12px}
+  .claim-pre{font-size:10px}
+  .claim-field input{font-size:11.5px;padding:9px 3px}
+  .claim-field .btn{height:36px;padding:0 13px;font-size:12px}
+  .pcards{gap:8px}
+  .pcard{width:224px;padding:11px}
+  .pc-bio{font-size:11px}
+  .hero-meta{font-size:11px;gap:10px}
+  .sec{padding-block:52px}
+  .widgets{padding-block:56px}
+  .shead{margin-bottom:22px}
+  .ways{grid-template-columns:1fr;gap:10px}
+  .claim-pre{font-size:10px}
+  .f-grid{grid-template-columns:1fr 1fr;gap:22px}
+  .f-brand{grid-column:span 2}
+  .feat{grid-template-columns:28px 1fr;gap:10px;padding:16px 0}
+  .wordmark{font-size:17.5vw;-webkit-text-stroke-width:1px}
+  .cta h2{font-size:clamp(1.9rem,8.4vw,2.6rem)}
+  .f-bottom{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-  .js [data-rv]{opacity:1;transform:none;clip-path:none}
-  .js .ln > span{transform:none}
-  .hero h1 .accent .rule{transform:scaleX(1)}
-  .ticker{transform:none}
-  .bb{opacity:1!important;transform:none!important}
-  .manifesto .w{color:#d8d8d4}
+  .js [data-rv]{opacity:1;transform:none}
   .mq{animation:none}
-  .grain{display:none}
-  .build{height:auto}
-  .build-stage{position:static;height:auto}
-  .showcase{height:auto}
-  .showcase-pin{position:static;height:auto}
-  .rail{overflow-x:auto}
+  .wc{transform:none!important}
 }
 </style>
 </head>
@@ -890,7 +521,6 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.2A3.2 3.2 0 017.2 3h9.6A3.2 3.2 0 0120 6.2v6.4a3.2 3.2 0 01-3.2 3.2H9.4L4 20V6.2z"/><circle cx="9.4" cy="9.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.2" r="1" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7.5L4 12l5 4.5M15 7.5L20 12l-5 4.5"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 2c.7 5.4 3 7.7 8.4 8.4C15 11.1 12.7 13.4 12 18.8 11.3 13.4 9 11.1 3.6 10.4 9 9.7 11.3 7.4 12 2z"/></symbol>
-<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5.6 3.2l12.7 6.3-5.6 1.7-1.7 5.7z"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6.2 6 12 6s9.5 6 9.5 6-3.7 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2S4.6 15.8 4.6 10.9A4.1 4.1 0 0112 8.3a4.1 4.1 0 017.4 2.6c0 4.9-7.4 9.3-7.4 9.3z"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.2" y="2.4" width="11.6" height="19.2" rx="3.2"/><path d="M10.6 18.4h2.8"/></symbol>
@@ -900,7 +530,7 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.2v5.1l3.4 2"/></symbol>
 <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6.4" cy="5.6" r="2.4"/><circle cx="6.4" cy="18.4" r="2.4"/><circle cx="17.6" cy="9" r="2.4"/><path d="M6.4 8v8M8.8 5.6h5.4a3.4 3.4 0 013.4 3.4v0"/></symbol>
 <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="3"/><path d="M3.2 9.4h17.6M9.2 9.4v10.4"/></symbol>
-<symbol id="i-wand" viewBox="0 0 24 24"><path d="M3.6 20.4L14 10"/><path d="M16.6 3.2l1.3 2.9 2.9 1.3-2.9 1.3-1.3 2.9-1.3-2.9-2.9-1.3 2.9-1.3z"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5.6 3.2l12.7 6.3-5.6 1.7-1.7 5.7z"/></symbol>
 <symbol id="i-spotify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.4 9.1c3.2-1 6.7-.6 9.2 1.1M8.2 12.4c2.6-.8 5.3-.4 7.5 1M9 15.5c2-.6 4-.3 5.6.7"/></symbol>
 <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="2.4" y="5.8" width="19.2" height="12.4" rx="4"/><path d="M10.6 9.4l4.6 2.6-4.6 2.6z"/></symbol>
 <symbol id="i-twitch" viewBox="0 0 24 24"><path d="M4 4h16v9l-3.4 3.4H13L10.6 19H8.2v-2.6H4z"/><path d="M10.4 8v3.4M15.2 8v3.4"/></symbol>
@@ -911,316 +541,311 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.6-6 6.6-11A6.6 6.6 0 005.4 10c0 5 6.6 11 6.6 11z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
 </defs></svg>
 
-<div class="grain" aria-hidden="true"></div>
-<div class="lines" aria-hidden="true"></div>
-<div class="prog" aria-hidden="true"><i></i></div>
-
 <header class="nav" id="nav">
-  <a href="/" class="brand" id="brand" aria-label="Chromaticc home">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="9" stroke="#f4f4f1" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#f4f4f1"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#f4f4f1" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>chromaticc</span>
-    <em>beta</em>
-  </a>
-  <nav class="nav-links" aria-label="Main">
-    <a href="#features">features</a>
-    <a href="#build">build</a>
-    <a href="#pages">pages</a>
-    <a href="#compare">compare</a>
-    <a href="#faq">faq</a>
-  </nav>
-  <div class="nav-cta">
-    <a href="/accounts.html?mode=login" class="btn btn--ghost">sign in</a>
-    <a href="#claim" class="btn btn--solid">claim a page <svg class="ic"><use href="#i-arrow"/></svg></a>
+  <div class="nav-in">
+    <a href="/" class="brand" aria-label="Chromaticc home">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="8.6" stroke="#f5f5f5" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="#f5f5f5"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="#f5f5f5" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>chromaticc</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#pages">Pages</a>
+      <a href="#widgets">Widgets</a>
+      <a href="#features">Features</a>
+      <a href="#access">Access</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="/accounts.html?mode=login" class="btn btn-ghost">Log in</a>
+      <a href="#access" class="btn btn-solid">Claim a page</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="sheet" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
-  <button class="burger" id="burger" aria-expanded="false" aria-controls="sheet" aria-label="Menu">
-    <span></span><span></span><span></span>
-  </button>
 </header>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Menu">
-  <a href="#features" data-close><span>01</span>features</a>
-  <a href="#build" data-close><span>02</span>build</a>
-  <a href="#pages" data-close><span>03</span>real pages</a>
-  <a href="#compare" data-close><span>04</span>compare</a>
-  <a href="#faq" data-close><span>05</span>faq</a>
+  <a href="#pages" data-close><span>01</span>Pages</a>
+  <a href="#widgets" data-close><span>02</span>Widgets</a>
+  <a href="#features" data-close><span>03</span>Features</a>
+  <a href="#access" data-close><span>04</span>Access</a>
+  <a href="#faq" data-close><span>05</span>FAQ</a>
   <div class="sheet-foot">
-    <a href="/accounts.html">sign in →</a>
-    <a href="https://discord.gg/chrxmaticc">discord →</a>
+    <a href="/accounts.html?mode=login">Log in →</a>
+    <a href="https://discord.gg/chrxmaticc">Discord →</a>
   </div>
 </div>
 
 <main>
 <!-- ================= HERO ================= -->
 <section class="hero">
+  <div class="hero-light" aria-hidden="true"></div>
   <div class="wrap">
-    <div class="hero-grid">
-      <div class="hero-left">
-        <div class="tag" data-rv style="--d:40ms">
-          <i class="dot" aria-hidden="true"></i>
-          <b>146</b> in the discord <span style="color:var(--dim3)">·</span> free, forever-ish
+    <div class="hero-in">
+      <a class="pill-tag" href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener" data-rv>
+        <i class="dot dot-live" aria-hidden="true"></i>
+        Invite-only · <b>146</b> in the Discord
+      </a>
+
+      <h1 data-rv style="--dl:60ms">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none"><circle cx="12" cy="12" r="8.6" stroke="#f5f5f5" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="#f5f5f5"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="#f5f5f5" stroke-width="2" stroke-linecap="round"/></svg>
+        chromaticc
+      </h1>
+
+      <p class="hero-sub" data-rv style="--dl:130ms">
+        your page, actually <b>yours</b>. one link for everything you are — built on a canvas, live in about a minute.
+      </p>
+
+      <form class="claim" id="claim" data-rv style="--dl:200ms" autocomplete="off">
+        <label class="sr-only" for="handle">Pick your handle</label>
+        <div class="claim-field">
+          <span class="claim-pre" aria-hidden="true">chromaticc.creepers.lol<i>/</i></span>
+          <input id="handle" name="handle" placeholder="yourname" maxlength="24" spellcheck="false" autocapitalize="none" enterkeyhint="go">
+          <button type="submit" class="btn btn-solid">Claim</button>
         </div>
+        <p class="claim-note" id="claimNote" role="status" aria-live="polite">free. no email. most of the minute is picking a colour.</p>
+      </form>
 
-        <h1>
-          <span class="ln"><span style="--d:70ms">your page.</span></span>
-          <span class="ln"><span style="--d:170ms">actually <em class="serif accent">yours<i class="rule" aria-hidden="true"></i></em>.</span></span>
-        </h1>
-
-        <p class="hero-sub" data-rv style="--d:280ms">
-          Everyone else hands you a template and a colour picker. We handed you a
-          <b>canvas</b> — drag the thing where you want the thing, hit publish, send the link.
-          No layout dropdown. No nine-step wizard.
-        </p>
-
-        <form class="claim" id="claim" autocomplete="off">
-          <label class="sr-only" for="handle">Pick your handle</label>
-          <div class="claim-field">
-            <span class="claim-pre" aria-hidden="true"><b>chromaticc.creepers.lol</b><i>/</i></span>
-            <input id="handle" name="handle" placeholder="yourname" maxlength="24" spellcheck="false" autocapitalize="none" enterkeyhint="go">
-            <button type="submit" class="btn btn--solid">claim it</button>
-          </div>
-          <p class="claim-note" id="claimNote" role="status" aria-live="polite">no email needed. takes about a minute. most of that is picking a colour.</p>
-        </form>
-
-        <div class="hero-actions" data-rv style="--d:430ms">
-          <a href="/accounts.html" class="btn">start building</a>
-          <a href="#pages" class="btn btn--ghost">poke a real page <svg class="ic"><use href="#i-arrow-up"/></svg></a>
-        </div>
-
-        <div class="hero-facts" data-rv style="--d:500ms">
-          <div><b>60+</b><span>widgets</span></div>
-          <div><b>0</b><span>templates</span></div>
-          <div><b>~60s</b><span>to publish</span></div>
-          <div><b>0</b><span>colours here</span></div>
-        </div>
-      </div>
-
-      <div class="hero-right">
-        <div class="stage" id="stage">
-          <article class="pcard" data-tilt="1">
-            <div class="pcard-cover">
-              <span class="pcard-live"><i></i>live preview</span>
-            </div>
-            <div class="pcard-main">
-              <div class="pcard-ava">c<span class="presence"></span></div>
-              <h3>chrx</h3>
-              <p class="pcard-at">chromaticc.creepers.lol/chrx</p>
-              <p class="pcard-bio">building things that shouldn't exist. mostly at 3am.</p>
-              <div class="pcard-chips">
-                <a href="/chrx"><svg class="ic"><use href="#i-spotify"/></svg>soundcloud</a>
-                <a href="/chrx"><svg class="ic"><use href="#i-branch"/></svg>github</a>
-                <a href="/chrx"><svg class="ic"><use href="#i-discord"/></svg>discord</a>
-              </div>
-              <div class="pcard-stats">
-                <div><b>1.4k</b><span>views</span></div>
-                <div><b>312</b><span>plays</span></div>
-                <div><b>09</b><span>links</span></div>
-              </div>
-              <div class="pcard-foot">
-                <button class="copy" id="copyLink" type="button"><svg class="ic"><use href="#i-lock"/></svg><span>chromaticc.creepers.lol/chrx</span></button>
-                <span class="tiny">edited 2m ago</span>
-              </div>
-            </div>
-          </article>
-
-          <div class="mini-row">
-            <div class="pmini pmini-1" data-tilt="1">
-              <div class="pmini-h"><svg class="ic"><use href="#i-music"/></svg>now playing<span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-              <div class="pmini-song">blinding lights<em>the weeknd</em></div>
-              <div class="pbar"><i></i></div>
-              <div class="pmini-t"><span>1:24</span><span>3:41</span></div>
-            </div>
-            <div class="pmini pmini-2" data-tilt="1">
-              <div class="pmini-h"><svg class="ic"><use href="#i-discord"/></svg>presence</div>
-              <div class="pmini-row"><i class="dot"></i>playing <b style="font-weight:600">roblox</b></div>
-              <div class="pmini-row dim">for 2 hours · 18 min</div>
-              <div class="pmini-row dim"><svg class="ic" style="width:11px;height:11px"><use href="#i-gamepad"/></svg>blox fruits</div>
-            </div>
-          </div>
-
-          <div class="sticker" id="sticker" role="button" tabindex="0" aria-label="A draggable note. Drag it, it moves.">
-            <b>drag me</b>
-            this is basically the whole product. it's a sticky note. go on.
-          </div>
-        </div>
-        <p class="stage-cap">↑ a real page, at real size. no mockup screenshots.</p>
+      <div class="hero-meta" data-rv style="--dl:260ms">
+        <span><b>60+</b> widgets</span>
+        <i aria-hidden="true"></i>
+        <span><b>0</b> templates</span>
+        <i aria-hidden="true"></i>
+        <span>free, not free-ish</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ================= TICKER ================= -->
-<div class="ticker" aria-hidden="true">
-  <div class="ticker-track" id="tickerTrack">
-    <span>no templates</span><span>drag <b>anything</b></span><span>60+ widgets</span><span>discord presence</span>
-    <span>free, not free&#8209;ish</span><span>zero paywalls</span><span>one canvas</span><span>no gallery to choose from</span>
-    <span>no 19mb background video</span>
+<!-- ================= PAGES ================= -->
+<section class="pages" id="pages">
+  <div class="wrap">
+    <div class="shead">
+      <div class="shead-l">
+        <p class="eyebrow" data-rv><span class="dot"></span>the pages</p>
+        <h2 data-rv style="--dl:60ms">Pages people made<span class="d">.</span></h2>
+      </div>
+      <p class="sub" data-rv style="--dl:120ms">Real pages, at real size. Every one of them started blank, which is the whole point.</p>
+    </div>
   </div>
-</div>
 
+  <div class="marquee" aria-label="Pages people made">
+    <div class="mq mq-a" id="mqA">
+      <a class="pcard" href="/chrx" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">c</span><div class="pc-id"><div class="pc-name">chrx <svg class="ic"><use href="#i-check"/></svg></div><div class="pc-handle">@chrx</div></div></div>
+        <p class="pc-bio">building things that shouldn't exist. mostly at 3am.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-spotify"/></svg></i><i><svg class="ic"><use href="#i-branch"/></svg></i><i><svg class="ic"><use href="#i-discord"/></svg></i><i><svg class="ic"><use href="#i-globe"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/chrx</b></div>
+      </a>
+      <a class="pcard" href="/LLLunar" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">L</span><div class="pc-id"><div class="pc-name">LLLunar</div><div class="pc-handle">@LLLunar</div></div></div>
+        <p class="pc-bio">sounds on. always. sorry to everyone at work.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-spotify"/></svg></i><i><svg class="ic"><use href="#i-twitch"/></svg></i><i><svg class="ic"><use href="#i-music"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/LLLunar</b></div>
+      </a>
+      <a class="pcard" href="/random" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">r</span><div class="pc-id"><div class="pc-name">random</div><div class="pc-handle">@random</div></div></div>
+        <p class="pc-bio">made this on a phone, in a queue, on purpose.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-gamepad"/></svg></i><i><svg class="ic"><use href="#i-youtube"/></svg></i><i><svg class="ic"><use href="#i-eye"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/random</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">m</span><div class="pc-id"><div class="pc-name">mira</div><div class="pc-handle">@mira</div></div></div>
+        <p class="pc-bio">designer, mostly. sometimes asleep. mostly not.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-heart"/></svg></i><i><svg class="ic"><use href="#i-layers"/></svg></i><i><svg class="ic"><use href="#i-sparkle"/></svg></i><i><svg class="ic"><use href="#i-pin"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/mira</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">k</span><div class="pc-id"><div class="pc-name">kai-dev <svg class="ic"><use href="#i-check"/></svg></div><div class="pc-handle">@kai</div></div></div>
+        <p class="pc-bio">shipping broken things beautifully since 2019.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-branch"/></svg></i><i><svg class="ic"><use href="#i-code"/></svg></i><i><svg class="ic"><use href="#i-clock"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/kai</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">r</span><div class="pc-id"><div class="pc-name">rio</div><div class="pc-handle">@rio</div></div></div>
+        <p class="pc-bio">1842 rapid. 1710 blitz. don't ask about the bullet.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-gamepad"/></svg></i><i><svg class="ic"><use href="#i-fire"/></svg></i><i><svg class="ic"><use href="#i-star"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/rio</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">n</span><div class="pc-id"><div class="pc-name">nova</div><div class="pc-handle">@nova</div></div></div>
+        <p class="pc-bio">competitive ascent. 9 to 7. do not message me at 8.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-twitch"/></svg></i><i><svg class="ic"><use href="#i-play"/></svg></i><i><svg class="ic"><use href="#i-bolt"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/nova</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">l</span><div class="pc-id"><div class="pc-name">lune</div><div class="pc-handle">@lune</div></div></div>
+        <p class="pc-bio">blinding lights on repeat since the day it dropped.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-music"/></svg></i><i><svg class="ic"><use href="#i-spotify"/></svg></i><i><svg class="ic"><use href="#i-heart"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/lune</b></div>
+      </a>
+    </div>
+    <div class="mq mq-b" id="mqB">
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">e</span><div class="pc-id"><div class="pc-name">eclipse</div><div class="pc-handle">@ecl</div></div></div>
+        <p class="pc-bio">i think therefore i am tired. header photo is real.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-eye"/></svg></i><i><svg class="ic"><use href="#i-pin"/></svg></i><i><svg class="ic"><use href="#i-sparkle"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/ecl</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">d</span><div class="pc-id"><div class="pc-name">dex</div><div class="pc-handle">@dex</div></div></div>
+        <p class="pc-bio">my camera roll, but a website. you're welcome.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-eye"/></svg></i><i><svg class="ic"><use href="#i-heart"/></svg></i><i><svg class="ic"><use href="#i-layers"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/dex</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">w</span><div class="pc-id"><div class="pc-name">wren</div><div class="pc-handle">@wren</div></div></div>
+        <p class="pc-bio">twelve links, zero order, one very tired editor.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-lock"/></svg></i><i><svg class="ic"><use href="#i-chat"/></svg></i><i><svg class="ic"><use href="#i-user"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/wren</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">s</span><div class="pc-id"><div class="pc-name">sol</div><div class="pc-handle">@sol</div></div></div>
+        <p class="pc-bio">shop, portfolio, and a guestbook i check too often.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-globe"/></svg></i><i><svg class="ic"><use href="#i-chat"/></svg></i><i><svg class="ic"><use href="#i-star"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/sol</b></div>
+      </a>
+      <a class="pcard" href="/browse" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">j</span><div class="pc-id"><div class="pc-name">juno</div><div class="pc-handle">@juno</div></div></div>
+        <p class="pc-bio">three columns, eleven widgets, 0.9s load. show off.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-grid"/></svg></i><i><svg class="ic"><use href="#i-bolt"/></svg></i><i><svg class="ic"><use href="#i-layers"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/juno</b></div>
+      </a>
+      <a class="pcard" href="/accounts.html" target="_blank" rel="noopener">
+        <div class="pc-top"><span class="pc-ava">?</span><div class="pc-id"><div class="pc-name">you</div><div class="pc-handle">@yourname</div></div></div>
+        <p class="pc-bio">this one's empty. it's yours. go on then.</p>
+        <div class="pc-icons"><i><svg class="ic"><use href="#i-plus"/></svg></i><i><svg class="ic"><use href="#i-plus"/></svg></i><i><svg class="ic"><use href="#i-plus"/></svg></i></div>
+        <div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>
+        <div class="pc-foot"><span>chromaticc</span><b>/you</b></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WIDGETS ================= -->
+<section class="widgets" id="widgets">
+  <div class="wrap">
+    <div class="shead shead-c">
+      <div>
+        <p class="eyebrow" data-rv style="justify-content:center"><span class="dot"></span>widgets</p>
+        <h2 data-rv style="--dl:60ms">Your whole internet, live<span class="d">.</span></h2>
+      </div>
+      <p class="sub" data-rv style="--dl:120ms;max-width:46ch;margin-top:12px">Discord status, the song you're playing, GitHub, Roblox, Twitch and more — updating on their own, so your page never goes stale.</p>
+    </div>
+
+    <div class="wstage" id="wstage" data-rv="fade">
+      <article class="wc wc-1" data-depth="0.35">
+        <div class="wc-h"><svg class="ic"><use href="#i-discord"/></svg>discord<span class="live"><i></i>live</span></div>
+        <div class="wc-user">
+          <span class="wc-ava">c<i></i></span>
+          <div><b>chrx</b><span>playing Roblox</span></div>
+        </div>
+        <div class="wc-rows">
+          <div class="wc-row"><i></i>online<em>now</em></div>
+          <div class="wc-row"><i class="idle"></i>idle<em>12m</em></div>
+        </div>
+      </article>
+
+      <article class="wc wc-2" data-depth="0.7">
+        <div class="wc-h"><svg class="ic"><use href="#i-music"/></svg>now playing<span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+        <p class="wc-song">Blinding Lights</p>
+        <p class="wc-artist">The Weeknd</p>
+        <div class="wc-prog"><i></i></div>
+        <div class="wc-time"><span>1:24</span><span>3:41</span></div>
+        <span class="wc-pill"><svg class="ic" style="width:10px;height:10px"><use href="#i-spotify"/></svg>spotify</span>
+      </article>
+
+      <article class="wc wc-3" data-depth="0.25">
+        <div class="wc-h"><svg class="ic"><use href="#i-branch"/></svg>github</div>
+        <div class="wc-big"><b>1,284</b><span>commits</span></div>
+        <div class="wc-sub">this year · 7 repos</div>
+        <div class="wc-spark" aria-hidden="true">
+          <i style="--h:28%"></i><i style="--h:46%"></i><i style="--h:38%"></i><i style="--h:62%"></i>
+          <i style="--h:44%"></i><i style="--h:78%"></i><i style="--h:56%"></i><i style="--h:92%"></i>
+          <i style="--h:64%"></i><i style="--h:74%"></i><i style="--h:58%"></i><i style="--h:86%"></i>
+        </div>
+      </article>
+
+      <article class="wc wc-4" data-depth="0.5">
+        <div class="wc-h"><svg class="ic"><use href="#i-gamepad"/></svg>roblox</div>
+        <div class="wc-track">
+          <span class="sq" aria-hidden="true"></span>
+          <div><b>Blox Fruits</b><span>survival · 1.21</span></div>
+        </div>
+        <div class="wc-big" style="font-size:11px;margin-top:9px"><b style="font-size:13px">142</b><span>/ 500 players</span></div>
+        <div class="wc-prog" style="margin-top:8px"><i style="width:28%"></i></div>
+      </article>
+
+      <article class="wc wc-5" data-depth="0.15">
+        <div class="wc-h"><svg class="ic"><use href="#i-eye"/></svg>page views<span class="live"><i></i>live</span></div>
+        <div class="wc-big"><b data-count="12400" data-fmt="k">0</b><span>views</span></div>
+        <div class="wc-sub">last 7 days · +18%</div>
+        <div class="wc-spark" aria-hidden="true">
+          <i style="--h:36%"></i><i style="--h:52%"></i><i style="--h:48%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:88%"></i><i style="--h:74%"></i><i style="--h:100%"></i>
+        </div>
+      </article>
+
+      <article class="wc wc-6" data-depth="0.4">
+        <div class="wc-h"><svg class="ic"><use href="#i-spotify"/></svg>top artist</div>
+        <div class="wc-track">
+          <span class="sq" aria-hidden="true"></span>
+          <div><b>The Weeknd</b><span>4,281 minutes</span></div>
+        </div>
+        <span class="wc-pill"><svg class="ic" style="width:10px;height:10px"><use href="#i-clock"/></svg>updated 2m ago</span>
+      </article>
+    </div>
+  </div>
+</section>
 <!-- ================= FEATURES ================= -->
 <section class="sec" id="features">
   <div class="wrap">
-    <div class="sec-head">
-      <div class="sec-head-l">
-        <p class="sec-idx" data-rv><b>01</b> — the parts</p>
-        <h2 data-rv style="--d:70ms">everything.<br>and nothing<br>you didn't ask for.</h2>
+    <div class="feats">
+      <div class="feats-l">
+        <p class="eyebrow" data-rv><span class="dot"></span>features</p>
+        <h2 data-rv style="--dl:60ms">Everything you need,<br>nothing you don't<span class="d">.</span></h2>
+        <p class="sub" data-rv style="--dl:120ms">No upsell ladder, no premium layout to unlock. The canvas is the product, and the canvas is free.</p>
       </div>
-      <p data-rv style="--d:140ms">No upsell ladder, no "premium layout" you have to unlock. The canvas is the product and the canvas is free.</p>
-    </div>
 
-    <div class="bento">
-      <article class="tile tile-a" data-rv>
-        <div class="tile-k"><svg class="ic"><use href="#i-cursor"/></svg></div>
-        <h3>put it where you want it</h3>
-        <p>Free positioning on a real canvas. Not a stack. Not a dropdown of three layouts. Pixels, and they're yours.</p>
-        <div class="mini-canvas" aria-hidden="true">
-          <span class="mc mc-1"><svg class="ic" style="width:12px;height:12px"><use href="#i-user"/></svg>avatar</span>
-          <span class="mc mc-2"><svg class="ic" style="width:12px;height:12px"><use href="#i-layout"/></svg>links</span>
-          <span class="mc mc-3"><svg class="ic" style="width:12px;height:12px"><use href="#i-music"/></svg>now playing</span>
-          <span class="mc-cursor"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.6 3.2l12.7 6.3-5.6 1.7-1.7 5.7z"/></svg><span>you</span></span>
-        </div>
-        <span class="tile-tag">drag · snap · publish</span>
-      </article>
-
-      <article class="tile tile-b" data-rv style="--d:80ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-grid"/></svg></div>
-        <h3>60+ widgets</h3>
-        <p>Links, music, presence, counters, guestbooks, marquees, stickers.</p>
-        <div class="icon-wall" aria-hidden="true">
-          <i><svg class="ic"><use href="#i-music"/></svg></i>
-          <i><svg class="ic"><use href="#i-spotify"/></svg></i>
-          <i><svg class="ic"><use href="#i-discord"/></svg></i>
-          <i><svg class="ic"><use href="#i-branch"/></svg></i>
-          <i><svg class="ic"><use href="#i-chat"/></svg></i>
-          <i><svg class="ic"><use href="#i-eye"/></svg></i>
-          <i><svg class="ic"><use href="#i-youtube"/></svg></i>
-          <i><svg class="ic"><use href="#i-gamepad"/></svg></i>
-        </div>
-        <span class="tile-tag">and counting</span>
-      </article>
-
-      <article class="tile tile-c" data-rv style="--d:40ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-discord"/></svg></div>
-        <h3>presence, live</h3>
-        <div class="pres">
-          <div><i></i>online<em>now</em></div>
-          <div><i class="idle"></i>idle<em>12m</em></div>
-          <div><i class="dnd"></i>do not disturb<em>off</em></div>
-        </div>
-      </article>
-
-      <article class="tile tile-d" data-rv style="--d:110ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-layers"/></svg></div>
-        <h3>no templates</h3>
-        <div class="zero">0 <s><svg class="ic"><use href="#i-x"/></svg></s></div>
-        <p>A gallery is a very efficient way to make everyone identical.</p>
-      </article>
-
-      <article class="tile tile-e" data-rv style="--d:180ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-clock"/></svg></div>
-        <h3>one minute</h3>
-        <p>Pick a handle, drop two things, publish. That's the tutorial.</p>
-        <div class="fill">
-          <div class="fill-track"><i></i></div>
-          <div class="fill-l"><span>setup</span><span>51s / 60s</span></div>
-        </div>
-      </article>
-
-      <article class="tile tile-f" data-rv style="--d:60ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-chat"/></svg></div>
-        <h3>a guestbook people actually sign</h3>
-        <div class="gb">
-          <div>this page made me feel something. mostly envy.</div>
-          <div>signed it. lovely.</div>
-        </div>
-      </article>
-
-      <article class="tile tile-g" data-rv style="--d:130ms">
-        <div class="tile-k"><svg class="ic"><use href="#i-bolt"/></svg></div>
-        <h3>loads like a page should</h3>
-        <p>No background video, no five trackers, no cookie banner. Nothing to accept.</p>
-        <div class="spark" aria-hidden="true">
-          <i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:68%"></i>
-          <i style="--h:47%"></i><i style="--h:82%"></i><i style="--h:58%"></i><i style="--h:96%"></i>
-          <i style="--h:63%"></i><i style="--h:74%"></i><i style="--h:55%"></i><i style="--h:88%"></i>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-<!-- ================= BUILD (pinned) ================= -->
-<section class="build" id="build">
-  <div class="build-stage">
-    <div class="wrap">
-      <div class="build-grid">
-        <div class="build-copy">
-          <p class="sec-idx"><b>02</b> — the whole product</p>
-          <h2>put the thing<br>where you<br>want the thing.</h2>
-          <ul class="steps" id="steps">
-            <li class="on">
-              <span class="n">01</span>
-              <div>
-                <h3>drop it in</h3>
-                <p>Sixty widgets, one canvas. Links, music, Discord, counters, stickers. Throw them in.</p>
-              </div>
-            </li>
-            <li>
-              <span class="n">02</span>
-              <div>
-                <h3>drag it around</h3>
-                <p>Free positioning. Not a grid, not a stack, not "top / middle / bottom". Actual pixels.</p>
-              </div>
-            </li>
-            <li>
-              <span class="n">03</span>
-              <div>
-                <h3>ship it</h3>
-                <p>Hit publish. It's live at chromaticc.creepers.lol/yourname before you close the tab.</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        <div class="canvas" id="canvas">
-          <div class="canvas-bar">
-            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <em>
-              <span class="edit"><svg class="ic" style="width:11px;height:11px"><use href="#i-layers"/></svg>canvas — unsaved changes</span>
-              <span class="live"><svg class="ic" style="width:10px;height:10px"><use href="#i-check"/></svg><span id="urlType">published</span></span>
-            </em>
+      <div class="feat-list">
+        <div class="feat" data-rv>
+          <span class="feat-n">01</span>
+          <div>
+            <h3>One link for everything</h3>
+            <p>Socials, shop, portfolio, the thing you keep forgetting — all at chromaticc.creepers.lol/you instead of a dozen scattered links in a bio.</p>
           </div>
-          <div class="canvas-stage" id="canvasStage">
-            <div class="bb bb-ava" data-dx="-150" data-dy="100" data-rot="-22" data-start="0.02" data-len="0.18">c</div>
-            <div class="bb bb-name" data-dx="100" data-dy="-56" data-rot="5" data-start="0.07" data-len="0.18">
-              chrx<small>chromaticc.creepers.lol/chrx</small>
-            </div>
-            <div class="bb bb-bio" data-dx="0" data-dy="46" data-rot="0" data-start="0.12" data-len="0.18">building things that shouldn't exist, mostly at 3am.</div>
-            <div class="bb bb-badge" data-dx="120" data-dy="-24" data-rot="8" data-start="0.17" data-len="0.18">
-              <i></i> online on discord
-            </div>
-            <div class="bb bb-link bb-link1" data-dx="-100" data-dy="30" data-rot="-7" data-start="0.22" data-len="0.18">
-              <b><svg class="ic" style="width:12px;height:12px"><use href="#i-spotify"/></svg>soundcloud</b><span>↗</span>
-            </div>
-            <div class="bb bb-link bb-link2" data-dx="-70" data-dy="66" data-rot="6" data-start="0.27" data-len="0.18">
-              <b><svg class="ic" style="width:12px;height:12px"><use href="#i-branch"/></svg>github</b><span>↗</span>
-            </div>
-            <div class="bb bb-music" id="musicBlock" data-dx="60" data-dy="80" data-rot="7" data-start="0.32" data-len="0.18">
-              <div class="t"><span class="bars" style="height:8px"><i></i><i></i><i></i><i></i></span><span>now playing</span></div>
-              <div class="p"><i></i></div>
-            </div>
-            <div class="bb bb-stats" data-dx="40" data-dy="60" data-rot="-5" data-start="0.37" data-len="0.18">
-              <div><b>1.4k</b><span>views</span></div>
-              <div><b>312</b><span>plays</span></div>
-              <div><b>09</b><span>links</span></div>
-            </div>
-            <div class="bb bb-star" data-dx="60" data-dy="-60" data-rot="80" data-start="0.42" data-len="0.18">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.4 3 7.7 8.4 8.4C15 11.1 12.7 13.4 12 18.8 11.3 13.4 9 11.1 3.6 10.4 9 9.7 11.3 7.4 12 2z"/></svg>
-            </div>
-            <div class="ghost-cursor" id="ghostCursor" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="#f4f4f1" stroke="#08080a" stroke-width=".8"><path d="M5.6 3.2l12.7 6.3-5.6 1.7-1.7 5.7z"/></svg>
-              <span>you</span>
-            </div>
-            <span class="canvas-hint">drag · snap · publish</span>
+        </div>
+        <div class="feat" data-rv style="--dl:60ms">
+          <span class="feat-n">02</span>
+          <div>
+            <h3>Drag it where you want it</h3>
+            <p>A real canvas. Not a stack, not a dropdown of three layouts. Pixels, and they're yours.</p>
+          </div>
+        </div>
+        <div class="feat" data-rv style="--dl:120ms">
+          <span class="feat-n">03</span>
+          <div>
+            <h3>Live, on its own</h3>
+            <p>Discord presence, now playing, GitHub, Roblox. They update while you're not looking, so your page never goes stale.</p>
+          </div>
+        </div>
+        <div class="feat" data-rv style="--dl:180ms">
+          <span class="feat-n">04</span>
+          <div>
+            <h3>Fast, everywhere</h3>
+            <p>No 19&nbsp;MB background video, no five analytics scripts, no cookie banner because there are no cookies to banner about. It's a page. It loads like one.</p>
           </div>
         </div>
       </div>
@@ -1228,304 +853,56 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
   </div>
 </section>
 
-<!-- ================= WIDGET MARQUEE ================= -->
-<section class="marquee-sec" id="widgets" aria-label="Widget library">
-  <p class="sec-idx"><b>03</b> — the widget drawer</p>
-  <div class="marquee">
-    <div class="mq mq-1" aria-hidden="true">
-      <span class="chip"><svg class="ic"><use href="#i-music"/></svg>now playing</span>
-      <span class="chip"><svg class="ic"><use href="#i-discord"/></svg>discord presence<b>live</b></span>
-      <span class="chip"><svg class="ic"><use href="#i-branch"/></svg>github commits</span>
-      <span class="chip"><svg class="ic"><use href="#i-eye"/></svg>view counter</span>
-      <span class="chip"><svg class="ic"><use href="#i-chat"/></svg>guestbook</span>
-      <span class="chip"><svg class="ic"><use href="#i-spotify"/></svg>spotify top 5</span>
-      <span class="chip"><svg class="ic"><use href="#i-clock"/></svg>local time</span>
-      <span class="chip"><svg class="ic"><use href="#i-star"/></svg>favourites</span>
-      <span class="chip"><svg class="ic"><use href="#i-gamepad"/></svg>roblox status</span>
-      <span class="chip"><svg class="ic"><use href="#i-globe"/></svg>website card</span>
-      <span class="chip"><svg class="ic"><use href="#i-heart"/></svg>tip jar</span>
-      <span class="chip"><svg class="ic"><use href="#i-youtube"/></svg>latest upload</span>
-      <span class="chip"><svg class="ic"><use href="#i-music"/></svg>now playing</span>
-      <span class="chip"><svg class="ic"><use href="#i-discord"/></svg>discord presence<b>live</b></span>
-      <span class="chip"><svg class="ic"><use href="#i-branch"/></svg>github commits</span>
-      <span class="chip"><svg class="ic"><use href="#i-eye"/></svg>view counter</span>
-      <span class="chip"><svg class="ic"><use href="#i-chat"/></svg>guestbook</span>
-      <span class="chip"><svg class="ic"><use href="#i-spotify"/></svg>spotify top 5</span>
-      <span class="chip"><svg class="ic"><use href="#i-clock"/></svg>local time</span>
-      <span class="chip"><svg class="ic"><use href="#i-star"/></svg>favourites</span>
-      <span class="chip"><svg class="ic"><use href="#i-gamepad"/></svg>roblox status</span>
-      <span class="chip"><svg class="ic"><use href="#i-globe"/></svg>website card</span>
-      <span class="chip"><svg class="ic"><use href="#i-heart"/></svg>tip jar</span>
-      <span class="chip"><svg class="ic"><use href="#i-youtube"/></svg>latest upload</span>
-    </div>
-    <div class="mq mq-2" aria-hidden="true">
-      <span class="chip"><svg class="ic"><use href="#i-pin"/></svg>location map</span>
-      <span class="chip"><svg class="ic"><use href="#i-sparkle"/></svg>custom stickers</span>
-      <span class="chip"><svg class="ic"><use href="#i-code"/></svg>snippet block</span>
-      <span class="chip"><svg class="ic"><use href="#i-phone"/></svg>mobile card</span>
-      <span class="chip"><svg class="ic"><use href="#i-layers"/></svg>stacked links</span>
-      <span class="chip"><svg class="ic"><use href="#i-fire"/></svg>streak counter</span>
-      <span class="chip"><svg class="ic"><use href="#i-twitch"/></svg>twitch status</span>
-      <span class="chip"><svg class="ic"><use href="#i-wand"/></svg>typewriter text</span>
-      <span class="chip"><svg class="ic"><use href="#i-user"/></svg>about card</span>
-      <span class="chip"><svg class="ic"><use href="#i-play"/></svg>autoplay audio</span>
-      <span class="chip"><svg class="ic"><use href="#i-grid"/></svg>bento layout</span>
-      <span class="chip"><svg class="ic"><use href="#i-lock"/></svg>private page</span>
-      <span class="chip"><svg class="ic"><use href="#i-pin"/></svg>location map</span>
-      <span class="chip"><svg class="ic"><use href="#i-sparkle"/></svg>custom stickers</span>
-      <span class="chip"><svg class="ic"><use href="#i-code"/></svg>snippet block</span>
-      <span class="chip"><svg class="ic"><use href="#i-phone"/></svg>mobile card</span>
-      <span class="chip"><svg class="ic"><use href="#i-layers"/></svg>stacked links</span>
-      <span class="chip"><svg class="ic"><use href="#i-fire"/></svg>streak counter</span>
-      <span class="chip"><svg class="ic"><use href="#i-twitch"/></svg>twitch status</span>
-      <span class="chip"><svg class="ic"><use href="#i-wand"/></svg>typewriter text</span>
-      <span class="chip"><svg class="ic"><use href="#i-user"/></svg>about card</span>
-      <span class="chip"><svg class="ic"><use href="#i-play"/></svg>autoplay audio</span>
-      <span class="chip"><svg class="ic"><use href="#i-grid"/></svg>bento layout</span>
-      <span class="chip"><svg class="ic"><use href="#i-lock"/></svg>private page</span>
-    </div>
-  </div>
-</section>
-
-<!-- ================= SHOWCASE (horizontal) ================= -->
-<section class="showcase" id="pages">
-  <div class="showcase-pin">
-    <div class="wrap sc-head">
-      <div>
-        <p class="sec-idx"><b>04</b> — real pages, right now</p>
-        <h2>nobody's page<br>looks like anybody's.</h2>
-      </div>
-      <p>Actual pages people built here. Shown in wireframe, because the colour on them is theirs, not ours.</p>
-    </div>
-
-    <div class="rail" id="rail">
-      <article class="pg">
-        <a class="pg-prev" href="/chrx" target="_blank" rel="noopener" aria-label="Open chrx's page">
-          <div class="wf">
-            <div class="wf-hatch"></div>
-            <div class="wf-row">
-              <div class="wf-ava">c</div>
-              <div style="flex:1">
-                <div class="wf-name"></div>
-                <div class="wf-tiny s2" style="margin-top:5px"></div>
-              </div>
-            </div>
-            <div class="wf-tiny" style="width:78%"></div>
-            <div class="wf-link"><span>soundcloud</span><i>↗</i></div>
-            <div class="wf-link"><span>github</span><i>↗</i></div>
-            <div class="wf-link"><span>discord</span><i>↗</i></div>
-            <div class="wf-music"><span class="bars" style="height:7px"><i></i><i></i><i></i><i></i></span>now playing</div>
-            <div class="wf-foot"><span>chromaticc</span><span>/chrx</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>the power user</h3><p>14 widgets, three columns, 0.9s load.</p></div>
-          <span class="go">open ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/LLLunar" target="_blank" rel="noopener" aria-label="Open LLLunar's page">
-          <div class="wf">
-            <div class="wf-center" style="padding-block:14px">
-              <div class="wf-ava" style="width:38px;height:38px;font-size:13px">L</div>
-              <div class="wf-big"></div>
-              <div class="wf-tiny s2"></div>
-            </div>
-            <div class="wf-link"><span>spotify</span><i>↗</i></div>
-            <div class="wf-link"><span>twitch</span><i>↗</i></div>
-            <div class="wf-music"><span class="bars" style="height:7px"><i></i><i></i><i></i><i></i></span>blinding lights</div>
-            <div class="wf-foot"><span>chromaticc</span><span>/LLLunar</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>sounds on</h3><p>Autoplay audio and a background that moves.</p></div>
-          <span class="go">open ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/random" target="_blank" rel="noopener" aria-label="Open random's page">
-          <div class="wf">
-            <div class="wf-row">
-              <div class="wf-ava">r</div>
-              <div style="flex:1">
-                <div class="wf-name" style="width:56%"></div>
-                <div class="wf-tiny s2" style="margin-top:5px"></div>
-              </div>
-            </div>
-            <div class="wf-link"><span>tiktok</span><i>↗</i></div>
-            <div class="wf-link"><span>roblox</span><i>↗</i></div>
-            <div class="wf-link"><span>twitch</span><i>↗</i></div>
-            <div class="wf-tiny"></div>
-            <div class="wf-tiny s2"></div>
-            <div class="wf-foot"><span>chromaticc</span><span>/random</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>only took a minute</h3><p>Made on a phone, in a queue, on purpose.</p></div>
-          <span class="go">open ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/browse" aria-label="Browse every page">
-          <div class="wf">
-            <div class="wf-hatch" style="height:34px"></div>
-            <div class="wf-row" style="gap:6px">
-              <div class="wf-ava" style="width:22px;height:22px;font-size:8px">m</div>
-              <div class="wf-ava" style="width:22px;height:22px;font-size:8px;background:#8d8d89">k</div>
-              <div class="wf-ava" style="width:22px;height:22px;font-size:8px;background:#6a6a67">n</div>
-              <div style="flex:1"><div class="wf-tiny"></div></div>
-            </div>
-            <div class="wf-center" style="align-items:flex-start;text-align:left;padding-block:4px">
-              <div class="wf-tiny" style="width:80%"></div>
-              <div class="wf-tiny s2"></div>
-            </div>
-            <div class="wf-link"><span>every page →</span><i>↗</i></div>
-            <div class="wf-foot"><span>chromaticc</span><span>/browse</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>the whole shelf</h3><p>Every public page, no algorithm, no feed.</p></div>
-          <span class="go">browse ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/browse" aria-label="Browse every page">
-          <div class="wf">
-            <div class="wf-row" style="justify-content:center;gap:5px">
-              <span class="bars" style="height:14px"><i></i><i></i><i></i><i></i><i></i></span>
-            </div>
-            <div class="wf-center" style="padding-block:10px">
-              <div class="wf-big" style="width:66%"></div>
-              <div class="wf-tiny" style="width:84%"></div>
-              <div class="wf-tiny s2"></div>
-            </div>
-            <div class="wf-music"><span class="bars" style="height:7px"><i></i><i></i><i></i><i></i></span>radio · 24/7</div>
-            <div class="wf-foot"><span>chromaticc</span><span>/loud</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>the loud one</h3><p>Type at 400px, autoplay on, no regrets.</p></div>
-          <span class="go">open ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/browse" aria-label="Browse every page">
-          <div class="wf">
-            <div class="wf-row">
-              <div class="wf-ava" style="background:#dcdcd8">n</div>
-              <div style="flex:1"><div class="wf-tiny" style="width:52%"></div></div>
-              <div class="wf-tiny s2" style="width:18%"></div>
-            </div>
-            <div class="wf-tiny" style="width:92%"></div>
-            <div class="wf-tiny" style="width:74%"></div>
-            <div class="wf-tiny s2"></div>
-            <div class="wf-link"><span>read.cv</span><i>↗</i></div>
-            <div class="wf-link"><span>notes</span><i>↗</i></div>
-            <div class="wf-foot"><span>chromaticc</span><span>/quiet</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>the quiet one</h3><p>Two links, four sentences, nothing else.</p></div>
-          <span class="go">open ↗</span>
-        </div>
-      </article>
-
-      <article class="pg">
-        <a class="pg-prev" href="/accounts.html" aria-label="Make your own page">
-          <div class="wf">
-            <div class="wf-center" style="padding-block:8px">
-              <div class="wf-ava" style="width:34px;height:34px;font-size:12px">?</div>
-              <div class="wf-big" style="width:44%"></div>
-              <div class="wf-tiny s2"></div>
-            </div>
-            <div class="wf-link"><span>your link</span><i>+</i></div>
-            <div class="wf-link"><span>your music</span><i>+</i></div>
-            <div class="wf-link"><span>your everything</span><i>+</i></div>
-            <div class="wf-foot"><span>chromaticc</span><span>/you</span></div>
-          </div>
-        </a>
-        <div class="pg-meta">
-          <div><h3>this one's empty</h3><p>It's yours. Go on then.</p></div>
-          <span class="go">claim ↗</span>
-        </div>
-      </article>
-    </div>
-
-    <div class="railbar" aria-hidden="true">
-      <div class="railbar-track"><i id="railBar"></i></div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= MANIFESTO ================= -->
-<section class="manifesto">
+<!-- ================= ACCESS ================= -->
+<section class="sec" id="access" style="padding-top:0">
   <div class="wrap">
-    <p class="sec-idx" data-rv><b>05</b> — why bother</p>
-    <p id="manifestoText">a template is a decision somebody else already made. we are not going to make it for you. grab a widget, throw it on the canvas, drag it until it stops feeling wrong, hit publish. it is your page. it should look like you decided.</p>
+    <div class="shead">
+      <div class="shead-l">
+        <p class="eyebrow" data-rv><span class="dot"></span>access</p>
+        <h2 data-rv style="--dl:60ms">Two ways in<span class="d">.</span></h2>
+      </div>
+      <p class="sub" data-rv style="--dl:120ms">One is free and takes a minute. The other is for people who want the extra bits, and it is not a subscription.</p>
+    </div>
+
+    <div class="ways">
+      <article class="way" data-rv>
+        <div class="way-top"><h3>Free</h3><span class="way-tag">everyone</span></div>
+        <div class="way-price">$0</div>
+        <p>Your page, every widget, publishing. No card, no trial timer, no "free until you like it".</p>
+        <ul>
+          <li><svg class="ic"><use href="#i-check"/></svg>One page at chromaticc.creepers.lol/you</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>60+ widgets and the canvas</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Guestbook, counters, presence</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>The Discord, and the role to prove it</li>
+        </ul>
+        <a href="/accounts.html" class="btn">Claim your page <svg class="ic"><use href="#i-arrow"/></svg></a>
+      </article>
+
+      <article class="way way-hi" data-rv style="--dl:80ms">
+        <div class="way-top"><h3>Supporter</h3><span class="way-tag">coming soon</span></div>
+        <div class="way-price">$5 <span>once, not monthly</span></div>
+        <p>Cosmetics, not functionality. Your free page keeps working exactly as it does now either way.</p>
+        <ul>
+          <li><svg class="ic"><use href="#i-check"/></svg>Your own domain on your page</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Your own fonts and animated backgrounds</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>No badge in the corner</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Everything in Free, forever</li>
+        </ul>
+        <a href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener" class="btn btn-solid">Get notified <svg class="ic"><use href="#i-arrow-up"/></svg></a>
+      </article>
+    </div>
+    <p class="ways-note" data-rv>Prices in USD. One-time, no renewals, all sales final — see the refund policy when Supporter ships.</p>
   </div>
 </section>
 
-<!-- ================= NUMBERS ================= -->
-<section class="sec" id="numbers">
+<!-- ================= QUOTE ================= -->
+<section class="sec sec-tight">
   <div class="wrap">
-    <div class="numbers">
-      <div class="num" data-rv><b data-count="146" data-suffix="+">0</b><span>in the discord</span><small>Actual people. Arguing about fonts right now.</small></div>
-      <div class="num" data-rv style="--d:70ms"><b data-count="60" data-suffix="+">0</b><span>widgets</span><small>Links, music, presence, counters, guestbooks.</small></div>
-      <div class="num" data-rv style="--d:140ms"><b data-count="0" data-suffix="">0</b><span>templates</span><small>Not a bug. There is no gallery, on purpose.</small></div>
-      <div class="num" data-rv style="--d:210ms"><b data-count="0" data-suffix="">0</b><span>colours here</span><small>Grey is a colour. We're counting it as zero.</small></div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= COMPARE ================= -->
-<section class="sec" id="compare" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="sec-head-l">
-        <p class="sec-idx" data-rv><b>06</b> — honestly</p>
-        <h2 data-rv style="--d:70ms">a fair comparison,<br>which is rare.</h2>
-      </div>
-      <p data-rv style="--d:140ms">We're not going to pretend the other sites are bad. They're fine. They're just a different shape of thing.</p>
-    </div>
-
-    <div class="cmp-card" data-rv="clip">
-      <table class="cmp">
-        <thead>
-          <tr><th scope="col">the thing</th><th scope="col">template sites</th><th scope="col">chromaticc</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">how you start</th><td>pick a template</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>blank canvas</td></tr>
-          <tr><th scope="row">layout</th><td>a dropdown of presets</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>drag it wherever</td></tr>
-          <tr><th scope="row">how it looks</th><td>like everyone else's</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>like you decided</td></tr>
-          <tr><th scope="row">widgets</th><td>a fixed set</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>60+ and growing</td></tr>
-          <tr><th scope="row">discord presence</th><td>sometimes, as a paid extra</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>built in, free</td></tr>
-          <tr><th scope="row">price</th><td>free-ish, then a wall</td><td><span class="mark"><svg class="ic"><use href="#i-check"/></svg></span>free. genuinely.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<!-- ================= COMMUNITY ================= -->
-<section class="sec" id="community" style="padding-top:0">
-  <div class="wrap">
-    <div class="comm" data-rv="scale">
-      <p class="sec-idx"><b>07</b> — where the font arguments happen</p>
-      <h2>it's small on purpose.</h2>
-      <p class="lede">A Discord, not a "community platform". 146 people, most of whom have a page. Widget requests get built. Bugs get fixed in the channel you reported them in. It is, annoyingly, the best part of this project.</p>
-      <div class="comm-actions">
-        <a href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener" class="btn btn--solid"><svg class="ic"><use href="#i-discord"/></svg>join the discord</a>
-        <a href="/browse" class="btn">browse every page <svg class="ic"><use href="#i-arrow-up"/></svg></a>
-      </div>
-      <div class="comm-faces">
-        <div class="faces" aria-hidden="true"><i>c</i><i>L</i><i>r</i><i>n</i><i>k</i></div>
-        <span>and 141 others, most of them asleep</span>
-      </div>
+    <div style="max-width:760px;margin-inline:auto;text-align:center" data-rv>
+      <p style="font-size:clamp(1.3rem,3vw,1.9rem);font-weight:700;letter-spacing:-.04em;line-height:1.28;text-wrap:balance">
+        “A template is a decision somebody else already made. <span class="d">We are not going to make it for you.”</span>
+      </p>
+      <p style="font-size:12px;color:var(--dim2);margin-top:16px">— the entire design philosophy, and the reason there's no gallery</p>
     </div>
   </div>
 </section>
@@ -1534,45 +911,39 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
 <section class="sec" id="faq" style="padding-top:0">
   <div class="wrap">
     <div class="faq">
-      <div>
-        <p class="sec-idx" data-rv><b>08</b> — questions</p>
-        <h2 data-rv style="--d:70ms;margin-top:14px">stuff you're<br>going to ask.</h2>
-        <p class="lede" data-rv style="--d:140ms;font-size:.9rem;margin-top:18px">
-          Still stuck? <a class="inline" href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener">ask in the discord</a>. Someone's awake.
-        </p>
+      <div class="faq-l">
+        <p class="eyebrow" data-rv><span class="dot"></span>faq</p>
+        <h2 data-rv style="--dl:60ms">Questions?<br>We've got answers<span class="d">.</span></h2>
+        <p class="sub" data-rv style="--dl:120ms">Still stuck? <a class="inline" href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener">Ask in the Discord</a>. Someone's awake.</p>
       </div>
 
-      <div class="faq-list" data-rv style="--d:100ms">
+      <div class="faq-list" data-rv style="--dl:80ms">
         <details open>
-          <summary>is it actually free? <i>+</i></summary>
-          <p>Yes. The page, the widgets, the Discord, the publishing — all free. We'll sell extra cosmetic stuff eventually, and <b>your page will keep working exactly as it does now</b>. That's the deal.</p>
+          <summary>Is it actually free? <i>+</i></summary>
+          <p>Yes. The page, the widgets, the Discord, the publishing — all free. Supporter will sell cosmetics eventually, and <b>your page will keep working exactly as it does now</b>. That's the deal.</p>
         </details>
         <details>
-          <summary>do i need to know how to code? <i>+</i></summary>
+          <summary>Do I need to know how to code? <i>+</i></summary>
           <p>No. You drag things. That's the interface. If you <b>do</b> want to code, there's room for that too, but nobody's making you.</p>
         </details>
         <details>
-          <summary>what's with the name? <i>+</i></summary>
-          <p>The site is grey. Your page isn't. That's the whole joke, and it took us embarrassingly long to notice we'd built it.</p>
-        </details>
-        <details>
-          <summary>why is there no template gallery? <i>+</i></summary>
+          <summary>Why is there no template gallery? <i>+</i></summary>
           <p>Because you'd pick one, and then your page would look like the other four thousand pages that picked the same one. A gallery is a very efficient way to make everyone identical.</p>
         </details>
         <details>
-          <summary>can i move my page from somewhere else? <i>+</i></summary>
-          <p>You can rebuild it here in about a minute, which is probably faster than an import tool. If enough people ask, we'll build the importer. Ask in the Discord.</p>
+          <summary>Can I use my own domain? <i>+</i></summary>
+          <p>That's a Supporter thing and it isn't live yet. Join the Discord and you'll hear about it before anyone else does.</p>
         </details>
         <details>
-          <summary>is it fast? <i>+</i></summary>
-          <p>Embarrassingly. No 19&nbsp;MB background video, no five analytics scripts, no cookie banner because there are no cookies to banner about. It's a page. It loads like one.</p>
-        </details>
-        <details>
-          <summary>does it work on my phone? <i>+</i></summary>
+          <summary>Does it work on my phone? <i>+</i></summary>
           <p>Yes, and the editor does too — dragging is dragging. Most pages here were finished on a phone at 2am, which tells you something about the people and nothing about the tooling.</p>
         </details>
         <details>
-          <summary>something's broken <i>+</i></summary>
+          <summary>Can I move my page from somewhere else? <i>+</i></summary>
+          <p>You can rebuild it here in about a minute, which is probably faster than an import tool. If enough people ask we'll build the importer. Ask in the Discord.</p>
+        </details>
+        <details>
+          <summary>Something's broken. <i>+</i></summary>
           <p>Genuinely, tell us. There's a channel for it. Things get fixed there faster than they would through a support ticket, mostly because it's one person reading them.</p>
         </details>
       </div>
@@ -1580,25 +951,25 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
   </div>
 </section>
 
-<!-- ================= FINAL ================= -->
-<section class="final" id="claim">
+<!-- ================= CTA ================= -->
+<section class="cta" id="claim-section">
   <div class="wrap">
-    <h2 data-rv>okay. <span class="serif">your</span> turn.</h2>
-    <p class="lede" data-rv style="--d:90ms">Pick a name, drag something onto a canvas, send the link to one person who'll get it.</p>
+    <h2 data-rv>One link. Everything you are<span class="d">.</span></h2>
+    <p class="sub" data-rv style="--dl:80ms">Pick a name, drop two things on the canvas, send the link to the one person who'll get it.</p>
 
-    <form class="claim" id="claim2" data-rv style="--d:160ms" autocomplete="off">
+    <form class="claim" id="claim2" data-rv style="--dl:140ms" autocomplete="off">
       <label class="sr-only" for="handle2">Pick your handle</label>
       <div class="claim-field">
-        <span class="claim-pre" aria-hidden="true"><b>chromaticc.creepers.lol</b><i>/</i></span>
+        <span class="claim-pre" aria-hidden="true">chromaticc.creepers.lol<i>/</i></span>
         <input id="handle2" name="handle" placeholder="yourname" maxlength="24" spellcheck="false" autocapitalize="none" enterkeyhint="go">
-        <button type="submit" class="btn btn--solid">claim it</button>
+        <button type="submit" class="btn btn-solid">Claim</button>
       </div>
       <p class="claim-note" id="claimNote2" role="status" aria-live="polite">takes about a minute. most of that is picking a colour.</p>
     </form>
 
-    <p class="fine" data-rv style="--d:230ms">psst — click the logo three times.</p>
+    <p class="fine" data-rv style="--dl:200ms">free · no email · 146 people already did this</p>
 
-    <span class="wordmark" id="wordmark" aria-hidden="true">chromaticc</span>
+    <span class="wordmark" aria-hidden="true">chromaticc</span>
   </div>
 </section>
 </main>
@@ -1608,30 +979,30 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
     <div class="f-grid">
       <div class="f-col f-brand">
         <a href="/" class="brand">
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" stroke="#f4f4f1" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#f4f4f1"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#f4f4f1" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none"><circle cx="12" cy="12" r="8.6" stroke="#f5f5f5" stroke-width="2.1"/><circle cx="12" cy="12" r="2.9" fill="#f5f5f5"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6" stroke="#f5f5f5" stroke-width="2" stroke-linecap="round"/></svg>
           <span>chromaticc</span>
         </a>
         <p>one page, built by you, on a canvas, in about a minute. made in a bedroom, not a boardroom.</p>
       </div>
       <div class="f-col">
-        <h5>the place</h5>
-        <a href="#features">features</a>
-        <a href="#build">the canvas</a>
-        <a href="#pages">real pages</a>
-        <a href="/browse">browse everything</a>
+        <h5>The place</h5>
+        <a href="#pages">Pages</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#features">Features</a>
+        <a href="/browse">Browse everything</a>
       </div>
       <div class="f-col">
-        <h5>your stuff</h5>
-        <a href="/accounts.html">sign in</a>
-        <a href="/dashboard.html">dashboard</a>
-        <a href="/accounts.html">make one</a>
-        <a href="#faq">faq</a>
+        <h5>Your stuff</h5>
+        <a href="/accounts.html?mode=login">Log in</a>
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/accounts.html">Make one</a>
+        <a href="#faq">FAQ</a>
       </div>
       <div class="f-col">
-        <h5>elsewhere</h5>
-        <a href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener"><svg class="ic"><use href="#i-discord"/></svg>discord</a>
-        <a href="https://github.com/Chrxmaticc" target="_blank" rel="noopener"><svg class="ic"><use href="#i-branch"/></svg>github</a>
-        <a href="https://chromaticc.creepers.lol" target="_blank" rel="noopener"><svg class="ic"><use href="#i-globe"/></svg>status</a>
+        <h5>Elsewhere</h5>
+        <a href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener"><svg class="ic"><use href="#i-discord"/></svg>Discord</a>
+        <a href="https://github.com/Chrxmaticc" target="_blank" rel="noopener"><svg class="ic"><use href="#i-branch"/></svg>GitHub</a>
+        <a href="https://chromaticc.creepers.lol" target="_blank" rel="noopener"><svg class="ic"><use href="#i-globe"/></svg>Status</a>
       </div>
     </div>
     <div class="f-bottom">
@@ -1641,44 +1012,36 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
     </div>
   </div>
 </footer>
+
 <script>
 (function(){
   'use strict';
   var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var FINE = window.matchMedia('(pointer:fine)').matches;
   var $  = function(s,c){return (c||document).querySelector(s)};
   var $$ = function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
   var clamp = function(v,a,b){return v<a?a:v>b?b:v};
-  var lerp = function(a,b,t){return a+(b-a)*t};
   var easeOut = function(t){return 1-Math.pow(1-t,3)};
 
-  var MOBILE = window.innerWidth <= 960;
-  var vh = window.innerHeight;
-
   var yearEl = $('#year'); if (yearEl) yearEl.textContent = new Date().getFullYear();
-  requestAnimationFrame(function(){ document.body.classList.add('loaded'); });
 
-  var nav = $('#nav'), prog = $('.prog i');
-  var hero = $('.hero'), heroLeft = $('.hero-left'), stageEl = $('#stage');
-  var build = $('#build'), canvas = $('#canvas'), music = $('#musicBlock');
-  var ghost = $('#ghostCursor'), steps = $$('#steps li'), blocks = $$('.bb');
-  var show = $('#pages'), rail = $('#rail'), railBar = $('#railBar');
-  var manEl = $('#manifestoText'), words = [];
-  var wordmark = $('#wordmark');
+  /* ---------- nav ---------- */
+  var nav = $('#nav');
+  function onScrollNav(){ if (nav) nav.classList.toggle('scrolled', window.scrollY > 12); }
+  window.addEventListener('scroll', onScrollNav, {passive:true});
+  onScrollNav();
 
-  /* ---------- mobile menu ---------- */
+  /* ---------- mobile sheet ---------- */
   var burger = $('#burger'), sheet = $('#sheet');
   function sheetOpen(open){
+    if (!sheet || !burger) return;
     sheet.classList.toggle('open', open);
     burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     document.body.style.overflow = open ? 'hidden' : '';
   }
   if (burger) burger.addEventListener('click', function(){ sheetOpen(!sheet.classList.contains('open')); });
-  $$('[data-close]', sheet).forEach(function(a){
-    a.addEventListener('click', function(){ sheetOpen(false); });
-  });
+  $$('[data-close]').forEach(function(a){ a.addEventListener('click', function(){ sheetOpen(false); }); });
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && sheet && sheet.classList.contains('open')) sheetOpen(false);
+    if (e.key === 'Escape') sheetOpen(false);
   });
 
   /* ---------- reveals ---------- */
@@ -1688,134 +1051,31 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
       entries.forEach(function(e){
         if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, {rootMargin:'0px 0px -8% 0px', threshold:0.08});
+    }, {rootMargin:'0px 0px -6% 0px', threshold:0.06});
     revealEls.forEach(function(el){ io.observe(el); });
   } else {
     revealEls.forEach(function(el){ el.classList.add('in'); });
   }
 
-  /* ---------- tile spotlight ---------- */
-  $$('.tile').forEach(function(tile){
-    tile.addEventListener('pointermove', function(e){
-      var r = tile.getBoundingClientRect();
-      tile.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    });
+  /* ---------- marquee: duplicate for a seamless loop ---------- */
+  ['mqA','mqB'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.innerHTML += el.innerHTML;
   });
-
-  /* ---------- ticker ---------- */
-  var track = $('#tickerTrack');
-  if (track) track.innerHTML += track.innerHTML;
-
-  /* ---------- manifesto ---------- */
-  if (manEl){
-    var raw = manEl.textContent.trim().split(/\s+/);
-    manEl.innerHTML = raw.map(function(w){
-      var bare = w.replace(/[^a-z]/gi,'').toLowerCase();
-      var acc = /^(decided|yours|you|your)$/.test(bare) ? ' acc' : '';
-      return '<span class="w'+acc+'">'+w+'</span>';
-    }).join(' ');
-    words = $$('.w', manEl);
-  }
-
-  /* ---------- build scene ---------- */
-  var blockData = blocks.map(function(el){
-    return {
-      el: el,
-      dx: parseFloat(el.dataset.dx || 0),
-      dy: parseFloat(el.dataset.dy || 0),
-      rot: parseFloat(el.dataset.rot || 0),
-      start: parseFloat(el.dataset.start || 0),
-      len: parseFloat(el.dataset.len || 0.2)
-    };
-  });
-  var FULL_URL = 'chromaticc.creepers.lol/chrx';
-  var urlEl = $('#urlType');
-  var lastStep = -1, lastDrag = null, lastDone = null, lastUrl = -1;
-
-  function scene(){
-    if (!build) return;
-    if (MOBILE || RM){
-      blocks.forEach(function(b){ b.style.opacity = 1; b.style.transform = 'none'; });
-      if (canvas) canvas.classList.add('done');
-      if (urlEl) urlEl.textContent = FULL_URL;
-      return;
-    }
-    var rect = build.getBoundingClientRect();
-    var total = build.offsetHeight - vh;
-    var p = total > 0 ? clamp(-rect.top / total, 0, 1) : 0;
-    var cw = canvas ? canvas.clientWidth : 600;
-
-    for (var i = 0; i < blockData.length; i++){
-      var b = blockData[i];
-      var t = clamp((p - b.start) / b.len, 0, 1);
-      var e = easeOut(t);
-      var extra = '';
-      if (b.el === music && p > 0.5){
-        var d = easeOut(clamp((p - 0.5) / 0.28, 0, 1));
-        extra = ' translate3d(' + (-cw * 0.075 * d).toFixed(1) + 'px,' + (-cw * 0.155 * d).toFixed(1) + 'px,0) scale(' + (1 + 0.03 * d).toFixed(3) + ')';
-      }
-      b.el.style.opacity = e;
-      b.el.style.transform =
-        'translate3d(' + ((1-e)*b.dx).toFixed(1) + 'px,' + ((1-e)*b.dy).toFixed(1) + 'px,0) ' +
-        'rotate(' + ((1-e)*b.rot).toFixed(1) + 'deg) ' +
-        'scale(' + (0.92 + 0.08*e).toFixed(3) + ')' + extra;
-    }
-
-    var s = p < 0.34 ? 0 : (p < 0.7 ? 1 : 2);
-    if (s !== lastStep && steps.length){
-      lastStep = s;
-      steps.forEach(function(li, idx){ li.classList.toggle('on', idx === s); });
-    }
-
-    if (ghost && FINE){
-      var cp = clamp((p - 0.12) / 0.36, 0, 1);
-      var drag = clamp((p - 0.5) / 0.28, 0, 1);
-      var dg = easeOut(drag);
-      var cx = lerp(79, 58, cp) - 20 * dg;
-      var cy = lerp(74, 45, cp) - 11 * dg;
-      ghost.style.left = cx.toFixed(2) + '%';
-      ghost.style.top = cy.toFixed(2) + '%';
-      ghost.style.opacity = p > 0.1 ? 1 : 0;
-      var isDrag = drag > 0.02 && drag < 0.99;
-      if (isDrag !== lastDrag){
-        lastDrag = isDrag;
-        if (music) music.classList.toggle('drag', isDrag);
-        if (canvas) canvas.classList.toggle('dragging', isDrag);
-      }
-    }
-
-    var done = p > 0.84;
-    if (done !== lastDone && canvas){ canvas.classList.toggle('done', done); lastDone = done; }
-    if (done && urlEl){
-      var tp = clamp((p - 0.86) / 0.14, 0, 1);
-      var n = Math.round(FULL_URL.length * tp);
-      if (n !== lastUrl){ lastUrl = n; urlEl.textContent = FULL_URL.slice(0, n); }
-    }
-  }
-
-  /* ---------- horizontal showcase ---------- */
-  function showcase(){
-    if (!show || !rail) return;
-    if (MOBILE || RM){ rail.style.transform = ''; return; }
-    var r = show.getBoundingClientRect();
-    var total = show.offsetHeight - vh;
-    var p = total > 0 ? clamp(-r.top / total, 0, 1) : 0;
-    var max = Math.max(0, rail.scrollWidth - window.innerWidth);
-    rail.style.transform = 'translate3d(' + (-p * max).toFixed(1) + 'px,0,0)';
-    if (railBar) railBar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
-  }
 
   /* ---------- counters ---------- */
   function runCount(el){
     var target = parseFloat(el.dataset.count);
-    var suffix = el.dataset.suffix || '';
-    if (RM){ el.textContent = target + suffix; return; }
-    var dur = 1200, t0 = null;
+    var fmt = el.dataset.fmt;
+    function render(v){
+      el.textContent = fmt === 'k' ? (v / 1000).toFixed(1).replace(/\.0$/,'') + 'k' : String(Math.round(v));
+    }
+    if (RM){ render(target); return; }
+    var dur = 1400, t0 = null;
     function tick(ts){
       if (t0 === null) t0 = ts;
-      var t = clamp((ts - t0)/dur, 0, 1);
-      el.textContent = Math.round(lerp(0, target, easeOut(t))) + suffix;
+      var t = clamp((ts - t0) / dur, 0, 1);
+      render(target * easeOut(t));
       if (t < 1) requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
@@ -1824,128 +1084,48 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
   if ('IntersectionObserver' in window){
     var cio = new IntersectionObserver(function(es){
       es.forEach(function(e){ if (e.isIntersecting){ runCount(e.target); cio.unobserve(e.target); } });
-    }, {threshold:.4});
+    }, {threshold:.5});
     counters.forEach(function(el){ cio.observe(el); });
   } else counters.forEach(runCount);
 
-  /* ---------- scroll loop ---------- */
-  var lastY = window.scrollY, skewNow = 0, raf = false;
-  function frame(){
-    raf = false;
-    var y = window.scrollY;
-    var max = document.documentElement.scrollHeight - vh;
-
-    if (prog) prog.style.transform = 'scaleX(' + (max > 0 ? clamp(y/max,0,1) : 0).toFixed(4) + ')';
-    if (nav) nav.classList.toggle('scrolled', y > 16);
-
-    if (!RM){
-      var v = clamp((y - lastY) * 0.06, -5, 5);
-      skewNow = lerp(skewNow, v, 0.15);
-      if (Math.abs(skewNow) < 0.02) skewNow = 0;
-      document.documentElement.style.setProperty('--skew', skewNow.toFixed(2) + 'deg');
-    }
-    lastY = y;
-
-    /* hero drift */
-    if (!MOBILE && !RM && hero && heroLeft && stageEl){
-      var hr = hero.getBoundingClientRect();
-      if (hr.bottom > -100 && hr.top < vh){
-        var k = clamp(-hr.top / vh, 0, 1.4);
-        heroLeft.style.translate = '0 ' + (k * 26).toFixed(1) + 'px';
-        stageEl.style.translate = '0 ' + (-k * 40).toFixed(1) + 'px';
-      }
-    }
-
-    if (words.length && manEl){
-      var mr = manEl.getBoundingClientRect();
-      if (mr.top < vh && mr.bottom > 0){
-        var anchor = vh * 0.76;
-        for (var i = 0; i < words.length; i++){
-          words[i].classList.toggle('lit', words[i].getBoundingClientRect().top < anchor);
-        }
-      }
-    }
-
-    if (wordmark && !RM){
-      var wr = wordmark.getBoundingClientRect();
-      var wk = clamp((vh - wr.top) / (vh * 0.9), 0, 1);
-      wordmark.style.setProperty('--fw', (0.94 + 0.06 * wk).toFixed(3));
-    }
-
-    scene();
-    showcase();
-  }
-  function onScroll(){ if (!raf){ raf = true; requestAnimationFrame(frame); } }
-  window.addEventListener('scroll', onScroll, {passive:true});
-  window.addEventListener('resize', function(){
-    MOBILE = window.innerWidth <= 960;
-    vh = window.innerHeight;
-    onScroll();
-  });
-  frame();
-
-  /* ---------- pointer tilt ---------- */
-  var tilts = $$('[data-tilt]');
-  if (tilts.length && FINE && !RM){
-    var stageBox = $('.stage');
-    if (stageBox){
-      stageBox.addEventListener('pointermove', function(e){
-        var r = stageBox.getBoundingClientRect();
-        var nx = (e.clientX - r.left) / r.width - 0.5;
-        var ny = (e.clientY - r.top) / r.height - 0.5;
-        tilts.forEach(function(el, i){
-          var s = i === 0 ? 1.6 : 2.4;
-          el.style.rotate = (nx * s).toFixed(2) + 'deg';
-          el.style.translate = (nx * 3).toFixed(1) + 'px ' + (ny * 3).toFixed(1) + 'px';
-        });
-      }, {passive:true});
-      stageBox.addEventListener('pointerleave', function(){
-        tilts.forEach(function(el){ el.style.rotate = ''; el.style.translate = ''; });
+  /* ---------- widget stage parallax ---------- */
+  var stage = $('#wstage');
+  var cards = stage ? $$('[data-depth]', stage) : [];
+  if (cards.length && !RM){
+    var raf = false;
+    function drift(){
+      raf = false;
+      var r = stage.getBoundingClientRect();
+      var vh = window.innerHeight;
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      var p = (r.top + r.height / 2 - vh / 2) / vh;   /* -1 .. 1 as it crosses the middle */
+      cards.forEach(function(el){
+        var d = parseFloat(el.dataset.depth) || 0;
+        el.style.translate = '0 ' + (p * d * 46).toFixed(1) + 'px';
       });
     }
-  }
-
-  /* ---------- copy link ---------- */
-  var copy = $('#copyLink');
-  if (copy){
-    copy.addEventListener('click', function(){
-      var text = 'https://chromaticc.creepers.lol/chrx';
-      var label = copy.querySelector('span');
-      function done(){
-        copy.classList.add('done');
-        if (label) label.textContent = 'copied';
-        setTimeout(function(){
-          copy.classList.remove('done');
-          if (label) label.textContent = 'chromaticc.creepers.lol/chrx';
-        }, 1600);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(text).then(done, function(){});
-      } else {
-        var ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); done(); } catch(err){}
-        document.body.removeChild(ta);
-      }
-    });
+    function onDrift(){ if (!raf){ raf = true; requestAnimationFrame(drift); } }
+    window.addEventListener('scroll', onDrift, {passive:true});
+    window.addEventListener('resize', onDrift);
+    drift();
   }
 
   /* ---------- claim forms ---------- */
   var taken = {
     'admin':'that one is ours. obviously.',
     'chromaticc':'that is literally the name of the site.',
-    'chrx':'taken. by the person who made this. he was here first.',
+    'chrx':'taken, by the person who made this. he was here first.',
     'test':'somebody already did. it is a beautiful page, honestly.',
     'support':'we are support. we are one person. please no.',
     'skin':'no.',
     'guns':'different website. but good taste.'
   };
-  var free = {
-    'crisp':'that is free. go. we will not ask again.',
+  var freed = {
+    'crisp':'that one is free. go. we will not ask again.',
     'ok':'free. suspiciously free.',
     'me':'free. bold choice, but free.'
   };
-  var DEFAULT_NOTE = 'no email needed. takes about a minute. most of that is picking a colour.';
+  var DEFAULT_NOTE = 'free. no email. most of the minute is picking a colour.';
 
   function wire(formId, noteId, defaultNote){
     var form = document.getElementById(formId), note = document.getElementById(noteId);
@@ -1959,7 +1139,7 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
       var v = input.value.trim().toLowerCase();
       if (!v){ say(defaultNote || DEFAULT_NOTE); return; }
       if (taken[v]) say(taken[v], 'no');
-      else if (free[v]) say(free[v], 'ok');
+      else if (freed[v]) say(freed[v], 'ok');
       else if (v.length < 3) say('three characters minimum. this is not twitter.', 'no');
       else say('looks free. probably. we will not fight you for it.', 'ok');
     });
@@ -1976,53 +1156,6 @@ footer{border-top:1px solid var(--line);padding-block:clamp(34px,5vh,58px) 28px;
   }
   wire('claim','claimNote', DEFAULT_NOTE);
   wire('claim2','claimNote2', 'takes about a minute. most of that is picking a colour.');
-
-  /* ---------- draggable sticker ---------- */
-  var sticker = $('#sticker');
-  if (sticker){
-    var sx = 0, sy = 0, dragging = false, px = 0, py = 0;
-    function apply(){
-      sticker.style.translate = sx + 'px ' + sy + 'px';
-      sticker.style.rotate = (sx * 0.04) + 'deg';
-    }
-    function down(e){
-      dragging = true;
-      sticker.style.cursor = 'grabbing';
-      px = e.clientX; py = e.clientY;
-      if (sticker.setPointerCapture && e.pointerId != null) sticker.setPointerCapture(e.pointerId);
-    }
-    function move(e){
-      if (!dragging) return;
-      sx += e.clientX - px; sy += e.clientY - py;
-      px = e.clientX; py = e.clientY;
-      apply();
-    }
-    function up(){ dragging = false; sticker.style.cursor = 'grab'; }
-    sticker.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    sticker.addEventListener('keydown', function(e){
-      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); sy -= 30; apply(); }
-    });
-  }
-
-  /* ---------- one (1) colour easter egg ---------- */
-  var brand = $('#brand'), taps = 0, tapTimer = null;
-  if (brand){
-    brand.addEventListener('click', function(e){
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      taps++;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(function(){ taps = 0; }, 900);
-      if (taps >= 3){
-        taps = 0;
-        document.documentElement.classList.add('inv');
-        setTimeout(function(){ document.documentElement.classList.remove('inv'); }, 1400);
-      }
-    });
-  }
 })();
 </script>
 </body>
