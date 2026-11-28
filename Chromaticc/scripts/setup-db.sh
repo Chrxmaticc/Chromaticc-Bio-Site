@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Chromaticc — database setup.
+#
+# Creates the moderation and reporting tables in the database pointed at by
+# $DATABASE_URL. Every statement is IF NOT EXISTS, so it is safe to re-run.
+#
+#   export DATABASE_URL='postgresql://user:pass@host/db?sslmode=require'
+#   ./scripts/setup-db.sh
+#
+# Neon: the pooled connection string works here, and is the one the app uses.
+# Only hashes and metadata are stored. No media, ever.
+
+set -euo pipefail
+
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "DATABASE_URL is not set." >&2
+  echo "  export DATABASE_URL='postgresql://user:pass@host/db?sslmode=require'" >&2
+  exit 1
+fi
+
+if ! command -v psql >/dev/null 2>&1; then
+  echo "psql not found. Install the Postgres client first:" >&2
+  echo "  brew install postgresql              # macOS" >&2
+  echo "  sudo apt-get install postgresql-client # Debian/Ubuntu" >&2
+  exit 1
+fi
+
+echo "→ applying schema"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+CREATE TABLE IF NOT EXISTS blocked_hashes (
+  hash       text PRIMARY KEY,
+  reason     text NOT NULL,
+  note       text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS moderation_events (
+  id          bigserial PRIMARY KEY,
+  user_id     bigint,
+  hash        text,
+  verdict     text NOT NULL,          -- allow | review | block
+  reason      text,
+  score       numeric,
+  provider    text,
+  mimetype    text,
+  bytes       bigint,
+  page        text,
+  severity    text NOT NULL DEFAULT 'normal',
+  reviewed    boolean NOT NULL DEFAULT false,
+  reviewed_by text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS moderation_events_created_idx
+  ON moderation_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS moderation_events_open_idx
+  ON moderation_events (verdict, created_at DESC)
+  WHERE reviewed = false;
+CREATE INDEX IF NOT EXISTS moderation_events_hash_idx
+  ON moderation_events (hash);
+
+CREATE TABLE IF NOT EXISTS guestbook (
+  id         bigserial PRIMARY KEY,
+  user_id    bigint NOT NULL,
+  author     text NOT NULL DEFAULT 'Anonymous',
+  text       text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS guestbook_user_idx
+  ON guestbook (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id            bigserial PRIMARY KEY,
+  page          text NOT NULL,
+  reason        text NOT NULL,
+  details       text,
+  reporter_hash text,
+  status        text NOT NULL DEFAULT 'open',   -- open | actioned | dismissed
+  severity      text NOT NULL DEFAULT 'normal', -- normal | critical
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS reports_open_idx
+  ON reports (severity DESC, created_at DESC)
+  WHERE status = 'open';
+SQL
+
+echo "→ tables present:"
+psql "$DATABASE_URL" -c "\dt blocked_hashes" -c "\dt moderation_events" -c "\dt guestbook" -c "\dt reports"
+echo "done."
