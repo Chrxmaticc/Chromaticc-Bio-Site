@@ -1061,19 +1061,22 @@ export default async function handler(req, res) {
         </div>`
       : '';
 
-    /* ── Custom font: a Google Font by name, or a full fonts.googleapis.com css url ── */
+    /* ── Custom font: opt-in only, inherited — it never forces itself over a widget's own font ── */
     let fontLink = '', fontCSS = '';
     const customFont = (settings.customFont && typeof settings.customFont === 'object') ? settings.customFont : {};
-    const fontFamilyName = String(customFont.family || settings.fontFamily || '').replace(/[^a-zA-Z0-9 \-]/g, '').trim().slice(0, 60);
-    if (fontFamilyName) {
-      const builtIn = ['inter', 'arial', 'georgia', 'system-ui', 'helvetica', 'sans-serif', 'serif', 'monospace'];
+    const builtInFonts = ['inter', 'arial', 'georgia', 'helvetica', 'system-ui', 'sans-serif', 'serif', 'monospace'];
+    const cleanFontName = v => String(v || '').replace(/[^a-zA-Z0-9 \-]/g, '').trim().slice(0, 60);
+    const customFontName = cleanFontName(customFont.family);
+    const themeFontName = cleanFontName(settings.fontFamily);
+    /* a custom font has to be named; the old dropdown only counts when it is not a system font */
+    const pageFont = customFontName || (themeFontName && !builtInFonts.includes(themeFontName.toLowerCase()) ? themeFontName : '');
+    if (pageFont) {
       const rawFontUrl = String(customFont.url || '');
       const safeFontUrl = /^https:\/\/fonts\.googleapis\.com\//i.test(rawFontUrl) ? rawFontUrl : '';
-      if (safeFontUrl || !builtIn.includes(fontFamilyName.toLowerCase())) {
-        const href = safeFontUrl || ('https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fontFamilyName).replace(/%20/g, '+') + ':wght@300;400;500;600;700;800;900&display=swap');
-        fontLink = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(href)}">`;
-      }
-      fontCSS = `<style>body,.profile-canvas,.page-deck{font-family:'${fontFamilyName}',Inter,system-ui,sans-serif !important;}</style>`;
+      const href = safeFontUrl || ('https://fonts.googleapis.com/css2?family=' + encodeURIComponent(pageFont).replace(/%20/g, '+') + ':wght@300;400;500;600;700;800;900&display=swap');
+      fontLink = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(href)}">`;
+      /* body only and no !important: per-widget font-family (inline on the wrapper) still wins */
+      fontCSS = `<style>html body{font-family:'${pageFont}',Inter,system-ui,sans-serif;}</style>`;
     }
 
     /* ── Global styles ── */
