@@ -54,10 +54,26 @@ async function saveLayout(req, res) {
   const { layout, settings } = req.body || {};
   if (!Array.isArray(layout)) return res.status(400).json({ message: 'Invalid layout' });
 
+  const clean = settings && typeof settings === 'object' ? settings : {};
+  /* extra pages ride along in settings.pages — keep them bounded and boring */
+  if (Array.isArray(clean.pages)) {
+    clean.pages = clean.pages.slice(0, 12).map((p, i) => {
+      const slug = String((p && p.slug) || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+      return {
+        id: String((p && p.id) || 'pg' + i).slice(0, 32),
+        slug: slug || 'page-' + (i + 1),
+        title: String((p && p.title) || slug || 'page').slice(0, 40),
+        layout: Array.isArray(p && p.layout) ? p.layout.slice(0, 120) : []
+      };
+    });
+  } else {
+    delete clean.pages;
+  }
+
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)
      ON CONFLICT (user_id) DO UPDATE SET layout_data = EXCLUDED.layout_data`,
-    [user.id, JSON.stringify({ layout, settings: settings || {} })]
+    [user.id, JSON.stringify({ layout, settings: clean })]
   );
 
   return res.status(200).json({ success: true });

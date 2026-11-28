@@ -862,9 +862,10 @@ export default async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const segments = url.pathname.split('/').filter(Boolean);
 
-  if (segments.length !== 1) { res.statusCode = 404; return res.end(); }
+  if (segments.length < 1 || segments.length > 2) { res.statusCode = 404; return res.end(); }
 
   const slug = decodeURIComponent(segments[0]).toLowerCase();
+  const pageSlug = segments[1] ? decodeURIComponent(segments[1]).toLowerCase() : '';
 
   try {
     let userRow = null;
@@ -911,10 +912,20 @@ export default async function handler(req, res) {
       }
     } catch (e) { console.warn('[profile] layout fetch failed:', e.message); }
 
-    const widgets = Array.isArray(layoutData.layout) ? layoutData.layout : [];
     const settings = layoutData.settings || {};
     settings.background = settings.background || {};
     settings.aurora = settings.aurora || { enabled: false };
+
+    /* ── extra pages: /username/slug ── */
+    const sitePages = Array.isArray(settings.pages)
+      ? settings.pages.filter(p => p && typeof p === 'object' && p.slug)
+      : [];
+    const activePage = pageSlug
+      ? sitePages.find(p => String(p.slug).toLowerCase() === pageSlug)
+      : null;
+    if (pageSlug && !activePage) { res.statusCode = 404; return res.end(); }
+    const activeWidgets = activePage ? activePage.layout : layoutData.layout;
+    const widgets = Array.isArray(activeWidgets) ? activeWidgets : [];
 
     // Manual badges from DB
     let manualBadges = [];
@@ -989,6 +1000,18 @@ export default async function handler(req, res) {
     };
 
     const widgetsHTML = widgets.map(w => renderWidget(w, ctx)).join('\n');
+
+    /* ── page tabs (bhop-shaped): home + whatever the user added ── */
+    const basePath = '/' + encodeURIComponent(userRow.username);
+    const pageNavHTML = sitePages.length && settings.pageNav !== 'off'
+      ? `<nav class="pnav" aria-label="Pages">
+          <a class="pnav-brand" href="${basePath}">${esc(profileData.displayName || userRow.username)}</a>
+          <div class="pnav-tabs">
+            <a class="pnav-tab${activePage ? '' : ' on'}" href="${basePath}">home</a>
+            ${sitePages.map(p => `<a class="pnav-tab${activePage === p ? ' on' : ''}" href="${basePath}/${esc(String(p.slug).toLowerCase())}">${esc(p.title || p.slug)}</a>`).join('')}
+          </div>
+        </nav>`
+      : '';
 
     /* ── Global styles ── */
     let globalStyles = '';
@@ -1072,9 +1095,9 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
 
     /* ── SEO ── */
     const seo = profileData.seo || {};
-    const pageTitle = seo.title || (profileData.displayName
+    const pageTitle = (seo.title || (profileData.displayName
       ? `${profileData.displayName} — Chromaticc`
-      : `${userRow.username} — Chromaticc`);
+      : `${userRow.username} — Chromaticc`)) + (activePage ? ` · ${activePage.title || activePage.slug}` : '');
     const pageDesc = seo.description || profileData.tagline || `Check out ${userRow.username}'s profile on Chromaticc`;
     const ogImage = seo.ogImage || profileData.avatar || '';
     const themeColor = seo.themeColor || '#000001';
@@ -1107,13 +1130,24 @@ ${auroraCSS}
   a{color:inherit;-webkit-tap-highlight-color:transparent;}
   img{max-width:100%;}
   @media(max-width:768px){ .profile-canvas{font-size:90%;} }
+  /* page tabs */
+  .pnav{position:fixed;top:0;left:0;right:0;height:54px;z-index:9990;display:flex;align-items:center;gap:14px;padding:0 16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.1);font-family:Inter,system-ui,sans-serif;overflow-x:auto;scrollbar-width:none;}
+  .pnav::-webkit-scrollbar{display:none;}
+  .pnav-brand{font-size:.8rem;font-weight:800;letter-spacing:-.02em;color:#fff;text-decoration:none;white-space:nowrap;}
+  .pnav-tabs{display:flex;gap:4px;margin-left:auto;}
+  .pnav-tab{font-size:.72rem;color:rgba(255,255,255,.55);text-decoration:none;padding:6px 11px;border-radius:99px;white-space:nowrap;border:1px solid transparent;transition:color .2s,background .2s;}
+  .pnav-tab:hover{color:#fff;background:rgba(255,255,255,.08);}
+  .pnav-tab.on{color:#000;background:#fff;font-weight:700;}
+  .profile-canvas.with-nav{height:calc(100vh - 54px);margin-top:54px;}
+  @media(max-width:640px){ .pnav-brand{display:none;} .pnav{padding:0 10px;} .pnav-tabs{margin-left:0;} }
 </style>
 </head>
 <body style="${bodyStyle}">
   ${darkenOverlay}
   ${banBanner}
   ${clickEnterHTML}
-  <div class="profile-canvas">${widgetsHTML}</div>
+  ${pageNavHTML}
+  <div class="profile-canvas${pageNavHTML ? ' with-nav' : ''}">${widgetsHTML}</div>
   ${promoHTML}
   <script>
   (function(){

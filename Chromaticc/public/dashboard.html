@@ -15,6 +15,7 @@
   var s=localStorage.getItem('chromaticc_theme');
   var t=s||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
   document.documentElement.setAttribute('data-theme',t);
+  document.documentElement.classList.add('js');
 })();
 </script>
 <style>
@@ -470,6 +471,233 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
   .home-welcome{padding:24px 20px;}
   .social-row{grid-template-columns:1fr;}
 }
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL STORY — the homepage's motion language, inside the app
+   ═══════════════════════════════════════════════════════════ */
+html.js [data-rv]{opacity:0;transform:translate3d(0,18px,0)}
+html.js [data-rv].in{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1);transition-delay:var(--dl,0ms)}
+@media (prefers-reduced-motion:reduce){
+  html.js [data-rv]{opacity:1!important;transform:none!important}
+  .dash-build{height:auto!important}
+  .dash-build-pin{position:static!important;height:auto!important}
+}
+
+.dash-hero{position:relative;padding:clamp(22px,3vw,40px);border:1px solid var(--border);border-radius:22px;background:var(--surface);overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(18px,3vw,36px);align-items:center}
+.dash-hero::after{content:'';position:absolute;top:-60%;right:-30%;width:140%;height:220%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,0.05),transparent 42%);animation:spinSlow 26s linear infinite;pointer-events:none}
+.dash-hero>*{position:relative;z-index:1}
+.dash-hero h1{font-size:clamp(2rem,5.2vw,3.4rem);font-weight:900;letter-spacing:-.045em;line-height:.98;background:var(--title-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 9s ease infinite;margin:10px 0 12px}
+.dash-hero h1 em{font-style:normal;display:inline-block;transform:rotate(-2deg);-webkit-text-stroke:1px var(--text);-webkit-text-fill-color:transparent}
+.dash-hero .lede{font-size:.92rem;line-height:1.6;color:var(--muted);max-width:44ch}
+.dash-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.6rem;font-family:'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.dash-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hero-card{position:relative;border:1px solid var(--border);border-radius:16px;background:var(--fill-1);padding:16px;overflow:hidden}
+.hero-card .hc-bar{display:flex;gap:5px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.hero-card .hc-bar span{width:6px;height:6px;border-radius:50%;border:1px solid var(--border-strong)}
+.hero-card .hc-bar em{margin-left:auto;font-style:normal;font-size:.6rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.hc-ava{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-weight:900;font-size:1rem;overflow:hidden}
+.hc-ava img{width:100%;height:100%;object-fit:cover}
+.hc-row{display:flex;align-items:center;gap:10px}
+.hc-name{font-weight:800;font-size:.95rem;letter-spacing:-.02em}
+.hc-handle{font-size:.66rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.hc-lines{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.hc-line{height:7px;border-radius:99px;background:var(--fill-4)}
+.hc-line.w1{width:92%}.hc-line.w2{width:64%}.hc-line.w3{width:78%}
+.hc-tags{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.hc-tag{font-size:.58rem;font-family:'JetBrains Mono',monospace;padding:3px 8px;border:1px solid var(--border);border-radius:99px;color:var(--muted)}
+.hc-float{position:absolute;right:-6px;bottom:-10px;font-size:.58rem;font-family:'JetBrains Mono',monospace;color:var(--muted-2);border:1px solid var(--border);background:var(--bg-2);padding:4px 8px;border-radius:8px;transform:rotate(-6deg)}
+
+/* pinned build scene */
+.dash-build{position:relative;height:190vh;margin-top:8px}
+.dash-build-pin{position:sticky;top:74px;height:calc(100vh - 96px);display:flex;align-items:center}
+.dash-build-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(22px,3vw,48px);align-items:center;width:100%}
+.dash-build h2{font-size:clamp(1.5rem,2.8vw,2.2rem);letter-spacing:-.035em;line-height:1.05;margin:10px 0 10px}
+.dash-build p.sub{color:var(--muted);font-size:.86rem;line-height:1.6;max-width:36ch}
+.dash-steps{list-style:none;margin:20px 0 0;padding:0}
+.dash-steps li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--border);opacity:.32;transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1)}
+.dash-steps li.on{opacity:1;transform:translateX(4px)}
+.dash-steps b{font-size:.62rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;padding-top:4px}
+.dash-steps h3{font-size:.86rem;margin-bottom:2px}
+.dash-steps p{font-size:.76rem;color:var(--muted);line-height:1.5;max-width:34ch}
+.dash-stage{position:relative;height:clamp(300px,44vh,420px);border:1px solid var(--border-strong);border-radius:18px;background:var(--fill-1);overflow:hidden;box-shadow:0 40px 90px -60px #000}
+.dash-stage::before{content:'';position:absolute;inset:38px 0 0;background-image:linear-gradient(var(--fill-2) 1px,transparent 1px),linear-gradient(90deg,var(--fill-2) 1px,transparent 1px);background-size:24px 24px}
+.dash-stage-bar{display:flex;align-items:center;gap:6px;padding:10px 13px;border-bottom:1px solid var(--border);position:relative;z-index:2}
+.dash-stage-bar span{width:6px;height:6px;border-radius:50%;border:1px solid var(--border-strong)}
+.dash-stage-bar em{margin-left:auto;font-style:normal;font-size:.6rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb{position:absolute;opacity:0;transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1);transform:translateY(10px) scale(.98);z-index:1}
+.sb.on{opacity:1;transform:none}
+.sb-ava{left:8%;top:9%;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-weight:900;font-size:.9rem}
+.sb-name{left:23%;top:10.5%;font-weight:800;font-size:.92rem;letter-spacing:-.03em}
+.sb-name small{display:block;font-size:.62rem;color:var(--muted);font-weight:400;margin-top:2px;font-family:'JetBrains Mono',monospace}
+.sb-link{left:8%;width:44%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-2);font-size:.7rem;display:flex;justify-content:space-between;color:var(--muted)}
+.sb1{top:38%}.sb2{top:52%}
+.sb-badge{left:58%;top:39%;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-2);font-size:.62rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.sb-stat{left:8%;top:70%;display:flex;gap:18px;font-size:.6rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.sb-stat b{display:block;font-size:.92rem;color:var(--text);font-weight:800}
+
+/* tutorial strip */
+.dash-tut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.tut-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:18px;position:relative;overflow:hidden;transition:transform .4s cubic-bezier(.16,1,.3,1),border-color .3s}
+.tut-card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+.tut-n{font-size:.6rem;font-family:'JetBrains Mono',monospace;letter-spacing:.2em;color:var(--muted-2)}
+.tut-card h3{font-size:.92rem;margin:8px 0 6px;letter-spacing:-.01em}
+.tut-card p{font-size:.76rem;color:var(--muted);line-height:1.55}
+.tut-card .tut-go{margin-top:12px;font-size:.64rem;font-family:'JetBrains Mono',monospace;color:var(--text);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.tut-card .tut-go:hover{opacity:.65}
+
+/* marquee */
+.dash-mq{overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0;margin:4px 0}
+.dash-mq-row{display:flex;gap:26px;width:max-content;animation:mqRun 38s linear infinite}
+.dash-mq:hover .dash-mq-row{animation-play-state:paused}
+.dash-mq span{font-size:.68rem;font-family:'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);white-space:nowrap;display:flex;align-items:center;gap:10px}
+.dash-mq span::after{content:'';width:4px;height:4px;border-radius:50%;background:var(--border-strong)}
+@keyframes mqRun{to{transform:translateX(-50%)}}
+
+/* tour, animated with the same language */
+.tour-card{position:relative;overflow:hidden}
+.tour-card.swap{animation:tourIn .42s cubic-bezier(.16,1,.3,1)}
+.tour-progress{position:absolute;left:0;top:0;height:2px;width:100%;background:var(--fill-3)}
+.tour-progress i{display:block;height:100%;width:0;background:var(--ink);transition:width .45s cubic-bezier(.16,1,.3,1)}
+.tour-rail{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px}
+.tour-rail span{font-size:.66rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;opacity:.4;transition:opacity .4s,color .4s}
+.tour-rail span.on{opacity:1;color:var(--text)}
+.tour-focus{outline:2px solid var(--ink);outline-offset:4px;border-radius:18px}
+
+/* ══════════ NOTION / TALLY BLOCK EDITOR ══════════ */
+.editor-grid{grid-template-columns:210px minmax(0,1fr) 300px;align-items:start}
+.editor-main{min-width:0;display:flex;flex-direction:column;gap:10px}
+.editor-pill{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;border:1px solid var(--border);border-radius:14px;background:var(--bar);backdrop-filter:blur(18px);position:sticky;top:66px;z-index:40}
+.pill-btn{font-size:.68rem;font-family:'JetBrains Mono',monospace;padding:7px 11px;border-radius:9px;border:1px solid transparent;background:var(--fill-2);color:var(--muted);display:inline-flex;align-items:center;gap:6px;transition:all .18s}
+.pill-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.pill-btn.primary{background:var(--ink);color:var(--on-ink)}
+.pill-btn.primary:hover{opacity:.85;color:var(--on-ink)}
+.pill-btn.icon{padding:7px 10px;font-size:.9rem;line-height:1}
+.seg{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--fill-1);border:1px solid var(--border)}
+.seg button{font-size:.64rem;font-family:'JetBrains Mono',monospace;padding:6px 10px;border-radius:8px;color:var(--muted-2);transition:all .18s}
+.seg button.on{background:var(--ink);color:var(--on-ink)}
+.seg button:hover:not(.on){color:var(--text)}
+.editor-pill .canvas-count{margin-left:auto;font-size:.62rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;padding:0 8px}
+.edit-menu{display:none;flex-wrap:wrap;gap:6px;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);backdrop-filter:blur(18px)}
+.edit-menu.open{display:flex}
+.edit-menu .toolbar-btn{font-size:.64rem;padding:6px 10px;border-radius:8px;border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace;display:inline-flex;align-items:center;gap:5px;background:var(--fill-1)}
+.edit-menu .toolbar-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.edit-menu .toolbar-btn.active{background:var(--ink);color:var(--on-ink);border-color:transparent}
+.edit-menu .toolbar-divider{width:1px;height:18px;background:var(--border);margin:0 2px;align-self:center}
+.edit-menu .toolbar-spacer{display:none}
+
+.doc-shell{display:block}
+.doc-wrap{border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:clamp(14px,2.4vw,30px) clamp(10px,3vw,40px) 26px;min-height:58vh}
+.doc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.doc-title{font-size:1.5rem;font-weight:900;letter-spacing:-.035em;line-height:1.1}
+.doc-title small{display:block;font-size:.62rem;font-weight:400;color:var(--muted-2);font-family:'JetBrains Mono',monospace;margin-top:5px;letter-spacing:0}
+.doc-hint{font-size:.6rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.doc-canvas{min-height:32vh}
+.doc-block{position:relative;border:1px solid transparent;border-radius:12px;padding:7px 30px 7px 34px;margin:2px 0;transition:background .18s,border-color .18s;cursor:default}
+.doc-block:hover{background:var(--fill-1)}
+.doc-block.selected{background:var(--fill-2);border-color:var(--border-strong)}
+.doc-block.dragging{opacity:.35}
+.doc-block.drop-before{box-shadow:inset 0 2px 0 var(--ink)}
+.doc-block.drop-after{box-shadow:inset 0 -2px 0 var(--ink)}
+.doc-grip,.doc-plus,.doc-more{position:absolute;top:6px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--muted-2);font-size:.72rem;opacity:0;transition:opacity .18s,background .18s,color .18s;background:transparent;border:1px solid transparent}
+.doc-block:hover .doc-grip,.doc-block:hover .doc-plus,.doc-block:hover .doc-more,.doc-block.selected .doc-grip,.doc-block.selected .doc-more{opacity:1}
+.doc-grip{left:6px;cursor:grab;font-size:.8rem}
+.doc-grip:active{cursor:grabbing}
+.doc-plus{left:6px;top:32px}
+.doc-more{right:4px;font-size:.9rem}
+.doc-grip:hover,.doc-plus:hover,.doc-more:hover{color:var(--text);background:var(--fill-4);border-color:var(--border)}
+.doc-kind{position:absolute;right:32px;top:8px;font-size:.54rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);font-family:'JetBrains Mono',monospace;opacity:0;transition:opacity .18s;pointer-events:none}
+.doc-block:hover .doc-kind,.doc-block.selected .doc-kind{opacity:.8}
+.doc-body{min-height:1.4em;font-size:.86rem;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.doc-body [contenteditable]{outline:none}
+.doc-body [contenteditable]:empty::before{content:attr(data-ph);color:var(--muted-2)}
+.db-text{font-size:1rem;line-height:1.5;white-space:pre-wrap}
+.db-grad{background:var(--title-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;animation:shimmer 7s ease infinite}
+.db-glitch{font-weight:800;letter-spacing:.02em;text-shadow:1.5px 0 rgba(255,255,255,.35),-1.5px 0 rgba(255,255,255,.18)}
+.db-caret{display:inline-block;width:1px;height:1em;background:var(--text);vertical-align:-2px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.db-marquee{white-space:nowrap;overflow:hidden;font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.db-img{max-height:150px;border-radius:10px;border:1px solid var(--border)}
+.db-ph{font-size:.7rem;font-family:'JetBrains Mono',monospace;color:var(--muted-2);border:1px dashed var(--border-strong);border-radius:10px;padding:12px;text-align:center}
+.db-hr{border:none;border-top:2px solid var(--border-strong);margin:10px 0}
+.db-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--fill-1);max-width:420px}
+.db-card .dba{width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-weight:900;overflow:hidden;flex:none}
+.db-card .dba img{width:100%;height:100%;object-fit:cover}
+.db-card b{font-size:.8rem;display:block;letter-spacing:-.01em}
+.db-card small{font-size:.64rem;color:var(--muted);font-family:'JetBrains Mono',monospace;display:block;margin-top:2px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-link{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--fill-1);font-size:.76rem;max-width:440px}
+.db-link small{color:var(--muted-2);font-size:.62rem;font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-chips{display:flex;gap:5px;flex-wrap:wrap}
+.db-chip{font-size:.62rem;padding:3px 8px;border-radius:99px;border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace}
+.db-embed{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--fill-1);font-size:.7rem;color:var(--muted);max-width:340px}
+.db-embed b{color:var(--text);font-weight:600}
+.doc-empty{padding:34px 10px;text-align:center;color:var(--muted-2);font-family:'JetBrains Mono',monospace;font-size:.74rem;line-height:1.7}
+.doc-empty b{display:block;color:var(--text);font-size:.9rem;margin-bottom:6px;font-family:'Inter',sans-serif}
+.doc-dropzone{height:34px;border:1px dashed transparent;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:transparent;font-family:'JetBrains Mono',monospace;transition:all .18s;margin:4px 0}
+.doc-dropzone.armed{border-color:var(--border-strong);color:var(--muted-2);height:44px}
+.doc-dropzone.hot{border-color:var(--ink);color:var(--text);background:var(--fill-2)}
+.doc-add{width:100%;padding:11px;border:1px dashed var(--border-strong);border-radius:12px;color:var(--muted);font-size:.72rem;font-family:'JetBrains Mono',monospace;margin-top:12px;transition:all .18s;background:transparent}
+.doc-add:hover{color:var(--text);border-color:var(--ink);background:var(--fill-1)}
+.doc-shell.dragging .doc-dropzone{border-color:var(--border-strong);color:var(--muted-2)}
+
+.side-block{margin-bottom:16px}
+.side-label{font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-2);font-family:'JetBrains Mono',monospace;padding:0 4px 8px}
+.side-pages{display:flex;flex-direction:column;gap:3px}
+.side-page{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:.74rem;color:var(--muted);border:1px solid transparent;cursor:pointer;transition:all .18s}
+.side-page:hover{background:var(--hover);color:var(--text)}
+.side-page.on{background:var(--active-grad);color:var(--text);border-color:var(--border-strong)}
+.side-page span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-page small{font-size:.56rem;font-family:'JetBrains Mono',monospace;color:var(--muted-2)}
+.side-add{font-size:.66rem;font-family:'JetBrains Mono',monospace;color:var(--muted);padding:7px 9px;border:1px dashed var(--border);border-radius:8px;margin-top:5px;width:100%;transition:all .18s}
+.side-add:hover{color:var(--text);border-color:var(--border-strong)}
+
+/* floating menus */
+.blk-menu,.slash-menu{position:fixed;z-index:900;border:1px solid var(--border-strong);border-radius:14px;background:var(--solid);box-shadow:var(--lift);overflow:hidden;animation:fadeIn .16s ease}
+.blk-menu{min-width:196px;padding:6px}
+.blk-menu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:.74rem;color:var(--text);transition:background .15s}
+.blk-menu button:hover{background:var(--fill-4)}
+.blk-menu button small{margin-left:auto;font-size:.56rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.blk-menu .sep{height:1px;background:var(--border);margin:5px 4px}
+.blk-menu .danger{color:var(--danger)}
+.slash-menu{width:min(340px,86vw);display:flex;flex-direction:column;max-height:min(420px,62vh)}
+.slash-menu input{border:none;border-bottom:1px solid var(--border);background:transparent;color:var(--text);padding:12px 14px;font-size:.8rem;outline:none;font-family:'JetBrains Mono',monospace}
+.slash-list{overflow-y:auto;padding:6px}
+.slash-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:.76rem;cursor:pointer;color:var(--text)}
+.slash-item:hover,.slash-item.on{background:var(--fill-4)}
+.slash-item span{flex:1}
+.slash-item small{font-size:.54rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.1em}
+.slash-empty{padding:14px;font-size:.72rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+
+/* pages view */
+.pages-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.page-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:8px;transition:transform .35s cubic-bezier(.16,1,.3,1),border-color .25s}
+.page-card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+.page-card .pc-url{font-size:.6rem;font-family:'JetBrains Mono',monospace;color:var(--muted-2);word-break:break-all}
+.page-card h3{font-size:1rem;letter-spacing:-.02em}
+.page-card .pc-meta{font-size:.62rem;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.page-card .pc-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.pc-btn{font-size:.6rem;font-family:'JetBrains Mono',monospace;padding:5px 9px;border-radius:7px;border:1px solid var(--border);color:var(--muted);transition:all .16s}
+.pc-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.pc-btn.danger:hover{color:var(--danger);border-color:var(--danger)}
+.page-new{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:4px}
+.page-new .field{flex:1;min-width:140px;margin-bottom:0}
+
+#view-editor .page-header .header-actions{display:none}
+.edit-menu .canvas-toolbar{border:none;background:none;padding:0;flex-wrap:wrap;box-shadow:none}
+.page-note{font-size:.7rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;line-height:1.6;margin-top:12px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--text);flex:none;opacity:.9;box-shadow:0 0 8px var(--glow-ink);display:inline-block}
+@media (max-width:1180px){.editor-grid{grid-template-columns:1fr}.settings-panel{order:3}.doc-wrap{min-height:auto}}
+@media (max-width:900px){
+  .dash-hero{grid-template-columns:1fr}
+  .dash-build{height:auto}
+  .dash-build-pin{position:static;height:auto}
+  .dash-build-grid{grid-template-columns:1fr}
+  .sb{opacity:1!important;transform:none!important}
+  .dash-tut{grid-template-columns:1fr}
+  .dash-steps li{opacity:1;transform:none}
+  .editor-pill{position:static}
+  .doc-block{padding-left:30px;padding-right:26px}
+  .doc-kind{display:none}
+}
 </style>
 </head>
 <body>
@@ -498,6 +726,7 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
   <div class="nav-item" data-view="guests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>guests</span></div>
   <div class="nav-item" data-view="badges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg><span>badges</span><span class="nav-count" id="badgeCount">0</span></div>
   <div class="sidebar-section">BUILD</div>
+  <div class="nav-item" data-view="pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h9l7 7v9a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"/><path d="M13 4v7h7"/><path d="M7 15h7"/></svg><span>pages</span><span class="nav-count" id="pageCount">1</span></div>
   <div class="nav-item" data-view="templates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>templates</span></div>
   <div class="nav-item" data-view="seo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><span>seo</span></div>
   <div class="sidebar-section">ACCOUNT</div>
@@ -531,11 +760,24 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
 
 <!-- HOME -->
 <section class="view active" id="view-home">
-  <div class="page-header">
-    <div><h1>Dashboard</h1><p id="greeting">// loading…</p></div>
-    <div class="header-actions">
-      <button class="btn btn-outline" id="refreshBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>refresh</button>
-      <button class="btn btn-primary" id="homeViewProfileBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>view profile</button>
+  <div class="dash-hero" data-rv>
+    <div>
+      <span class="dash-eyebrow"><span class="dot"></span><span id="greeting">// loading…</span></span>
+      <h1>your page,<br><em>still yours</em>.</h1>
+      <p class="lede">Write it like a doc, drag it like a canvas. Every block below writes straight to <b id="heroUrl">/you</b> — multiple pages, all free, nothing to unlock.</p>
+      <div class="dash-actions">
+        <button class="btn btn-primary" data-goto="editor" type="button">open the editor</button>
+        <button class="btn btn-outline" data-goto="pages" type="button">add a page</button>
+        <button class="btn btn-outline" id="refreshBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>refresh</button>
+        <button class="btn btn-outline" id="homeViewProfileBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>view</button>
+      </div>
+    </div>
+    <div class="hero-card" id="heroCard">
+      <div class="hc-bar"><span></span><span></span><span></span><em>/you</em></div>
+      <div class="hc-row"><div class="hc-ava" id="heroAva">?</div><div><div class="hc-name" id="heroName">you</div><div class="hc-handle" id="heroHandle">@you</div></div></div>
+      <div class="hc-lines"><span class="hc-line w1"></span><span class="hc-line w2"></span><span class="hc-line w3"></span></div>
+      <div class="hc-tags"><span class="hc-tag">free</span><span class="hc-tag">no tiers</span><span class="hc-tag">multi-page</span></div>
+      <div class="hc-float">draggable · not a form</div>
     </div>
   </div>
   <div class="stats-grid">
@@ -559,6 +801,41 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
       <div class="home-preview-body"><iframe id="homePreviewFrame" src="about:blank" loading="lazy" title="Live preview"></iframe></div>
     </div>
   </div>
+  <div class="dash-mq" aria-hidden="true"><div class="dash-mq-row" id="dashMq"><span>free forever</span><span>no tiers</span><span>drag anything</span><span>slash to insert</span><span>stack or scatter</span><span>multi-page</span><span>auto-saves</span><span>real users only</span><span>no spotify required</span><span>your data, your page</span></div></div>
+
+  <div class="dash-build" id="dashBuild">
+    <div class="dash-build-pin">
+      <div class="dash-build-grid">
+        <div>
+          <span class="dash-eyebrow" data-rv><span class="dot"></span>the editor</span>
+          <h2 data-rv style="--dl:60ms">Type it. Drag it.<br>Put it on top.</h2>
+          <p class="sub" data-rv style="--dl:120ms">A doc that behaves like a canvas. Blocks stack top to bottom until you tell them not to, then they go anywhere.</p>
+          <ol class="dash-steps" id="dashSteps">
+            <li class="on"><b>01</b><div><h3>Write</h3><p>Click a line and type. Press / for anything else.</p></div></li>
+            <li><b>02</b><div><h3>Drag</h3><p>Grab the handle, drop above or below. Stacked, never overlapping.</p></div></li>
+            <li><b>03</b><div><h3>Break the grid</h3><p>Flip to free mode and scatter it. Resize, rotate, whatever.</p></div></li>
+            <li><b>04</b><div><h3>Ship</h3><p>Every page you add is live at /you/slug.</p></div></li>
+          </ol>
+        </div>
+        <div class="dash-stage" data-rv style="--dl:80ms">
+          <div class="dash-stage-bar"><span></span><span></span><span></span><em id="stageUrl">/you</em></div>
+          <div class="sb sb-ava" data-stage="1">y</div>
+          <div class="sb sb-name" data-stage="1">you<small>@you</small></div>
+          <div class="sb sb-link sb1" data-stage="2"><span>projects</span><span>&#8599;</span></div>
+          <div class="sb sb-link sb2" data-stage="3"><span>/music</span><span>&#8599;</span></div>
+          <div class="sb sb-badge" data-stage="3">now editing</div>
+          <div class="sb sb-stat" data-stage="4"><div><b>3</b>pages</div><div><b>&#8734;</b>blocks</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-tut" id="dashTut">
+    <div class="tut-card" data-rv><div class="tut-n">01 / BLOCKS</div><h3>Slash to insert</h3><p>Empty line, press <b>/</b>. Sixty block types, one menu, zero toolbars shouting at you.</p><span class="tut-go" data-tour-jump="1">show me →</span></div>
+    <div class="tut-card" data-rv style="--dl:80ms"><div class="tut-n">02 / ORDER</div><h3>Top or bottom, anything else</h3><p>Drag a block by its handle. Drop above, below, top, bottom — or use the block menu.</p><span class="tut-go" data-tour-jump="2">show me →</span></div>
+    <div class="tut-card" data-rv style="--dl:160ms"><div class="tut-n">03 / PAGES</div><h3>Not just one page</h3><p>A tabbed site like bhoppi.ng in one click: projects, stack, music, links, setup.</p><span class="tut-go" data-tour-jump="4">show me →</span></div>
+  </div>
+
   <div class="grid-3">
     <div class="panel">
       <div class="panel-head"><div class="panel-title">Account age</div></div>
@@ -610,10 +887,45 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
   </div>
   <div class="editor-grid">
     <div class="widget-sidebar">
-      <input type="text" class="widget-search" id="widgetSearch" placeholder="search widgets…">
-      <div id="widgetPalette"></div>
+      <div class="side-block">
+        <div class="side-label">pages</div>
+        <div class="side-pages" id="sidePages"></div>
+        <button class="side-add" id="sideAddPage" type="button">+ new page</button>
+      </div>
+      <div class="side-block">
+        <div class="side-label">insert</div>
+        <input type="text" class="widget-search" id="widgetSearch" placeholder="search blocks…">
+        <div id="widgetPalette"></div>
+      </div>
     </div>
-    <div class="canvas-wrap">
+    <div class="editor-main">
+      <div class="editor-pill" id="editorPill">
+        <button class="pill-btn" id="pageChip" type="button">home ▾</button>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-surface="doc" class="on">doc</button>
+          <button type="button" data-surface="free">free</button>
+        </div>
+        <button class="pill-btn" id="pillUndo" type="button">undo</button>
+        <button class="pill-btn primary" id="pillSave" type="button">save</button>
+        <span class="canvas-count" id="canvasCount">0 blocks</span>
+        <button class="pill-btn icon" id="menuBtn" type="button" aria-label="Editor menu" aria-expanded="false">⋮</button>
+      </div>
+      <div class="edit-menu" id="editorMenu">
+        <span class="doc-hint" style="padding:0 6px;align-self:center;">// more</span>
+      </div>
+      <div class="doc-shell" id="docShell">
+        <div class="doc-wrap">
+          <div class="doc-head">
+            <div class="doc-title" id="docTitle">home<small id="docSub">/you</small></div>
+            <span class="doc-hint">drag ⠿ · / to insert · ⋮ for more</span>
+          </div>
+          <div class="doc-dropzone" id="docTop" data-drop="top">drop at the top of the page</div>
+          <div class="doc-canvas" id="docCanvas"></div>
+          <div class="doc-dropzone" id="docBottom" data-drop="bottom">drop at the bottom of the page</div>
+          <button class="doc-add" id="docAddBtn" type="button">+ add a block</button>
+        </div>
+      </div>
+    <div class="canvas-wrap" id="freeWrap" style="display:none">
       <div class="canvas-toolbar">
         <button class="toolbar-btn active" data-mode="position" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/></svg>move</button>
         <button class="toolbar-btn" data-mode="resize" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 3L3 21"/><polyline points="21 9 21 3 15 3"/><polyline points="3 15 3 21 9 21"/></svg>resize</button>
@@ -626,17 +938,47 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
         <div class="toolbar-divider"></div>
         <button class="toolbar-btn" id="wireToggle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>wire mode</button>
         <div class="toolbar-spacer"></div>
-        <span class="canvas-count" id="canvasCount">0 widgets</span>
+        <span class="canvas-count">0 widgets</span>
       </div>
       <div class="canvas-container" id="canvas">
         <div class="flow-hint" id="flowHint"><b>strict stack</b><span>drag a block above or below another — or use ▲ ▼. no free placement in this mode.</span></div>
         <div class="wire-overlay" id="wireOverlay"><svg class="wire-svg" id="wireSvg"></svg></div>
       </div>
     </div>
+    </div>
     <div class="settings-panel">
       <h3>Widget Settings</h3>
       <p style="font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;" id="noWidgetMsg">// select a widget to edit</p>
       <div id="widgetSettings" style="display:none;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGES -->
+<section class="view" id="view-pages">
+  <div class="page-header">
+    <div><h1>Pages</h1><p>// one site, as many pages as you want. every page is free.</p></div>
+    <div class="header-actions">
+      <button class="btn btn-outline" id="pagesSaveBtn" type="button">save all</button>
+      <button class="btn btn-primary" id="pagesAddBtn" type="button">+ add page</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Your site</div><div class="panel-sub">// tabs on your public page, in this order</div></div><span class="doc-hint" id="pagesBase">/you</span></div>
+    <div class="pages-grid" id="pagesGrid"></div>
+    <div class="page-new">
+      <div class="field"><label>page title</label><input type="text" id="newPageTitle" placeholder="projects"></div>
+      <div class="field"><label>slug</label><input type="text" id="newPageSlug" placeholder="projects"></div>
+      <button class="btn btn-primary" id="newPageBtn" type="button">create</button>
+    </div>
+    <p class="page-note">No tiers, no page limit you'll ever hit (12 is plenty). Tab labels come from the title.</p>
+  </div>
+  <div class="panel" data-rv>
+    <div class="panel-head"><div class="panel-title">Tabbed site template</div></div>
+    <p style="font-size:.8rem;color:var(--muted);line-height:1.6;max-width:62ch;">A bhoppi.ng-style profile: home with badges and socials, then projects, stack, music, links, setup — built from your profile data, no Spotify embed. Apply it and edit the copy.</p>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="applyBhopBtn" type="button">apply bhop template</button>
+      <button class="btn btn-outline" data-goto="templates" type="button">all templates</button>
     </div>
   </div>
 </section>
@@ -879,14 +1221,16 @@ html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
 </div>
 
 <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
-  <div class="tour-card">
+  <div class="tour-card" id="tourCard">
+    <div class="tour-progress"><i id="tourBar"></i></div>
     <div class="tour-top">
-      <span class="tour-step" id="tourStep">01 / 05</span>
+      <span class="tour-step" id="tourStep">01 / 06</span>
       <button id="tourSkip" type="button">skip</button>
     </div>
     <h2 id="tourTitle">this is the whole thing</h2>
     <p id="tourBody">—</p>
     <div class="tour-dots" id="tourDots"></div>
+    <div class="tour-rail" id="tourRail" aria-hidden="true"></div>
     <div class="tour-actions">
       <button class="btn btn-outline" id="tourBack" type="button">back</button>
       <button class="btn btn-primary" id="tourNext" type="button">next</button>
@@ -954,6 +1298,7 @@ window.switchView = function(name){
   $('#sidebar').classList.remove('open');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (window._viewHooks && window._viewHooks[name]) window._viewHooks[name]();
+  if (window._revealRescan) setTimeout(window._revealRescan, 60);
 };
 $$('.nav-item[data-view]').forEach(i => i.addEventListener('click', () => switchView(i.dataset.view)));
 $$('[data-goto]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); switchView(b.dataset.goto); }));
@@ -1078,6 +1423,9 @@ const WIDGET_STYLE_DEFAULTS = {
 };
 
 let layout = [];
+let homeLayout = [];
+let activePage = 'home';
+let surface = 'doc';
 let selectedId = null;
 let editMode = 'position';
 let history = [];
@@ -1110,6 +1458,11 @@ const palette = $('#widgetPalette');
       item.className = 'widget-item';
       item.dataset.name = (wt.name + ' ' + wt.type).toLowerCase();
       item.innerHTML = '<span>' + wt.name + '</span>';
+      item.draggable = true;
+      item.addEventListener('dragstart', e => {
+        window._dragType = wt.type;
+        try { e.dataTransfer.setData('text/plain', wt.type); } catch (err) {}
+      });
       item.onclick = () => addWidget(wt.type);
       palette.appendChild(item);
     });
@@ -1138,8 +1491,11 @@ async function loadLayout(){
     const res = await apiFetch('/api/get-layout');
     if (!res.ok) throw new Error();
     const data = await res.json();
-    layout = data.layout || [];
+    homeLayout = data.layout || [];
+    activePage = 'home';
+    layout = homeLayout;
     pageSettings = data.settings || {};
+    if (!Array.isArray(pageSettings.pages)) pageSettings.pages = [];
     profileData = data.profile || {};
     if (data.createdAt && !currentUser.createdAt) {
       currentUser.createdAt = data.createdAt;
@@ -1152,10 +1508,11 @@ async function loadLayout(){
 }
 
 async function saveLayout(){
+  stashActive();
   try {
     const res = await apiFetch('/api/save-layout', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({layout, settings:pageSettings, profile:profileData})
+      body:JSON.stringify({layout: homeLayout, settings:pageSettings, profile:profileData})
     });
     if (res.ok) { showToast('layout saved'); markSaved(); }
     else showToast('save failed: ' + res.status);
@@ -1194,7 +1551,7 @@ function buildWidgetStyle(w){
   return css;
 }
 
-function renderCanvas(){
+function renderFreeCanvas(){
   canvas.querySelectorAll('.canvas-widget').forEach(el => el.remove());
   layout.forEach(w => {
     const el = document.createElement('div');
@@ -1368,6 +1725,7 @@ function selectWidget(id, keepTab){
       if (inp.type === 'checkbox') w.settings[key] = inp.checked;
       else w.settings[key] = inp.value;
       markDirty();
+      if (surface === 'doc') refreshDocBlock(w.id);
     };
     inp.addEventListener('input', apply);
     inp.addEventListener('change', apply);
@@ -1386,7 +1744,7 @@ function selectWidget(id, keepTab){
       }
       target[path[path.length - 1]] = val;
       markDirty();
-      renderCanvas();
+      if (surface === 'doc') { renderDoc(); bindDocSelection(); } else renderCanvas();
     };
     inp.addEventListener('input', apply);
     inp.addEventListener('change', apply);
@@ -1502,7 +1860,7 @@ canvas.addEventListener('click', e => {
   }
 });
 
-function addWidget(type){
+function addWidget(type, atIndex){
   const def = widgetTypes.find(t => t.type === type);
   if (!def) return;
   const w = {
@@ -1518,7 +1876,8 @@ function addWidget(type){
     w.style.border = { width:0, color:'#000', style:'none', radius:0 };
     w.style.padding = 0;
   }
-  layout.push(w);
+  if (typeof atIndex === 'number' && atIndex >= 0 && atIndex <= layout.length) layout.splice(atIndex, 0, w);
+  else layout.push(w);
   pushHistory();
   renderCanvas();
   selectWidget(w.id);
@@ -1554,17 +1913,18 @@ function duplicateSelected(){
 }
 
 $$('.toolbar-btn[data-mode]').forEach(b => b.onclick = () => {
+  if (b.dataset.mode === 'flow') {
+    setSurface('doc');
+    showToast('stack mode — drag above or below');
+    return;
+  }
+  if (surface !== 'free') setSurface('free');
   editMode = b.dataset.mode;
   $$('.toolbar-btn[data-mode]').forEach(x => x.classList.toggle('active', x === b));
-  canvas.classList.toggle('flow-mode', editMode === 'flow');
   const fh = $('#flowHint');
-  if (fh) fh.style.display = editMode === 'flow' ? 'flex' : 'none';
-  if (editMode === 'flow' && wireMode) {
-    wireMode = false;
-    $('#wireToggle').classList.remove('wire-on');
-  }
+  if (fh) fh.style.display = 'none';
   renderCanvas();
-  if (editMode === 'flow') showToast('stack mode — above/below only');
+  showToast(b.textContent.trim() + ' mode');
 });
 
 /* strict above/below reordering */
@@ -1625,14 +1985,15 @@ canvas.addEventListener('drop', e => {
 });
 
 /* ═══ SKIPPABLE TOUR ═══ */
-const TOUR_KEY = 'chromaticc_tour_v1';
+const TOUR_KEY = 'chromaticc_tour_v2';
 const tourEl = $('#tour');
 const TOUR_STEPS = [
-  { view:'home', title:'this is the whole thing', body:'Your numbers up top, a live preview of your page, and everything else one click away in the sidebar. Nothing here is decorative — it all writes to your page.' },
-  { view:'editor', title:'a real canvas', body:'The editor is a canvas, not a list of rows. Pick a widget on the left, then <b>move</b> it anywhere, <b>resize</b> it, or <b>rotate</b> it.' },
-  { view:'editor', title:'pixels, not presets', body:'Move drags freely. Resize pulls from any corner. Rotate spins from the handle above the widget. Every change is auto-saved on this machine and to your page.' },
-  { view:'editor', title:'or stack it strictly', body:'Press <b>stack</b> and every block becomes a row. Drag a block above or below another, or use ▲ ▼ — no free placement, no overlap. Straight lines only, if that is what you want.' },
-  { view:'editor', title:'that is it', body:'Theme flips day/night across the whole site. Save when you are happy, share the layout code, and open your page. You can replay this tour any time from the <b>?</b> in the top bar.' }
+  { view:'home', focus:'#view-home .dash-hero', title:'this is the whole thing', body:'Your page, your numbers, your tabs. The home screen scrolls like the site does — because it is the site, with you logged in.' },
+  { view:'home', focus:'#dashBuild', title:'type it, drag it', body:'Blocks stack in a doc. Grab the handle and drop one <b>above or below</b> another, at the top, or at the bottom. No grid to fight.' },
+  { view:'editor', focus:'#docShell', title:'the doc is the editor', body:'Click a line and write. Press <b>/</b> on an empty line for sixty block types. The ⠿ handle drags, ⋮ opens the block menu — no toolbar screaming at you.' },
+  { view:'editor', focus:'#modeSeg', title:'or break the grid', body:'Flip to <b>free</b> and the same blocks become a canvas: move, resize, rotate, wire. Same save, same page.' },
+  { view:'pages', focus:'#pagesGrid', title:'not just one page', body:'Every page you add becomes a tab at <b>/you/slug</b>. Reorder them, rename them, delete them. All free, no page tier.' },
+  { view:'templates', focus:'#templateGrid', title:'bhop, in one click', body:'A tabbed site like bhoppi.ng built from your profile: home, projects, stack, music, links, setup. No Spotify required.' }
 ];
 let tourIdx = 0;
 function tourRender(){
@@ -1643,7 +2004,22 @@ function tourRender(){
   $('#tourDots').innerHTML = TOUR_STEPS.map((_, i) => '<i class="' + (i <= tourIdx ? 'on' : '') + '"></i>').join('');
   $('#tourBack').style.visibility = tourIdx === 0 ? 'hidden' : 'visible';
   $('#tourNext').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'start building' : 'next';
+  const bar = $('#tourBar');
+  if (bar) bar.style.width = ((tourIdx + 1) / TOUR_STEPS.length * 100) + '%';
+  const rail = $('#tourRail');
+  if (rail) rail.innerHTML = TOUR_STEPS.map((t, i) => '<span class="' + (i <= tourIdx ? 'on' : '') + '">' + String(i + 1).padStart(2, '0') + ' · ' + esc(t.title) + '</span>').join('');
+  const card = $('#tourCard');
+  if (card) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  $$('.tour-focus').forEach(el => el.classList.remove('tour-focus'));
   if (s.view) switchView(s.view);
+  if (s.focus) {
+    const target = $(s.focus);
+    if (target) {
+      target.classList.add('tour-focus');
+      setTimeout(() => target.scrollIntoView({ behavior:'smooth', block:'center' }), 80);
+      setTimeout(() => target.classList.remove('tour-focus'), 4200);
+    }
+  }
 }
 function tourOpen(start){
   tourIdx = start || 0;
@@ -1820,7 +2196,7 @@ async function loadEverything(showMsg){
       if (d.createdAt) data.createdAt = d.createdAt;
       if (d.settings) pageSettings = d.settings;
       if (d.profile) profileData = d.profile;
-      if (!selectedId) { layout = d.layout || []; renderCanvas(); }
+      if (!selectedId && activePage === 'home') { homeLayout = d.layout || []; layout = homeLayout; renderCanvas(); }
     }
   } catch(e){}
   try {
@@ -2117,7 +2493,7 @@ async function loadGuests(){
 const BADGES = [
   { id:'bot', name:'Bot', file:'Bot.png', rarity:'special' },
   { id:'verified', name:'Verified', file:'Verified.png', rarity:'uncommon' },
-  { id:'discord-member', name:'Discord Member', file:'Discord-member.png', rarity:'common' },
+  { id:'discord-member', name:'Discord Member', file:'Discord-Member.png', rarity:'common' },
   { id:'coder', name:'Coder', file:'Coder.png', rarity:'uncommon' },
   { id:'developer', name:'Developer', file:'Developer.png', rarity:'uncommon' },
   { id:'bug-hunter', name:'Bug Hunter', file:'Blurple-Bug-Hunter.png', rarity:'rare' },
@@ -2169,32 +2545,82 @@ const templates = {
     { type:'profile-card', x:10, y:10, w:80, h:30, settings:{preset:'minimal', slots:'avatar,name,badges,tagline'} },
     { type:'tech-stack', x:10, y:45, w:38, h:20, settings:{items:'React,Node,TS', columns:2} },
     { type:'github-stats', x:52, y:45, w:38, h:20, settings:{username:''} }
-  ] }
+  ] },
+  bhop: {
+    title: 'bhop',
+    desc: 'Tabbed profile \u2014 home, projects, stack, music, links, setup',
+    homeTitle: 'home',
+    personalise: true,
+    layout: [
+      { type:'profile-card', x:20, y:15, w:60, h:22, settings:{ preset:'minimal', slots:'avatar,name,badges,tagline,location,socials' } },
+      { type:'text', x:20, y:39, w:60, h:7, style: bareStyle(), settings:{ content:'full-stack dev shipping bots, web apps, and products.', fontSize:14, color:'#e8e8f0', align:'left' } },
+      { type:'link-list', x:20, y:48, w:60, h:24, settings:{}, children:[
+        { type:'link-embed', x:0, y:0, w:100, h:30, settings:{ url:'https://github.com/', label:'github', description:'' } },
+        { type:'link-embed', x:0, y:35, w:100, h:30, settings:{ url:'https://discord.com/', label:'discord', description:'' } }
+      ] },
+      { type:'visitor-counter', x:20, y:76, w:28, h:8, settings:{} },
+      { type:'badges-showcase', x:52, y:76, w:28, h:8, settings:{ title:'badges', showLocked:false, size:34 } }
+    ],
+    pages: [
+      { slug:'projects', title:'projects', layout:[
+        { type:'text', x:20, y:15, w:60, h:6, style: bareStyle(), settings:{ content:'things i built', fontSize:26, color:'#ffffff', align:'left' } },
+        { type:'link-list', x:20, y:25, w:60, h:48, settings:{}, children:[
+          { type:'link-embed', x:0, y:0, w:100, h:26, settings:{ url:'https://github.com/', label:'01  project one', description:'what it does in one line' } },
+          { type:'link-embed', x:0, y:30, w:100, h:26, settings:{ url:'https://github.com/', label:'02  project two', description:'what it does in one line' } },
+          { type:'link-embed', x:0, y:60, w:100, h:26, settings:{ url:'https://github.com/', label:'03  project three', description:'what it does in one line' } }
+        ] },
+        { type:'github-stats', x:20, y:77, w:60, h:9, settings:{ username:'' } }
+      ] },
+      { slug:'stack', title:'stack', layout:[
+        { type:'text', x:20, y:15, w:60, h:6, style: bareStyle(), settings:{ content:'what i use', fontSize:26, color:'#ffffff', align:'left' } },
+        { type:'tech-stack', x:20, y:25, w:60, h:16, settings:{ items:'TypeScript,React,Node,Postgres,Cloudflare,Figma', columns:3 } },
+        { type:'text', x:20, y:45, w:60, h:8, style: bareStyle(), settings:{ content:'editor: whatever opens fastest. terminal: the one i forgot to close.', fontSize:13, color:'#b8b8c2', align:'left' } },
+        { type:'progress-bar', x:20, y:57, w:60, h:7, settings:{ value:82, max:100, color:'#ffffff' } },
+        { type:'text', x:20, y:66, w:60, h:5, style: bareStyle(), settings:{ content:'frontend since 2020, full stack since 2023.', fontSize:12, color:'#8a8a9a', align:'left' } }
+      ] },
+      { slug:'music', title:'music', layout:[
+        { type:'text', x:20, y:15, w:60, h:6, style: bareStyle(), settings:{ content:'on repeat', fontSize:26, color:'#ffffff', align:'left' } },
+        { type:'audio', x:20, y:25, w:60, h:12, settings:{ src:'', title:'the track you cannot stop playing' } },
+        { type:'text', x:20, y:41, w:60, h:7, style: bareStyle(), settings:{ content:'no spotify embed. drop an mp3 in the panel and it plays right here.', fontSize:13, color:'#b8b8c2', align:'left' } },
+        { type:'progress-bar', x:20, y:52, w:60, h:7, settings:{ value:64, max:100, color:'#ffffff' } }
+      ] },
+      { slug:'links', title:'links', layout:[
+        { type:'text', x:20, y:15, w:60, h:6, style: bareStyle(), settings:{ content:'elsewhere', fontSize:26, color:'#ffffff', align:'left' } },
+        { type:'link-list', x:20, y:25, w:60, h:52, settings:{}, children:[
+          { type:'link-embed', x:0, y:0, w:100, h:22, settings:{ url:'https://github.com/', label:'github', description:'' } },
+          { type:'link-embed', x:0, y:26, w:100, h:22, settings:{ url:'https://discord.com/', label:'discord', description:'' } },
+          { type:'link-embed', x:0, y:52, w:100, h:22, settings:{ url:'https://x.com/', label:'twitter', description:'' } },
+          { type:'link-embed', x:0, y:78, w:100, h:22, settings:{ url:'mailto:you@example.com', label:'email', description:'' } }
+        ] },
+        { type:'guestbook', x:20, y:80, w:60, h:10, settings:{ title:'leave a message' } }
+      ] },
+      { slug:'setup', title:'setup', layout:[
+        { type:'text', x:20, y:15, w:60, h:6, style: bareStyle(), settings:{ content:'setup', fontSize:26, color:'#ffffff', align:'left' } },
+        { type:'code', x:20, y:25, w:60, h:46, settings:{ html:'<div style="font-family:JetBrains Mono,monospace;font-size:12px;line-height:1.9;color:#d8d8e0;"><div><span style="opacity:.45">keyboard</span> · custom 65%</div><div><span style="opacity:.45">mouse</span> · superlight</div><div><span style="opacity:.45">editor</span> · vs code, one extension</div><div><span style="opacity:.45">screen</span> · 27\u2033, too bright</div><div><span style="opacity:.45">audio</span> · the same headphones for 4 years</div></div>', css:'', js:'' } },
+        { type:'text', x:20, y:74, w:60, h:6, style: bareStyle(), settings:{ content:'ask me about any of it. i will talk too long.', fontSize:12, color:'#8a8a9a', align:'left' } }
+      ] }
+    ]
+  }
 };
+function bareStyle(){
+  const st = deepClone(WIDGET_STYLE_DEFAULTS);
+  st.bg = { type:'none', value:'', blur:0, opacity:1 };
+  st.border = { width:0, color:'#000', style:'none', radius:0 };
+  st.padding = 0;
+  return st;
+}
 
 function renderTemplates(){
   const grid = $('#templateGrid');
   grid.innerHTML = Object.entries(templates).map(([key, t]) => `
     <div class="template-tile" data-template="${key}">
-      <div class="template-preview">${t.layout.length} widgets</div>
+      <div class="template-preview">${t.layout.length} blocks${t.pages ? ' \u00b7 ' + (t.pages.length + 1) + ' pages' : ''}</div>
       <h4>${esc(t.title)}</h4>
       <p>${esc(t.desc)}</p>
     </div>
   `).join('');
   grid.querySelectorAll('.template-tile').forEach(tile => {
-    tile.onclick = () => {
-      const key = tile.dataset.template;
-      if (!confirm('apply the ' + templates[key].title + ' template? current layout will be replaced.')) return;
-      layout = templates[key].layout.map(w => ({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        rotation: 0, style: deepClone(WIDGET_STYLE_DEFAULTS), children: w.children || [], ...w
-      }));
-      pushHistory();
-      renderCanvas();
-      markDirty();
-      switchView('editor');
-      showToast('template applied');
-    };
+    tile.onclick = () => applyTemplate(tile.dataset.template);
   });
 }
 
@@ -2437,6 +2863,11 @@ const baseCommands = [
   { label:'go to analytics', action:() => switchView('analytics'), hint:'view' },
   { label:'go to guests', action:() => switchView('guests'), hint:'view' },
   { label:'go to badges', action:() => switchView('badges'), hint:'view' },
+  { label:'go to pages', action:() => switchView('pages'), hint:'view' },
+  { label:'add a page', action:() => { switchView('pages'); setTimeout(() => { const i = $('#newPageTitle'); if (i) i.focus(); }, 300); }, hint:'action' },
+  { label:'doc mode', action:() => { switchView('editor'); setSurface('doc'); }, hint:'editor' },
+  { label:'free canvas mode', action:() => { switchView('editor'); setSurface('free'); }, hint:'editor' },
+  { label:'apply bhop template', action:() => applyTemplate('bhop'), hint:'template' },
   { label:'go to templates', action:() => switchView('templates'), hint:'view' },
   { label:'go to seo', action:() => switchView('seo'), hint:'view' },
   { label:'go to settings', action:() => switchView('settings'), hint:'view' },
@@ -2490,8 +2921,619 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Delete' && selectedId && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) deleteSelected();
 });
 
+/* ═══════════════════════════════════════════════════════════════
+   MULTI-PAGE SITE — home plus as many pages as you want
+   ═══════════════════════════════════════════════════════════════ */
+function pagesList(){
+  if (!Array.isArray(pageSettings.pages)) pageSettings.pages = [];
+  return pageSettings.pages;
+}
+function slugifyPage(s){
+  return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+}
+function pageById(id){ return pagesList().find(p => p.id === id) || null; }
+function stashActive(){
+  if (activePage === 'home') { homeLayout = layout; return; }
+  const p = pageById(activePage);
+  if (p) p.layout = layout;
+}
+function pageTitleOf(id){
+  if (id === 'home') return pageSettings.homeTitle || 'home';
+  const p = pageById(id);
+  return p ? (p.title || p.slug) : 'home';
+}
+function pageSlugOf(id){
+  if (id === 'home') return '';
+  const p = pageById(id);
+  return p ? p.slug : '';
+}
+function syncPageChrome(){
+  const t = pageTitleOf(activePage);
+  const chip = $('#pageChip'); if (chip) chip.textContent = t + ' \u25be';
+  const dt = $('#docTitle');
+  if (dt) dt.innerHTML = esc(t) + '<small>' + esc('/' + currentUser.username + (activePage === 'home' ? '' : '/' + pageSlugOf(activePage))) + '</small>';
+  const pc = $('#pageCount'); if (pc) pc.textContent = 1 + pagesList().length;
+  const pb = $('#pagesBase'); if (pb) pb.textContent = '/' + currentUser.username;
+  renderSidePages();
+}
+function openPage(id){
+  stashActive();
+  activePage = id;
+  layout = id === 'home'
+    ? JSON.parse(JSON.stringify(homeLayout || []))
+    : JSON.parse(JSON.stringify((pageById(id) || {}).layout || []));
+  selectedId = null;
+  if (settingsPanel) settingsPanel.style.display = 'none';
+  if (noWidgetMsg) noWidgetMsg.style.display = 'block';
+  history = []; historyIndex = -1; pushHistory();
+  syncPageChrome();
+  renderCanvas();
+}
+function renderSidePages(){
+  const box = $('#sidePages');
+  if (!box) return;
+  const list = pagesList();
+  box.innerHTML = '<div class="side-page ' + (activePage === 'home' ? 'on' : '') + '" data-page="home"><span>home</span><small>' + (homeLayout || []).length + '</small></div>' +
+    list.map(p => '<div class="side-page ' + (activePage === p.id ? 'on' : '') + '" data-page="' + esc(p.id) + '"><span>' + esc(p.title || p.slug) + '</span><small>' + ((p.layout || []).length) + '</small></div>').join('');
+  box.querySelectorAll('[data-page]').forEach(el => {
+    el.onclick = () => { openPage(el.dataset.page); if (window.innerWidth < 900) switchView('editor'); };
+  });
+}
+function createPage(title, slug){
+  const list = pagesList();
+  if (list.length >= 12) { showToast('12 pages is the cap'); return null; }
+  let s = slugifyPage(slug || title);
+  if (!s) s = 'page-' + (list.length + 1);
+  if (s === 'home' || list.some(p => p.slug === s)) { showToast('that slug is taken'); return null; }
+  const p = { id: 'pg' + Date.now().toString(36), slug: s, title: String(title || s).slice(0, 40), layout: [] };
+  list.push(p);
+  stashActive();
+  markDirty();
+  syncPageChrome();
+  renderPages();
+  showToast('page added');
+  return p;
+}
+function deletePage(id){
+  const list = pagesList();
+  const i = list.findIndex(p => p.id === id);
+  if (i < 0) return;
+  if (!confirm('delete this page and its blocks?')) return;
+  list.splice(i, 1);
+  if (activePage === id) {
+    activePage = 'home';
+    layout = JSON.parse(JSON.stringify(homeLayout || []));
+  }
+  markDirty();
+  syncPageChrome();
+  renderPages();
+  renderCanvas();
+  showToast('page deleted');
+}
+function movePage(id, dir){
+  const list = pagesList();
+  const i = list.findIndex(p => p.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const t = list[i]; list[i] = list[j]; list[j] = t;
+  markDirty();
+  renderPages();
+  renderSidePages();
+}
+function renderPages(){
+  const grid = $('#pagesGrid');
+  if (!grid) return;
+  stashActive();
+  const list = pagesList();
+  const pc = $('#pageCount'); if (pc) pc.textContent = 1 + list.length;
+  const cards = [{ id: 'home', title: pageSettings.homeTitle || 'home', slug: '', layout: homeLayout || [], home: true }]
+    .concat(list.map(p => ({ id: p.id, title: p.title || p.slug, slug: p.slug, layout: p.layout || [], home: false })));
+  grid.innerHTML = cards.map((p, i) =>
+    '<div class="page-card" data-page="' + esc(p.id) + '">' +
+      '<div class="pc-url">/' + esc(currentUser.username) + (p.slug ? '/' + esc(p.slug) : '') + '</div>' +
+      '<h3>' + esc(p.title) + '</h3>' +
+      '<div class="pc-meta">' + (p.layout.length || 0) + ' block' + (p.layout.length === 1 ? '' : 's') + (p.home ? ' \u00b7 first tab' : ' \u00b7 tab ' + (i + 1)) + '</div>' +
+      '<div class="pc-tools">' +
+        '<button class="pc-btn" data-act="edit" type="button">edit</button>' +
+        '<button class="pc-btn" data-act="view" type="button">view</button>' +
+        (p.home ? '' : '<button class="pc-btn" data-act="up" type="button">\u2191</button><button class="pc-btn" data-act="down" type="button">\u2193</button><button class="pc-btn danger" data-act="del" type="button">delete</button>') +
+      '</div>' +
+    '</div>'
+  ).join('');
+  grid.querySelectorAll('[data-page]').forEach(card => {
+    const id = card.dataset.page;
+    card.querySelectorAll('[data-act]').forEach(btn => {
+      btn.onclick = () => {
+        const a = btn.dataset.act;
+        if (a === 'edit') { openPage(id); switchView('editor'); }
+        if (a === 'view') {
+          const p = id === 'home' ? { slug: '' } : pageById(id);
+          window.open(profileUrl + (p && p.slug ? '/' + p.slug : ''), '_blank');
+        }
+        if (a === 'up') movePage(id, -1);
+        if (a === 'down') movePage(id, 1);
+        if (a === 'del') deletePage(id);
+      };
+    });
+  });
+  if (!grid.querySelector('.page-card[data-page="home"]')) grid.innerHTML = '';
+}
+function openPageMenu(anchor){
+  const r = anchor.getBoundingClientRect();
+  const items = '<button data-p="home">home' + (activePage === 'home' ? ' <small>current</small>' : '') + '</button>' +
+    pagesList().map(p => '<button data-p="' + esc(p.id) + '">' + esc(p.title || p.slug) + (activePage === p.id ? ' <small>current</small>' : '') + '</button>').join('') +
+    '<div class="sep"></div><button data-p="__manage">manage pages \u2192</button>';
+  const m = menuAt(items, r.left, r.bottom + 6);
+  m.onclick = e => {
+    const b = e.target.closest('[data-p]');
+    if (!b) return;
+    const v = b.dataset.p;
+    closeMenus();
+    if (v === '__manage') switchView('pages');
+    else openPage(v);
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   THE DOC — a notion/tally-shaped editor over the same widget data
+   ═══════════════════════════════════════════════════════════════ */
+let docDragId = null;
+let docDropAt = null;
+const DOC_EDIT = { 'text':'content', 'gradient-text':'content', 'neon-text':'content', 'glitch-text':'content', 'marquee-text':'content', 'typewriter':'text' };
+function blockName(t){
+  const d = widgetTypes.find(x => x.type === t);
+  return d ? d.name : String(t || 'block').replace(/-/g, ' ');
+}
+function docPreview(w){
+  const s = w.settings || {};
+  const uname = currentUser.username;
+  const dname = profileData.displayName || uname;
+  if (DOC_EDIT[w.type]) {
+    const raw = s[DOC_EDIT[w.type]] || '';
+    const fs = w.type === 'text' ? Math.min(Math.max(parseInt(s.fontSize) || 16, 11), 30) : 0;
+    const cls = w.type === 'gradient-text' ? ' db-grad' : w.type === 'glitch-text' ? ' db-glitch' : '';
+    return '<div class="db-text' + cls + '" contenteditable="true" spellcheck="false" data-field="' + DOC_EDIT[w.type] + '" data-ph="write something, or press /"' + (fs ? ' style="font-size:' + fs + 'px"' : '') + '>' + esc(raw) + '</div>';
+  }
+  switch (w.type) {
+    case 'profile-card': {
+      const av = profileData.avatar;
+      const initial = esc(String(dname).charAt(0).toUpperCase() || '?');
+      return '<div class="db-card"><div class="dba">' + (av ? '<img src="' + esc(av) + '" alt="">' : initial) + '</div><div><b>' + esc(dname) + '</b><small>' + esc(profileData.tagline || 'no tagline yet \u2014 set it in profile') + '</small></div></div>';
+    }
+    case 'profile-circle': {
+      const av = s.src || profileData.avatar;
+      return '<div class="db-card" style="max-width:220px;"><div class="dba" style="border-radius:50%;">' + (av ? '<img src="' + esc(av) + '" alt="">' : esc(String(dname).charAt(0))) + '</div><div><b>' + esc(dname) + '</b><small>' + (s.showPresence === false ? 'circle' : 'presence on') + '</small></div></div>';
+    }
+    case 'badges-showcase': case 'badges': case 'badges-row': {
+      const ids = (userBadges || []).slice(0, 8);
+      return ids.length
+        ? '<div class="db-chips">' + ids.map(b => '<span class="db-chip">' + esc(b) + '</span>').join('') + '</div>'
+        : '<div class="db-ph">badges \u00b7 none earned yet</div>';
+    }
+    case 'image': return s.src ? '<img class="db-img" src="' + esc(s.src) + '" alt="">' : '<div class="db-ph">image \u00b7 set a source in the panel \u2192</div>';
+    case 'video': return '<div class="db-embed"><b>video</b><span>' + esc(s.src || 'no source') + '</span></div>';
+    case 'divider': return '<hr class="db-hr">';
+    case 'link-embed': return '<div class="db-link"><span>' + esc(s.label || 'Link') + '</span><small>' + esc(s.url || 'no url yet') + '</small></div>';
+    case 'link-list': {
+      const kids = w.children || [];
+      return '<div class="db-link"><span>link list</span><small>' + kids.length + ' link' + (kids.length === 1 ? '' : 's') + '</small></div>';
+    }
+    case 'youtube': return '<div class="db-embed"><b>youtube</b><span>' + esc(s.videoId || 'no video id') + '</span></div>';
+    case 'spotify': return '<div class="db-embed"><b>spotify</b><span>' + esc(s.uri || 'no uri') + '</span></div>';
+    case 'twitch': return '<div class="db-embed"><b>twitch</b><span>' + esc(s.channel || 'no channel') + '</span></div>';
+    case 'github-stats': return '<div class="db-embed"><b>github</b><span>' + esc(s.username || 'set a username') + ' \u00b7 repos + followers</span></div>';
+    case 'tech-stack': {
+      const items = String(s.items || 'React,Node,TS').split(',').filter(Boolean).slice(0, 10);
+      return '<div class="db-chips">' + items.map(i => '<span class="db-chip">' + esc(i.trim()) + '</span>').join('') + '</div>';
+    }
+    case 'discord-presence': return '<div class="db-embed"><b>discord</b><span>' + (profileData.discordId ? 'presence live' : 'link discord in profile') + '</span></div>';
+    case 'guestbook': return '<div class="db-embed"><b>guestbook</b><span>' + esc(s.title || 'leave a message') + '</span></div>';
+    case 'audio': case 'audio-lyric': return '<div class="db-embed"><b>' + esc(w.type === 'audio' ? 'audio' : 'audio + lyrics') + '</b><span>' + esc(s.title || s.trackName || 'no track set') + '</span></div>';
+    case 'clock': return '<div class="db-embed"><b>clock</b><span>' + new Date().toLocaleTimeString() + '</span></div>';
+    case 'countdown': return '<div class="db-embed"><b>countdown</b><span>' + esc(s.label || s.targetDate || 'no target date') + '</span></div>';
+    case 'visitor-counter': return '<div class="db-embed"><b>views</b><span>' + fmt($('#statViews') ? parseInt($('#statViews').textContent.replace(/[^0-9]/g, '')) || 0 : 0) + '</span></div>';
+    case 'progress-bar': {
+      const v = Math.max(0, Math.min(100, parseInt(s.value) || 0));
+      return '<div style="max-width:320px;"><div style="height:8px;border-radius:99px;background:var(--fill-3);overflow:hidden;"><div style="height:100%;width:' + v + '%;background:var(--ink);"></div></div><small style="font-size:.58rem;color:var(--muted-2);font-family:JetBrains Mono,monospace;">' + v + '%</small></div>';
+    }
+    case 'code': return '<div class="db-embed"><b>code</b><span>custom html \u00b7 ' + String(s.html || '').length + ' chars</span></div>';
+    case 'shape': return '<div style="width:80px;height:80px;border-radius:' + (s.shape === 'circle' ? '50%' : '12px') + ';background:var(--fill-3);border:1px solid var(--border-strong);"></div>';
+    case 'flip-card': return '<div class="db-embed"><b>flip card</b><span>' + esc(s.front || '') + ' \u2192 ' + esc(s.back || '') + '</span></div>';
+    default: return '<div class="db-ph">' + esc(blockName(w.type)) + ' block \u00b7 edit it in the panel \u2192</div>';
+  }
+}
+function docBlock(w, i){
+  const el = document.createElement('div');
+  el.className = 'doc-block' + (w.id === selectedId ? ' selected' : '');
+  el.dataset.id = w.id;
+  el.dataset.index = i;
+  el.innerHTML = '<button class="doc-grip" type="button" draggable="true" aria-label="Drag block">\u283f</button>' +
+    '<button class="doc-plus" type="button" aria-label="Insert below">+</button>' +
+    '<div class="doc-body">' + docPreview(w) + '</div>' +
+    '<div class="doc-kind">' + esc(blockName(w.type)) + '</div>' +
+    '<button class="doc-more" type="button" aria-label="Block menu">\u22ee</button>';
+
+  const body = el.querySelector('.doc-body');
+  body.addEventListener('click', e => { if (!e.target.isContentEditable && w.id !== selectedId) selectWidget(w.id); });
+
+  const edit = body.querySelector('[contenteditable]');
+  if (edit) {
+    const field = edit.dataset.field;
+    edit.addEventListener('input', () => { w.settings[field] = edit.innerText; markDirty(); });
+    edit.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addWidget('text', i + 1);
+      } else if (e.key === '/' && edit.innerText.trim() === '') {
+        e.preventDefault();
+        openInsertMenu(el, i + 1);
+      }
+    });
+  }
+
+  const grip = el.querySelector('.doc-grip');
+  grip.addEventListener('dragstart', e => {
+    docDragId = w.id;
+    window._dragType = null;
+    el.classList.add('dragging');
+    document.getElementById('docShell').classList.add('dragging');
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', w.id); } catch (err) {}
+  });
+  grip.addEventListener('dragend', () => {
+    docDragId = null;
+    el.classList.remove('dragging');
+    document.getElementById('docShell').classList.remove('dragging');
+    clearDocDrops();
+  });
+  el.addEventListener('dragover', e => {
+    if (!docDragId && !window._dragType) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    clearDocDrops();
+    el.classList.add(after ? 'drop-after' : 'drop-before');
+    docDropAt = { id: w.id, after: after };
+  });
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    const at = docDropAt || { id: w.id, after: false };
+    const type = window._dragType;
+    window._dragType = null;
+    clearDocDrops();
+    if (type) {
+      const target = layout.findIndex(z => z.id === at.id);
+      if (target >= 0) addWidget(type, at.after ? target + 1 : target);
+      return;
+    }
+    const moved = docDragId;
+    docDragId = null;
+    document.getElementById('docShell').classList.remove('dragging');
+    if (moved) moveInOrder(moved, at.id, at.after);
+  });
+
+  el.querySelector('.doc-plus').addEventListener('click', e => {
+    e.stopPropagation();
+    openInsertMenu(el, i + 1);
+  });
+  el.querySelector('.doc-more').addEventListener('click', e => {
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    openBlockMenu(w.id, r.left - 160, r.bottom + 6);
+  });
+  return el;
+}
+function clearDocDrops(){
+  $$('#docCanvas .drop-before, #docCanvas .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+  $$('.doc-dropzone.hot').forEach(el => el.classList.remove('hot'));
+  docDropAt = null;
+}
+function renderDoc(){
+  const host = $('#docCanvas');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!layout.length) {
+    host.innerHTML = '<div class="doc-empty"><b>blank page.</b>press / or hit \u201cadd a block\u201d. every block is draggable.</div>';
+  } else {
+    layout.forEach((w, i) => host.appendChild(docBlock(w, i)));
+  }
+  const cc = $('#canvasCount');
+  if (cc) cc.textContent = layout.length + ' block' + (layout.length === 1 ? '' : 's');
+  syncPageChrome();
+}
+function bindDocSelection(){}
+function refreshDocBlock(id){
+  const host = $('#docCanvas');
+  if (!host) return;
+  const el = host.querySelector('.doc-block[data-id="' + id + '"]');
+  const w = findWidget(id);
+  if (!el || !w) return;
+  const i = layout.findIndex(x => x.id === id);
+  el.replaceWith(docBlock(w, i));
+}
+function renderCanvas(){
+  if (surface === 'doc') return renderDoc();
+  return renderFreeCanvas();
+}
+function setSurface(name){
+  surface = name;
+  const shell = $('#docShell');
+  const free = $('#freeWrap');
+  if (shell) shell.style.display = name === 'doc' ? 'block' : 'none';
+  if (free) free.style.display = name === 'free' ? 'block' : 'none';
+  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.surface === name));
+  renderCanvas();
+}
+
+/* floating menus */
+function closeMenus(){ $$('.blk-menu, .slash-menu').forEach(m => m.remove()); }
+function menuAt(html, x, y){
+  closeMenus();
+  const m = document.createElement('div');
+  m.className = 'blk-menu';
+  m.innerHTML = html;
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+  return m;
+}
+function openBlockMenu(id, x, y){
+  const w = findWidget(id);
+  if (!w) return;
+  const i = layout.findIndex(z => z.id === id);
+  const m = menuAt(
+    '<button data-a="up" type="button">move up <small>\u2191</small></button>' +
+    '<button data-a="down" type="button">move down <small>\u2193</small></button>' +
+    '<button data-a="top" type="button">move to top</button>' +
+    '<button data-a="bottom" type="button">move to bottom</button>' +
+    '<div class="sep"></div>' +
+    '<button data-a="above" type="button">add block above</button>' +
+    '<button data-a="below" type="button">add block below</button>' +
+    '<button data-a="dup" type="button">duplicate</button>' +
+    '<button data-a="style" type="button">style &amp; settings</button>' +
+    '<div class="sep"></div>' +
+    '<button data-a="del" class="danger" type="button">delete block</button>', x, y);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const a = b.dataset.a;
+    closeMenus();
+    if (a === 'up') nudge(id, -1);
+    if (a === 'down') nudge(id, 1);
+    if (a === 'top' || a === 'bottom') {
+      const j = layout.findIndex(z => z.id === id);
+      if (j < 0) return;
+      const item = layout.splice(j, 1)[0];
+      if (a === 'top') layout.unshift(item); else layout.push(item);
+      pushHistory(); renderCanvas(); markDirty();
+    }
+    if (a === 'above' || a === 'below') openInsertMenu($('#docCanvas').querySelector('[data-id="' + id + '"]'), a === 'above' ? i : i + 1);
+    if (a === 'dup') { selectedId = id; duplicateSelected(); }
+    if (a === 'style') { selectedId = id; selectWidget(id, 'style'); }
+    if (a === 'del') { selectedId = id; deleteSelected(); }
+  });
+}
+function openInsertMenu(anchorEl, atIndex){
+  closeMenus();
+  const m = document.createElement('div');
+  m.className = 'slash-menu';
+  m.innerHTML = '<input id="slashInput" placeholder="search blocks\u2026" autocomplete="off"><div class="slash-list" id="slashList"></div>';
+  document.body.appendChild(m);
+  const r = anchorEl ? anchorEl.getBoundingClientRect() : null;
+  const br = m.getBoundingClientRect();
+  const x = r ? r.left + 26 : (window.innerWidth - br.width) / 2;
+  const y = r ? Math.min(r.bottom + 6, window.innerHeight - br.height - 8) : (window.innerHeight - br.height) / 2;
+  m.style.left = Math.max(8, Math.min(x, window.innerWidth - br.width - 8)) + 'px';
+  m.style.top = Math.max(8, y) + 'px';
+  const list = m.querySelector('#slashList');
+  const input = m.querySelector('#slashInput');
+  function paint(q){
+    q = (q || '').toLowerCase();
+    const items = widgetTypes.filter(t => !q || (t.name + ' ' + t.type + ' ' + t.category).toLowerCase().includes(q));
+    list.innerHTML = items.length
+      ? items.map(t => '<div class="slash-item" data-type="' + esc(t.type) + '"><span>' + esc(t.name) + '</span><small>' + esc(t.category) + '</small></div>').join('')
+      : '<div class="slash-empty">// nothing matches</div>';
+    list.querySelectorAll('.slash-item').forEach(el => {
+      el.onclick = () => { const t = el.dataset.type; closeMenus(); addWidget(t, atIndex); };
+    });
+  }
+  paint('');
+  input.addEventListener('input', () => paint(input.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeMenus();
+    if (e.key === 'Enter') { const first = list.querySelector('.slash-item'); if (first) first.click(); }
+  });
+  setTimeout(() => input.focus(), 30);
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.blk-menu, .slash-menu, .doc-more, .doc-plus, #docAddBtn, #pageChip, #menuBtn')) closeMenus();
+});
+
+/* pill + drop zones */
+$$('#modeSeg button').forEach(b => b.onclick = () => setSurface(b.dataset.surface));
+const pillUndo = $('#pillUndo'); if (pillUndo) pillUndo.onclick = () => undo();
+const pillSave = $('#pillSave'); if (pillSave) pillSave.onclick = () => saveLayout();
+const menuBtn = $('#menuBtn'); if (menuBtn) menuBtn.onclick = e => {
+  e.stopPropagation();
+  const open = $('#editorMenu').classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+const docAddBtn = $('#docAddBtn'); if (docAddBtn) docAddBtn.onclick = () => openInsertMenu(docAddBtn, layout.length);
+const sideAddPage = $('#sideAddPage'); if (sideAddPage) sideAddPage.onclick = () => { switchView('pages'); setTimeout(() => { const i = $('#newPageTitle'); if (i) i.focus(); }, 260); };
+const pageChip = $('#pageChip'); if (pageChip) pageChip.onclick = e => { e.stopPropagation(); openPageMenu(e.currentTarget); };
+
+['docTop', 'docBottom'].forEach(id => {
+  const z = document.getElementById(id);
+  if (!z) return;
+  z.addEventListener('dragover', e => {
+    if (!docDragId && !window._dragType) return;
+    e.preventDefault();
+    z.classList.add('hot');
+  });
+  z.addEventListener('dragleave', () => z.classList.remove('hot'));
+  z.addEventListener('drop', e => {
+    e.preventDefault();
+    z.classList.remove('hot');
+    const type = window._dragType;
+    window._dragType = null;
+    const to = id === 'docTop' ? 0 : layout.length;
+    if (type) { addWidget(type, to); return; }
+    const moved = docDragId;
+    docDragId = null;
+    if (!moved) return;
+    const from = layout.findIndex(w => w.id === moved);
+    if (from < 0) return;
+    const item = layout.splice(from, 1)[0];
+    layout.splice(typeof to === 'number' ? to : layout.length, 0, item);
+    pushHistory(); renderDoc(); markDirty();
+  });
+});
+
+/* pages view controls */
+const newPageBtn = $('#newPageBtn');
+if (newPageBtn) newPageBtn.onclick = () => {
+  const t = $('#newPageTitle').value.trim();
+  const s = $('#newPageSlug').value.trim();
+  if (!t && !s) { showToast('give the page a name'); return; }
+  const p = createPage(t || s, s || t);
+  if (p) { $('#newPageTitle').value = ''; $('#newPageSlug').value = ''; openPage(p.id); switchView('editor'); }
+};
+const pagesAddBtn = $('#pagesAddBtn');
+if (pagesAddBtn) pagesAddBtn.onclick = () => { const i = $('#newPageTitle'); if (i) { i.focus(); i.scrollIntoView({ block:'center', behavior:'smooth' }); } };
+const pagesSaveBtn = $('#pagesSaveBtn');
+if (pagesSaveBtn) pagesSaveBtn.onclick = () => saveLayout();
+const applyBhopBtn = $('#applyBhopBtn');
+if (applyBhopBtn) applyBhopBtn.onclick = () => applyTemplate('bhop');
+
+/* ═══ TEMPLATES (including a tabbed one) ═══ */
+function normBlock(w){
+  return Object.assign({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    rotation: 0,
+    style: deepClone(WIDGET_STYLE_DEFAULTS),
+    children: w.children || []
+  }, w);
+}
+function personaliseTemplate(){
+  const socials = (Array.isArray(profileData.socials) ? profileData.socials : [])
+    .map(x => typeof x === 'string' ? { url: x } : x)
+    .filter(x => x && x.url)
+    .slice(0, 4);
+  if (socials.length) {
+    const children = socials.map((s, i) => ({
+      id: 'ln' + Date.now().toString(36) + i,
+      type: 'link-embed', x: 0, y: i * 26, w: 100, h: 22, rotation: 0,
+      style: deepClone(WIDGET_STYLE_DEFAULTS),
+      settings: {
+        url: s.url,
+        label: (s.label || String(s.url).replace(/^https?:\/\//, '').split('/')[0] || 'link').slice(0, 30),
+        description: s.description || ''
+      }
+    }));
+    const fill = (l) => l.forEach(w => {
+      if (w.type === 'link-list' && (!w.children || !w.children.length)) w.children = deepClone(children);
+      if (w.children && w.children.length) fill(w.children);
+    });
+    fill(homeLayout);
+    pagesList().forEach(p => fill(p.layout || []));
+  }
+  const bio = (profileData.bio || '').trim();
+  if (bio && homeLayout[1] && homeLayout[1].settings) homeLayout[1].settings.content = bio.slice(0, 180);
+  const gh = currentUser.username;
+  const walk = (l) => l.forEach(w => {
+    if (w.type === 'github-stats') w.settings.username = gh;
+    if (w.children && w.children.length) walk(w.children);
+  });
+  walk(homeLayout);
+  pagesList().forEach(p => walk(p.layout || []));
+}
+function applyTemplate(key){
+  const t = templates[key];
+  if (!t) return;
+  if (!confirm('apply the ' + t.title + ' template? this replaces your home page' + (t.pages ? ' and rebuilds your pages' : '') + '.')) return;
+  homeLayout = (t.layout || []).map(normBlock);
+  activePage = 'home';
+  layout = JSON.parse(JSON.stringify(homeLayout));
+  if (t.pages) {
+    pageSettings.pages = t.pages.map(pg => ({
+      id: 'pg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      slug: pg.slug,
+      title: pg.title,
+      layout: (pg.layout || []).map(normBlock)
+    }));
+    pageSettings.homeTitle = t.homeTitle || 'home';
+    pageSettings.pageNav = 'tabs';
+  }
+  pageSettings.pages = Array.isArray(pageSettings.pages) ? pageSettings.pages : [];
+  if (t.personalise) personaliseTemplate();
+  selectedId = null;
+  history = []; historyIndex = -1; pushHistory();
+  syncPageChrome();
+  renderCanvas();
+  markDirty();
+  switchView('editor');
+  showToast(t.pages ? 'template applied \u2014 ' + (pageSettings.pages.length + 1) + ' tabs' : 'template applied');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLL STORY — same reveal + pinned scene as the homepage
+   ═══════════════════════════════════════════════════════════════ */
+(function scrollStory(){
+  const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = new WeakSet();
+  window._revealRescan = function(){
+    const els = $$('[data-rv]');
+    if (RM || !('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
+    if (!window._rvIO) {
+      window._rvIO = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if (en.isIntersecting) { en.target.classList.add('in'); window._rvIO.unobserve(en.target); } });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    }
+    els.forEach(function(el, i){
+      if (seen.has(el) || el.classList.contains('in')) return;
+      seen.add(el);
+      if (!el.style.getPropertyValue('--dl')) el.style.setProperty('--dl', ((i % 4) * 60) + 'ms');
+      window._rvIO.observe(el);
+    });
+  };
+  window._revealRescan();
+
+  const build = $('#dashBuild');
+  const steps = $$('#dashSteps li');
+  const blocks = $$('.dash-stage .sb');
+  let raf = false;
+  function pin(){
+    raf = false;
+    if (!build || RM || window.innerWidth < 900) {
+      steps.forEach(s => s.classList.add('on'));
+      blocks.forEach(b => b.classList.add('on'));
+      return;
+    }
+    const r = build.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (r.bottom < -200 || r.top > vh + 200) return;
+    const span = Math.max(1, r.height - vh * 0.6);
+    const p = Math.max(0, Math.min(1, (vh * 0.3 - r.top) / span));
+    const active = Math.min(steps.length, Math.max(1, Math.ceil(p * steps.length)));
+    steps.forEach((s, i) => s.classList.toggle('on', i < active));
+    blocks.forEach(b => b.classList.toggle('on', Number(b.dataset.stage) <= active));
+  }
+  function onScroll(){ if (!raf) { raf = true; requestAnimationFrame(pin); } }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  pin();
+
+  const mq = $('#dashMq');
+  if (mq && !mq.dataset.looped) { mq.innerHTML += mq.innerHTML; mq.dataset.looped = '1'; }
+
+  $$('[data-tour-jump]').forEach(el => {
+    el.onclick = () => tourOpen(Number(el.dataset.tourJump) || 0);
+  });
+})();
+
 window._viewHooks = {
-  editor: () => renderCanvas(),
+  editor: () => { renderCanvas(); syncPageChrome(); },
+  pages: () => { syncPageChrome(); renderPages(); },
   profile: () => loadProfile(),
   stats: () => renderStats({views:0, widgets:layout.length, guestbook:0, badges:userBadges.length, createdAt: currentUser.createdAt}),
   guests: () => loadGuests(),
@@ -2504,14 +3546,39 @@ window._viewHooks = {
 $('#refreshBtn').onclick = () => loadEverything(true);
 
 (async function boot(){
+  document.documentElement.classList.add('js');
+  /* move the canvas toolbar + page actions into the single ⋮ menu */
+  const menu = $('#editorMenu');
+  const toolbar = $('.canvas-toolbar');
+  if (menu && toolbar) {
+    toolbar.querySelectorAll('.canvas-count').forEach(el => el.remove());
+    menu.appendChild(toolbar);
+  }
+  ['editorWokeBtn', 'editorReloadBtn', 'editorClearBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && menu) { el.classList.add('toolbar-btn'); menu.appendChild(el); }
+  });
+
   await loadBadges();
   await loadLayout();
   loadProfile();
   loadSEO();
   loadSettings();
   renderTemplates();
+  renderPages();
+  syncPageChrome();
+  setSurface('doc');
   await loadEverything();
   renderBadges();
+
+  const uname = currentUser.username;
+  if ($('#heroName')) $('#heroName').textContent = profileData.displayName || uname;
+  if ($('#heroHandle')) $('#heroHandle').textContent = '@' + uname;
+  if ($('#heroUrl')) $('#heroUrl').textContent = '/' + uname;
+  if ($('#stageUrl')) $('#stageUrl').textContent = '/' + uname;
+  if ($('#heroAva')) $('#heroAva').textContent = (profileData.displayName || uname).charAt(0).toUpperCase();
+  if ($('#heroAva') && profileData.avatar) $('#heroAva').innerHTML = '<img src="' + esc(profileData.avatar) + '" alt="">';
+
   setTimeout(() => showToast('press ⌘K for commands'), 900);
   window.addEventListener('beforeunload', e => { if (isDirty) { e.preventDefault(); e.returnValue = ''; } });
 })();
