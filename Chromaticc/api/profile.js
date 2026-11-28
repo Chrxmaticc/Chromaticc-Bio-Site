@@ -1007,16 +1007,34 @@ export default async function handler(req, res) {
 
     const widgetsHTML = widgets.map(w => renderWidget(w, ctx)).join('\n');
 
-    /* ── page tabs (bhop-shaped): home + whatever the user added ── */
+    /* ── pages: every page lives on one deck you can scroll, swipe or arrow through ── */
     const basePath = '/' + encodeURIComponent(userRow.username);
+    const deckEntries = [{ slug: '', title: settings.homeTitle || 'home', widgets: Array.isArray(layoutData.layout) ? layoutData.layout : [] }]
+      .concat(sitePages.map(p => ({
+        slug: String(p.slug).toLowerCase(),
+        title: String(p.title || p.slug),
+        widgets: Array.isArray(p.layout) ? p.layout : []
+      })));
+    const deckIndex = activePage ? Math.max(1, deckEntries.findIndex(p => p.slug === String(activePage.slug).toLowerCase())) : 0;
+    const deckMode = sitePages.length > 0;
     const pageNavHTML = sitePages.length && settings.pageNav !== 'off'
       ? `<nav class="pnav" aria-label="Pages">
           <a class="pnav-brand" href="${basePath}">${esc(profileData.displayName || userRow.username)}</a>
           <div class="pnav-tabs">
-            <a class="pnav-tab${activePage ? '' : ' on'}" href="${basePath}">home</a>
-            ${sitePages.map(p => `<a class="pnav-tab${activePage === p ? ' on' : ''}" href="${basePath}/${esc(String(p.slug).toLowerCase())}">${esc(p.title || p.slug)}</a>`).join('')}
+            <a class="pnav-tab${activePage ? '' : ' on'}" data-deck="0" href="${basePath}">home</a>
+            ${sitePages.map((p, i) => `<a class="pnav-tab${activePage === p ? ' on' : ''}" data-deck="${i + 1}" href="${basePath}/${esc(String(p.slug).toLowerCase())}">${esc(p.title || p.slug)}</a>`).join('')}
           </div>
         </nav>`
+      : '';
+    const canvasHTML = `<div class="profile-canvas${pageNavHTML ? ' with-nav' : ''}">${widgetsHTML}</div>`;
+    const deckHTML = deckMode
+      ? `<div class="page-deck${pageNavHTML ? ' with-nav' : ''}" id="pageDeck" data-index="${deckIndex}" data-base="${esc(basePath)}">
+          <div class="deck-dots">${deckEntries.map((p, i) => `<button class="deck-dot${i === deckIndex ? ' on' : ''}" type="button" data-go="${i}" aria-label="Page ${i + 1}: ${esc(p.title)}"></button>`).join('')}</div>
+          ${deckEntries.map((p, i) => `<section class="page-slide${i === deckIndex ? ' on' : ''}" data-slug="${esc(p.slug)}" aria-hidden="${i === deckIndex ? 'false' : 'true'}">
+            ${p.widgets.map(w => renderWidget(w, ctx)).join('\n')}
+          </section>`).join('')}
+          <div class="deck-hint" aria-hidden="true">scroll &#8645; \u00b7 swipe &#8646;</div>
+        </div>`
       : '';
 
     /* ── Global styles ── */
@@ -1145,6 +1163,17 @@ ${auroraCSS}
   .pnav-tab:hover{color:#fff;background:rgba(255,255,255,.08);}
   .pnav-tab.on{color:#000;background:#fff;font-weight:700;}
   .profile-canvas.with-nav{height:calc(100vh - 54px);margin-top:54px;}
+  /* page deck — one page per screen, scroll / swipe / arrow to move */
+  .page-deck{position:fixed;inset:0;overflow:hidden;z-index:1;}
+  .page-deck.with-nav{top:54px;}
+  .page-slide{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .42s ease,transform .6s cubic-bezier(.22,1,.36,1);will-change:opacity,transform;}
+  .page-slide.on{opacity:1;pointer-events:auto;}
+  .deck-dots{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:9991;display:flex;flex-direction:column;gap:7px;}
+  .deck-dot{width:8px;height:8px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:transparent;cursor:pointer;display:block;transition:transform .25s,background .25s,border-color .25s;}
+  .deck-dot.on{background:#fff;border-color:#fff;transform:scale(1.3);}
+  .deck-hint{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:9991;font:600 9px/1 Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.45);pointer-events:none;transition:opacity .6s;text-shadow:0 1px 8px rgba(0,0,0,.5);}
+  .deck-hint.off{opacity:0;}
+  @media(prefers-reduced-motion:reduce){.page-slide{transition:opacity .18s;}}
   @media(max-width:640px){ .pnav-brand{display:none;} .pnav{padding:0 10px;} .pnav-tabs{margin-left:0;} }
 </style>
 </head>
@@ -1153,7 +1182,7 @@ ${auroraCSS}
   ${banBanner}
   ${clickEnterHTML}
   ${pageNavHTML}
-  <div class="profile-canvas${pageNavHTML ? ' with-nav' : ''}">${widgetsHTML}</div>
+  ${deckHTML || canvasHTML}
   ${promoHTML}
   <script>
   (function(){
@@ -1188,6 +1217,87 @@ ${auroraCSS}
       }
       canvas.addEventListener('click', start);
     });
+  })();
+  <\/script>
+  <script>
+  (function(){
+    var deck = document.getElementById('pageDeck');
+    if (!deck) return;
+    var slides = Array.prototype.slice.call(deck.querySelectorAll('.page-slide'));
+    if (slides.length < 2) return;
+    var idx = Math.max(0, Math.min(slides.length - 1, parseInt(deck.getAttribute('data-index'), 10) || 0));
+    var base = deck.getAttribute('data-base') || '';
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.pnav-tab[data-deck]'));
+    var dots = Array.prototype.slice.call(deck.querySelectorAll('.deck-dot'));
+    var hint = deck.querySelector('.deck-hint');
+    var lock = 0, acc = 0, accTimer = null;
+    function sync(){
+      slides.forEach(function(s, i){
+        s.classList.toggle('on', i === idx);
+        s.setAttribute('aria-hidden', i === idx ? 'false' : 'true');
+        s.style.transform = i === idx ? 'translate3d(0,0,0)' : 'translate3d(0,' + (i < idx ? '-6%' : '6%') + ',0)';
+      });
+      tabs.forEach(function(t){ t.classList.toggle('on', (parseInt(t.getAttribute('data-deck'), 10) || 0) === idx); });
+      dots.forEach(function(d, i){
+        d.classList.toggle('on', i === idx);
+        if (i === idx) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+      });
+      try {
+        var slug = slides[idx].getAttribute('data-slug');
+        history.replaceState(null, '', base + (slug ? '/' + slug : ''));
+      } catch (e) {}
+    }
+    function go(i){
+      if (i < 0 || i >= slides.length || i === idx) return;
+      idx = i;
+      lock = Date.now();
+      if (hint) hint.classList.add('off');
+      sync();
+    }
+    function next(){ go(idx + 1); }
+    function prev(){ go(idx - 1); }
+    window.addEventListener('wheel', function(e){
+      if (Date.now() - lock < 700) return;
+      var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(d) < 2) return;
+      acc += d;
+      clearTimeout(accTimer);
+      accTimer = setTimeout(function(){ acc = 0; }, 220);
+      if (Math.abs(acc) > 55) {
+        var dir = acc > 0 ? 1 : -1;
+        acc = 0;
+        if (dir > 0) next(); else prev();
+      }
+    }, { passive: true });
+    var sx = 0, sy = 0;
+    window.addEventListener('touchstart', function(e){
+      var t = e.touches && e.touches[0];
+      if (!t) return;
+      sx = t.clientX; sy = t.clientY;
+    }, { passive: true });
+    window.addEventListener('touchend', function(e){
+      var t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      if (Date.now() - lock < 550) return;
+      var dx = t.clientX - sx, dy = t.clientY - sy;
+      var ax = Math.abs(dx), ay = Math.abs(dy);
+      if (Math.max(ax, ay) < 46) return;
+      if (ax > ay) { if (dx < 0) next(); else prev(); }
+      else { if (dy < 0) next(); else prev(); }
+    }, { passive: true });
+    window.addEventListener('keydown', function(e){
+      var el = document.activeElement;
+      var tag = (el && el.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
+      var k = e.key;
+      if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); next(); }
+      else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); }
+      else if (k === 'Home') { e.preventDefault(); go(0); }
+      else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+    });
+    tabs.forEach(function(t){ t.addEventListener('click', function(e){ e.preventDefault(); go(parseInt(t.getAttribute('data-deck'), 10) || 0); }); });
+    dots.forEach(function(d, i){ d.addEventListener('click', function(){ go(i); }); });
+    sync();
   })();
   <\/script>
   <a href="/report.html?u=${encodeURIComponent(ctx.user.username)}" rel="nofollow"

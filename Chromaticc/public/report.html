@@ -1,78 +1,132 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Report a page — Chromaticc</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#f4f1ea" id="themeColor">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,800,900&display=swap" rel="stylesheet">
+<script>
+(function(){
+  var s = null;
+  try { s = localStorage.getItem('chromaticc_theme'); } catch (e) {}
+  var t = (s === 'light' || s === 'dark') ? s : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.classList.add('js');
+})();
+</script>
 <style>
   :root{
-    --bg:#050505;--fg:#f5f5f5;--dim:rgba(245,245,245,.55);--dim2:rgba(255,255,255,.35);
-    --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
-    --accent:#e9e9e6;--accent-b:#ffffff;--accent-line:rgba(255,255,255,.3);--glow:rgba(255,255,255,.2);
+    /* light is the default — white paper, a little tan in the ink */
+    --bg:#f4f1ea;--bg-2:#fdfcf9;--fg:#111110;--dim:rgba(17,17,16,.66);--dim2:rgba(17,17,16,.5);
+    --line:rgba(17,17,16,.1);--line2:rgba(17,17,16,.2);
+    --tan:#a9814f;--tan-soft:rgba(169,129,79,.14);--tan-line:rgba(169,129,79,.42);
+    --field:rgba(255,255,255,.72);--field-focus:#fff;
+    --btn-bg:#111110;--btn-fg:#fdfcf9;--btn-hover:#2b2a26;
+    --glow:rgba(17,17,16,.14);--halo:rgba(169,129,79,.22);
+    --card:rgba(255,255,255,.62);--select-opt:#fdfcf9;
     --f:"Satoshi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color-scheme:light;
+  }
+  html[data-theme="dark"]{
+    --bg:#050505;--bg-2:#0a0a0a;--fg:#f5f5f5;--dim:rgba(245,245,245,.62);--dim2:rgba(255,255,255,.42);
+    --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);
+    --tan:#d8c3a5;--tan-soft:rgba(216,195,165,.12);--tan-line:rgba(216,195,165,.34);
+    --field:rgba(255,255,255,.04);--field-focus:rgba(255,255,255,.07);
+    --btn-bg:#f5f5f5;--btn-fg:#0a0a0a;--btn-hover:#e4e0d8;
+    --glow:rgba(255,255,255,.2);--halo:rgba(216,195,165,.16);
+    --card:rgba(255,255,255,.035);--select-opt:#111110;
+    color-scheme:dark;
   }
   *{box-sizing:border-box}
   body{
     margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:var(--f);
     font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;
-    display:flex;flex-direction:column;align-items:center;padding:clamp(20px,5vw,56px) 20px;
+    display:flex;flex-direction:column;align-items:center;padding:clamp(18px,5vw,56px) 20px 64px;
+    transition:background .35s ease,color .35s ease;position:relative;
   }
   body::before{
-    content:"";position:fixed;left:50%;top:-24%;width:min(860px,130vw);height:520px;transform:translateX(-50%);
-    background:radial-gradient(50% 50% at 50% 50%,rgba(255,255,255,.12),transparent 70%);
+    content:"";position:fixed;left:50%;top:-26%;width:min(900px,135vw);height:560px;transform:translateX(-50%);
+    background:radial-gradient(50% 50% at 50% 50%,var(--halo),transparent 70%);
     filter:blur(40px);pointer-events:none;z-index:0;
   }
   .wrap{position:relative;z-index:1;width:100%;max-width:520px}
-  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:900;font-size:16px;letter-spacing:-.04em;margin-bottom:34px}
-  .brand svg{width:22px;height:22px;color:var(--accent-b);transform:rotate(-7deg)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:34px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:900;font-size:16px;letter-spacing:-.04em}
+  .brand svg{width:22px;height:22px;color:var(--fg);transform:rotate(-7deg)}
+  .theme-btn{
+    width:38px;height:38px;border-radius:999px;border:1px solid var(--line2);background:var(--field);
+    color:var(--fg);display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s,transform .2s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .theme-btn:hover{border-color:var(--tan-line);background:var(--tan-soft)}
+  .theme-btn:active{transform:scale(.94)}
+  .theme-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  html[data-theme="dark"] .i-sun{display:none}
+  html[data-theme="light"] .i-moon{display:none}
   h1{margin:0 0 8px;font-size:clamp(1.9rem,6vw,2.4rem);font-weight:900;letter-spacing:-.05em;line-height:1.05}
-  h1 .d{color:rgba(255,255,255,.3)}
+  h1 .d{color:var(--tan)}
   .sub{color:var(--dim);font-size:.92rem;margin:0 0 26px;text-wrap:pretty}
   form{display:flex;flex-direction:column;gap:14px}
   label{display:block;font-size:12px;color:var(--dim2);margin-bottom:7px}
   .field{
-    width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:14px;
+    width:100%;background:var(--field);border:1px solid var(--line2);border-radius:14px;
     color:var(--fg);font:inherit;font-size:14px;padding:11px 14px;outline:none;
     transition:border-color .2s,box-shadow .2s,background .2s;
   }
-  .field:focus{border-color:var(--accent-line);box-shadow:0 0 0 4px rgba(255,255,255,.06);background:rgba(255,255,255,.06)}
+  .field::placeholder{color:var(--dim2)}
+  .field:focus{border-color:var(--tan-line);box-shadow:0 0 0 4px var(--tan-soft);background:var(--field-focus)}
   textarea.field{min-height:120px;resize:vertical;line-height:1.55}
-  select.field{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:40px}
-  select.field option{background:#111;color:#f5f5f5}
+  select.field{
+    appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:40px;
+  }
+  select.field option{background:var(--select-opt);color:var(--fg)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  button{
-    height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--fg);background:var(--fg);color:#0a0a0a;
+  button[type="submit"]{
+    height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--btn-fg);
     font:700 13.5px var(--f);cursor:pointer;transition:background .2s,transform .2s;
     box-shadow:0 12px 34px -16px var(--glow);
   }
-  button:hover{background:#e6e6e6}
-  button:active{transform:scale(.98)}
-  button[disabled]{opacity:.5;cursor:default}
+  button[type="submit"]:hover{background:var(--btn-hover)}
+  button[type="submit"]:active{transform:scale(.98)}
+  button[type="submit"][disabled]{opacity:.5;cursor:default}
   .note{font-size:11.5px;color:var(--dim2);line-height:1.6;margin:4px 0 0}
-  .note b{color:rgba(245,245,245,.8);font-weight:600}
-  .card{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:18px;padding:16px 18px;margin-top:22px}
+  .note.bad{color:#b3261e}
+  html[data-theme="dark"] .note.bad{color:#ff8b7a}
+  .note b{color:var(--fg);font-weight:600}
+  .card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px 18px;margin-top:22px}
   .card p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.65}
-  .done{display:none;border:1px solid var(--accent-line);background:rgba(255,255,255,.05);border-radius:18px;padding:22px;margin-top:8px}
-  .done.show{display:block}
+  .card p b{color:var(--fg)}
+  .done{display:none;border:1px solid var(--tan-line);background:var(--tan-soft);border-radius:18px;padding:22px;margin-top:8px}
+  .done.show{display:block;animation:pop .45s cubic-bezier(.22,1,.36,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .done h2{margin:0 0 8px;font-size:1.2rem;letter-spacing:-.03em}
+  .done h2 .d{color:var(--tan)}
   .done p{margin:0;color:var(--dim);font-size:.9rem}
-  .back{display:inline-block;margin-top:26px;font-size:12.5px;color:var(--dim2);text-decoration:none}
+  .back{display:inline-block;margin-top:26px;font-size:12.5px;color:var(--dim2);text-decoration:none;transition:color .2s}
   .back:hover{color:var(--fg)}
+  @media (max-width:420px){ body{padding-inline:16px} .topbar{margin-bottom:26px} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a class="brand" href="/">
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-      <path d="M10.5 22.6 24 10.5l13.5 12.1"/><path d="M14.6 21v17.6h18.8V21"/><path d="M20.8 38.6V29.9h6.4v8.7"/>
-    </svg>
-    chromaticc
-  </a>
+  <div class="topbar">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M10.5 22.6 24 10.5l13.5 12.1"/><path d="M14.6 21v17.6h18.8V21"/><path d="M20.8 38.6V29.9h6.4v8.7"/>
+      </svg>
+      chromaticc
+    </a>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle light and dark">
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A8.6 8.6 0 019.6 3.5a8.8 8.8 0 106.9 11.1 8.7 8.7 0 014-.2z"/></svg>
+    </button>
+  </div>
 
   <h1>Report a page<span class="d">.</span></h1>
   <p class="sub">Tell us what's wrong and we'll look at it. Reports about imagery involving a minor go straight to the top of the queue.</p>
@@ -105,7 +159,7 @@
 
     <div class="row">
       <button type="submit" id="send">Send report</button>
-      <span class="note" id="status"></span>
+      <span class="note" id="status" role="status" aria-live="polite"></span>
     </div>
   </form>
 
@@ -123,6 +177,21 @@
 
 <script>
 (function () {
+  var root = document.documentElement;
+  var meta = document.getElementById('themeColor');
+  var toggle = document.getElementById('themeToggle');
+  function paint(t){
+    root.setAttribute('data-theme', t);
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f4f1ea' : '#050505');
+    if (toggle) toggle.setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+  }
+  paint(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  if (toggle) toggle.onclick = function(){
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    paint(next);
+    try { localStorage.setItem('chromaticc_theme', next); } catch (e) {}
+  };
+
   var params = new URLSearchParams(location.search);
   var pageInput = document.getElementById('page');
   var prefill = (params.get('u') || params.get('page') || '').replace(/^@/, '').toLowerCase();
@@ -143,8 +212,9 @@
       details: document.getElementById('details').value.trim()
     };
     if (!payload.page) return pageInput.focus();
-    if (!payload.reason) { status.textContent = 'Pick a reason.'; return; }
+    if (!payload.reason) { status.classList.add('bad'); status.textContent = 'Pick a reason.'; return; }
 
+    status.classList.remove('bad');
     send.disabled = true;
     status.textContent = 'Sending…';
     try {
@@ -159,6 +229,7 @@
       done.classList.add('show');
       doneText.textContent = data.message || 'Thank you. It is in the queue.';
     } catch (err) {
+      status.classList.add('bad');
       status.textContent = err.message || 'That did not go through.';
       send.disabled = false;
     }
