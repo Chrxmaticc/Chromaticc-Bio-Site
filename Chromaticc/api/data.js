@@ -1,11 +1,12 @@
 // api/data.js
 //
-// One function, four operations. vercel.json rewrites the old paths:
+// One function, six operations. vercel.json rewrites the old paths:
 //   /api/get-layout      → /api/data?op=layout
 //   /api/save-layout     → /api/data?op=save-layout
 //   /api/get-badges      → /api/data?op=badges
 //   /api/increment-view  → /api/data?op=view
 //   /api/guestbook       → /api/data?op=guestbook
+//   /api/pages           → /api/data?op=pages
 
 import { pool, requireAuth } from './_lib.js';
 
@@ -204,6 +205,121 @@ async function guestbook(req, res) {
   return res.status(405).json({ message: 'Method not allowed' });
 }
 
+/* ───────── pages: the hourly rotation ───────── */
+//
+// Public. The homepage deck of real pages: a dozen or so people who actually
+// built something, reshuffled once an hour. The order is md5(id + hour), so
+// every visitor inside the hour sees the same set (and it caches), and it
+// changes at the top of the next one. No cron, no table, nothing to sync.
+// `scripts/featured.sh` prints the same list from a shell.
+
+const HOUR_MS = 3600 * 1000;
+
+function hourBucket(date) {
+  return new Date(date || Date.now()).toISOString().slice(0, 13); // 2026-11-28T19
+}
+
+const SOCIAL_HOSTS = [
+  ['spotify.com', 'spotify'],
+  ['twitch.tv', 'twitch'],
+  ['youtube.com', 'youtube'],
+  ['youtu.be', 'youtube'],
+  ['discord', 'discord'],
+  ['github.com', 'github']
+];
+
+function socialKey(url) {
+  const s = String(url || '').toLowerCase();
+  for (const [host, key] of SOCIAL_HOSTS) if (s.includes(host)) return key;
+  return 'web';
+}
+
+async function pages(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ message: 'Method not allowed' });
+
+  const want = Math.min(Math.max(parseInt((req.query && req.query.limit) || '12', 10) || 12, 1), 24);
+  const bucket = hourBucket();
+  const rotatesAt = new Date(Date.parse(bucket + ':00:00.000Z') + HOUR_MS).toISOString();
+
+  let rows = [];
+  try {
+    const r = await pool.query(
+      `SELECT u.id, u.username, u.profile_data, p.view_count, p.layout_data,
+              COALESCE(b.badges, '{}') AS badges
+       FROM users u
+       LEFT JOIN profiles p ON p.user_id = u.id
+       LEFT JOIN LATERAL (
+         SELECT array_agg(badge_id) AS badges FROM user_badges WHERE user_id = u.id
+       ) b ON TRUE
+       WHERE COALESCE(u.terminated, false) = false
+         AND COALESCE(u.banned_permanent, false) = false
+         AND (u.banned_until IS NULL OR u.banned_until < NOW())
+       ORDER BY md5(u.id::text || $1::text)
+       LIMIT 120`,
+      [bucket]
+    );
+    rows = r.rows;
+  } catch (err) {
+    // older deployments may not carry every moderation column yet
+    console.error('[pages] full query failed:', err.message);
+    try {
+      const r = await pool.query(
+        `SELECT u.id, u.username, u.profile_data, p.view_count, p.layout_data
+         FROM users u LEFT JOIN profiles p ON p.user_id = u.id
+         ORDER BY md5(u.id::text || $1::text) LIMIT 120`,
+        [bucket]
+      );
+      rows = r.rows;
+    } catch (e) {
+      console.error('[pages]', e.message);
+      return res.status(503).json({ pages: [], hour: bucket, rotatesAt, message: 'Pages are offline' });
+    }
+  }
+
+  const out = [];
+  for (const row of rows) {
+    if (out.length >= want) break;
+
+    let profile = row.profile_data || {};
+    if (typeof profile === 'string') { try { profile = JSON.parse(profile); } catch (e) { profile = {}; } }
+    if (profile.hidden && profile.hidden.enabled) continue; // asked not to be listed
+
+    let layout = row.layout_data || {};
+    if (typeof layout === 'string') { try { layout = JSON.parse(layout); } catch (e) { layout = {}; } }
+    const widgets = Array.isArray(layout.layout) ? layout.layout.length : 0;
+
+    const username = String(row.username || '').trim();
+    if (!username) continue;
+
+    const bio = String(profile.tagline || profile.bio || '').trim().slice(0, 140);
+    if (!widgets && !bio) continue; // an empty shell is not a page yet
+
+    const name = String(profile.displayName || username).trim().slice(0, 40) || username;
+    const socials = (Array.isArray(profile.socials) ? profile.socials : [])
+      .map(s => socialKey(typeof s === 'string' ? s : s && s.url))
+      .filter((k, i, a) => a.indexOf(k) === i)
+      .slice(0, 4);
+    const badges = Array.isArray(row.badges) ? row.badges : [];
+
+    out.push({
+      username,
+      name,
+      letter: (name.charAt(0) || '?').toLowerCase(),
+      bio,
+      views: Number(row.view_count) || 0,
+      widgets,
+      socials,
+      verified: badges.some(b => b === 'verified' || b === 'owner' || b === 'staff')
+    });
+  }
+
+  // one page is not a deck: repeat the picks until a row can fill a screen
+  for (let n = out.length; n > 0 && out.length < 6; n = out.length) out.push(...out.slice(0, Math.min(n, 6 - out.length)));
+
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+  return res.status(200).json({ hour: bucket, rotatesAt, count: out.length, pages: out });
+}
+
 /* ───────── router ───────── */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -223,6 +339,7 @@ export default async function handler(req, res) {
       case 'badges': return await badges(req, res);
       case 'view': return await viewCount(req, res);
       case 'guestbook': return await guestbook(req, res);
+      case 'pages': return await pages(req, res);
       default: return res.status(404).json({ message: 'Unknown data operation' });
     }
   } catch (err) {

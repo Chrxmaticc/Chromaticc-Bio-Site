@@ -340,6 +340,7 @@ section[id]{scroll-margin-top:92px}
 @keyframes shine{0%{background-position:120% 0}100%{background-position:-20% 0}}
 .pc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;font-size:9.5px;color:var(--dim3);font-family:var(--mono);letter-spacing:-.02em}
 .pc-foot b{font-weight:500;color:var(--dim2)}
+.hournote{display:inline-block;margin-left:4px;padding:2px 9px;border:1px solid var(--line);border-radius:var(--pill);font-family:var(--mono);font-size:10.5px;color:var(--dim2);letter-spacing:-.01em;white-space:nowrap}
 
 /* ---------- widgets: the deck ---------- */
 .widgets{padding-block:clamp(56px,8vw,96px);overflow:hidden}
@@ -496,29 +497,6 @@ section[id]{scroll-margin-top:92px}
 .feat p{font-size:.87rem;color:var(--dim);line-height:1.6;max-width:46ch}
 .feat-ic{float:right;width:26px;height:26px;color:var(--dim3)}
 
-/* ---------- ways in ---------- */
-.ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:clamp(22px,3vw,32px)}
-.way{
-  position:relative;padding:clamp(20px,2.6vw,28px);border-radius:var(--r);
-  border:1px solid var(--line);background:var(--card);
-  transition:border-color .3s,background .3s;
-}
-.way:hover{border-color:var(--line2);background:var(--card-hover)}
-.way-hi{border-color:var(--accent-line);background:var(--hi-grad);box-shadow:0 24px 60px -40px var(--glow),inset 0 1px 0 rgba(255,255,255,.06)}
-.way-hi:hover{border-color:var(--line3);box-shadow:0 30px 70px -38px var(--glow),inset 0 1px 0 rgba(255,255,255,.09)}
-.way-tag-hot{background:var(--accent-soft);border-color:var(--accent-line);color:var(--fg)}
-.way-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.way-top h3{font-size:1rem}
-.way-tag{font-size:10px;font-weight:500;color:var(--dim);border:1px solid var(--line2);border-radius:var(--pill);padding:3px 9px;white-space:nowrap}
-.way-price{display:flex;align-items:baseline;gap:4px;font-size:2.2rem;font-weight:900;letter-spacing:-.055em;line-height:1}
-.way-price span{font-size:.8rem;font-weight:500;letter-spacing:-.01em;color:var(--dim2)}
-.way p{font-size:.85rem;color:var(--dim);margin-top:8px;line-height:1.55}
-.way ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.way li{display:flex;align-items:flex-start;gap:8px;font-size:.83rem;color:var(--body);line-height:1.45}
-.way li .ic{width:12px;height:12px;margin-top:3px;color:var(--accent-b);stroke-width:2.4}
-.way .btn{width:100%;margin-top:20px}
-.ways-note{font-size:11.5px;color:var(--dim3);text-align:center;margin-top:14px}
-
 /* ---------- faq ---------- */
 .faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(26px,4.6vw,64px);align-items:start}
 .faq-l{position:sticky;top:104px}
@@ -626,7 +604,6 @@ footer{border-top:1px solid var(--line);padding-block:clamp(30px,4.4vw,48px) 24p
   .sec{padding-block:52px}
   .widgets{padding-block:56px}
   .shead{margin-bottom:22px}
-  .ways{grid-template-columns:1fr;gap:10px}
   .claim-pre{font-size:10px}
   .f-grid{grid-template-columns:1fr 1fr;gap:22px}
   .f-brand{grid-column:span 2}
@@ -761,12 +738,11 @@ html[data-theme="light"]{
       <a href="#pages">Pages</a>
       <a href="#widgets">Widgets</a>
       <a href="#features">Features</a>
-      <a href="#access">Access</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-cta">
       <a href="/accounts.html?mode=login" class="btn btn-ghost">Log in</a>
-      <a href="#access" class="btn btn-solid">Claim a page</a>
+      <a href="#claim-section" class="btn btn-solid">Claim a page</a>
       <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch between light and dark">
         <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
         <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.8A8.6 8.6 0 019.4 4a8.5 8.5 0 106.9 13.9c1.3 0 2.6-.3 3.9-1.1z"/></svg>
@@ -782,8 +758,7 @@ html[data-theme="light"]{
   <a href="#pages" data-close><span>01</span>Pages</a>
   <a href="#widgets" data-close><span>02</span>Widgets</a>
   <a href="#features" data-close><span>03</span>Features</a>
-  <a href="#access" data-close><span>04</span>Access</a>
-  <a href="#faq" data-close><span>05</span>FAQ</a>
+  <a href="#faq" data-close><span>04</span>FAQ</a>
   <div class="sheet-foot">
     <a href="/accounts.html?mode=login">Log in →</a>
     <a href="https://discord.gg/chrxmaticc">Discord →</a>
@@ -855,7 +830,7 @@ html[data-theme="light"]{
         <p class="eyebrow" data-rv><span class="dot"></span>the pages</p>
         <h2 data-rv style="--dl:60ms">Pages people made<span class="d">.</span></h2>
       </div>
-      <p class="sub" data-rv style="--dl:120ms">Real pages, real size. Every one started blank, which is the point.</p>
+      <p class="sub" data-rv style="--dl:120ms">Every card here is a real person who finished a page. The deck gets dealt again on the hour. <span class="hournote" id="pagesHour">this hour&rsquo;s set</span></p>
     </div>
   </div>
 
@@ -1161,48 +1136,6 @@ html[data-theme="light"]{
   </div>
 </section>
 
-<!-- ================= ACCESS ================= -->
-<section class="sec" id="access" style="padding-top:0">
-  <div class="wrap">
-    <div class="shead">
-      <div class="shead-l">
-        <p class="eyebrow" data-rv><span class="dot"></span>access</p>
-        <h2 data-rv style="--dl:60ms">Two ways in<span class="d">.</span></h2>
-      </div>
-      <p class="sub" data-rv style="--dl:120ms">One is free and takes a minute. The other is for people who want the extra bits, and it is not a subscription.</p>
-    </div>
-
-    <div class="ways">
-      <article class="way" data-rv>
-        <div class="way-top"><h3>Free</h3><span class="way-tag">everyone</span></div>
-        <div class="way-price">$0</div>
-        <p>Your page, every widget, publishing. No card, no trial timer, no "free until you like it".</p>
-        <ul>
-          <li><svg class="ic"><use href="#i-check"/></svg>One page at chromaticc.creepers.lol/you</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>60+ widgets and the canvas</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>Guestbook, counters, presence</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>The Discord, and the role to prove it</li>
-        </ul>
-        <a href="/accounts.html" class="btn">Claim your page <svg class="ic"><use href="#i-arrow"/></svg></a>
-      </article>
-
-      <article class="way way-hi" data-rv style="--dl:80ms">
-        <div class="way-top"><h3>Supporter</h3><span class="way-tag way-tag-hot">most wanted</span></div>
-        <div class="way-price">$5 <span>once, not monthly</span></div>
-        <p>Cosmetics, not functionality. Your free page keeps working exactly as it does now either way.</p>
-        <ul>
-          <li><svg class="ic"><use href="#i-check"/></svg>Your own domain on your page</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>Your own fonts and animated backgrounds</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>No badge in the corner</li>
-          <li><svg class="ic"><use href="#i-check"/></svg>Everything in Free, forever</li>
-        </ul>
-        <a href="https://discord.gg/chrxmaticc" target="_blank" rel="noopener" class="btn btn-solid">Get notified <svg class="ic"><use href="#i-arrow-up"/></svg></a>
-      </article>
-    </div>
-    <p class="ways-note" data-rv>Prices in USD. One-time, no renewals, all sales final — see the refund policy when Supporter ships.</p>
-  </div>
-</section>
-
 <!-- ================= MANIFESTO ================= -->
 <section class="manifesto">
   <div class="wrap">
@@ -1224,7 +1157,7 @@ html[data-theme="light"]{
       <div class="faq-list" data-rv style="--dl:80ms">
         <details open>
           <summary>Is it actually free? <i>+</i></summary>
-          <p>Yes. The page, the widgets, the Discord, the publishing — all free. Supporter will sell cosmetics eventually, and <b>your page will keep working exactly as it does now</b>. That's the deal.</p>
+          <p>Yes. The page, the widgets, the Discord, the publishing — all of it. There is no paid tier quietly waiting to take it back.</p>
         </details>
         <details>
           <summary>Do I need to know how to code? <i>+</i></summary>
@@ -1236,7 +1169,7 @@ html[data-theme="light"]{
         </details>
         <details>
           <summary>Can I use my own domain? <i>+</i></summary>
-          <p>That's a Supporter thing and it isn't live yet. Join the Discord and you'll hear about it before anyone else does.</p>
+          <p>Not yet — it's on the list. Join the Discord and you'll hear about it before anyone else does.</p>
         </details>
         <details>
           <summary>Does it work on my phone? <i>+</i></summary>
@@ -1362,10 +1295,72 @@ html[data-theme="light"]{
   }
 
   /* ---------- marquee: duplicate for a seamless loop ---------- */
-  ['mqA','mqB'].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.innerHTML += el.innerHTML;
-  });
+  function loopRow(el){
+    if (!el || el.dataset.looped === '1') return;
+    el.innerHTML += el.innerHTML;
+    el.dataset.looped = '1';
+  }
+  ['mqA','mqB'].forEach(function(id){ loopRow(document.getElementById(id)); });
+
+  /* ---------- the pages deck: real people, dealt again on the hour ----------
+     /api/pages orders everyone by md5(id + hour), so the set is the same for
+     every visitor inside the hour and swaps at the top of the next one. */
+  var PAGES_ICON = { spotify:'i-spotify', twitch:'i-twitch', youtube:'i-youtube', discord:'i-discord', github:'i-branch' };
+  function pageEsc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function pageNum(n){
+    n = Number(n) || 0;
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'm';
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return String(n);
+  }
+  function pageCard(p){
+    var handle = pageEsc(p.username);
+    var icons = (p.socials && p.socials.length ? p.socials : ['web']).slice(0, 4).map(function(k){
+      return '<i><svg class="ic"><use href="#' + (PAGES_ICON[k] || 'i-globe') + '"/></svg></i>';
+    }).join('');
+    return '<a class="pcard" href="/' + encodeURIComponent(p.username) + '" target="_blank" rel="noopener">' +
+      '<div class="pc-top"><span class="pc-ava">' + pageEsc(p.letter || '?') + '</span>' +
+        '<div class="pc-id"><div class="pc-name">' + pageEsc(p.name || p.username) +
+          (p.verified ? ' <svg class="ic"><use href="#i-check"/></svg>' : '') + '</div>' +
+        '<div class="pc-handle">@' + handle + '</div></div></div>' +
+      '<p class="pc-bio">' + pageEsc(p.bio || 'made a page and left it at that.') + '</p>' +
+      '<div class="pc-icons">' + icons + '</div>' +
+      '<div class="pc-bars"><span class="pc-bar"></span><span class="pc-bar short"></span></div>' +
+      '<div class="pc-foot"><span>' + (Number(p.views) ? pageNum(p.views) + ' views' : 'just made') + '</span><b>/' + handle + '</b></div>' +
+      '</a>';
+  }
+  function paintPages(list){
+    var a = document.getElementById('mqA'), b = document.getElementById('mqB');
+    if (!a || !b || !list || !list.length) return;
+    var half = Math.ceil(list.length / 2);
+    a.innerHTML = list.slice(0, half).map(pageCard).join('');
+    b.innerHTML = list.slice(half).map(pageCard).join('') || a.innerHTML;
+    delete a.dataset.looped; delete b.dataset.looped;
+    loopRow(a); loopRow(b);
+  }
+  (function pagesNow(){
+    if (!window.fetch) return;
+    fetch('/api/pages', { headers: { Accept: 'application/json' } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !Array.isArray(d.pages) || !d.pages.length) return;   /* keep the static cards */
+        paintPages(d.pages);
+        var note = document.getElementById('pagesHour');
+        if (note && d.rotatesAt){
+          var tick = function(){
+            var mins = Math.max(1, Math.round((new Date(d.rotatesAt).getTime() - Date.now()) / 60000));
+            note.textContent = (d.count || d.pages.length) + ' up this hour \u00b7 new set in ' + mins + 'm';
+          };
+          tick();
+          setInterval(tick, 60000);
+        }
+      })
+      .catch(function(){});
+  })();
 
   /* ---------- counters ---------- */
   function runCount(el){

@@ -49,6 +49,10 @@
       "destination": "/api/data?op=view"
     },
     {
+      "source": "/api/pages",
+      "destination": "/api/data?op=pages"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/api/profile"
     }
