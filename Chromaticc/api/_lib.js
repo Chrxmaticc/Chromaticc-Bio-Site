@@ -13,13 +13,15 @@ export const pool = new Pool({
   ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
 });
 
+/* The session lives in an httpOnly cookie, so page script can never read it.
+   The Authorization header is still accepted for API clients that hold a token themselves. */
 function readToken(req) {
-  const auth = req.headers.authorization;
-  if (auth && auth.startsWith('Bearer ')) return auth.slice(7).trim();
   if (req.headers.cookie) {
     const m = req.headers.cookie.match(/(?:^|;\s*)token=([^;]+)/);
     if (m) return decodeURIComponent(m[1]);
   }
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) return auth.slice(7).trim();
   return null;
 }
 

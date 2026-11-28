@@ -50,6 +50,16 @@ function newToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+/* HttpOnly is the whole point: JS cannot read this cookie, so even a future XSS
+   or a hostile widget has no token to steal. The token is still stored in the
+   sessions table and users.token, which is what the server checks. */
+function setSessionCookie(req, res, token) {
+  res.setHeader(
+    'Set-Cookie',
+    `token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}${secureFlag(req)}`
+  );
+}
+
 /* ───────── login ───────── */
 async function login(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
@@ -95,12 +105,11 @@ async function login(req, res) {
     // Opportunistic cleanup, fire and forget
     pool.query('DELETE FROM sessions WHERE user_id = $1 AND expires_at < NOW()', [user.id]).catch(() => {});
 
-    res.setHeader('Set-Cookie', `token=${token}; Path=/; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}${secureFlag(req)}`);
+    setSessionCookie(req, res, token);
 
-    return res.status(200).json({
-      token,
-      user: { id: user.id, username: user.username }
-    });
+    /* the token is intentionally NOT in the body: it lives only in the httpOnly
+       cookie and in the sessions table, so page script cannot read or leak it */
+    return res.status(200).json({ user: { id: user.id, username: user.username } });
   } catch (err) {
     console.error('[login] error:', err.message);
     return res.status(500).json({ message: 'Internal server error' });
@@ -152,12 +161,9 @@ async function signup(req, res) {
       [token, user.id, userAgent, ip]
     );
 
-    res.setHeader('Set-Cookie', `token=${token}; Path=/; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}${secureFlag(req)}`);
+    setSessionCookie(req, res, token);
 
-    return res.status(200).json({
-      token,
-      user: { id: user.id, username: user.username }
-    });
+    return res.status(200).json({ user: { id: user.id, username: user.username } });
   } catch (err) {
     console.error('[signup] error:', err.message);
     return res.status(500).json({ message: 'Internal server error' });
@@ -195,7 +201,7 @@ async function logout(req, res) {
   }
 
   // clear cookie regardless
-  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', 'token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
   return res.status(200).json({ ok: true });
 }
 
@@ -242,7 +248,7 @@ async function logoutAll(req, res) {
     console.error('[logout-all] error:', err.message);
   }
 
-  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', 'token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
   return res.status(200).json({ ok: true });
 }
 
@@ -269,7 +275,7 @@ async function deleteAccount(req, res) {
     return res.status(500).json({ message: 'Internal server error' });
   }
 
-  res.setHeader('Set-Cookie', 'token=; Path=/; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', 'token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
   return res.status(200).json({ ok: true });
 }
 

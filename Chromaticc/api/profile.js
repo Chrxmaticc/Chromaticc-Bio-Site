@@ -192,13 +192,13 @@ const GLOBAL_WIDGET_CSS = `<style>
   .w-anim-shimmer { animation: wShimmer 4s linear infinite; background-size:300% 300% !important; }
   .w-anim-wobble { animation: wWobble 3s ease-in-out infinite; }
   .w-anim-glitch { animation: wGlitch 2.5s steps(2,end) infinite; }
-  @keyframes wFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  @keyframes wFloat { 0%,100% { translate:0 0; } 50% { translate:0 -6px; } }
   @keyframes wPulse { 0%,100% { opacity:1; } 50% { opacity:0.75; } }
   @keyframes wShimmer { 0% { background-position:0% 50%; } 100% { background-position:300% 50%; } }
   @keyframes wWobble { 0%,100% { transform:rotate(-1deg); } 50% { transform:rotate(1deg); } }
   @keyframes wGlitch { 0%,100% { transform:translate(0); } 20% { transform:translate(-1px,1px); } 40% { transform:translate(1px,-1px); } 60% { transform:translate(-1px,-1px); } 80% { transform:translate(1px,1px); } }
-  .w-hover-lift:hover { transform:translateY(-4px); transition:transform 0.25s ease; }
-  .w-hover-scale:hover { transform:scale(1.03); transition:transform 0.25s ease; }
+  .w-hover-lift:hover { translate:0 -4px; transition:translate 0.25s ease; }
+  .w-hover-scale:hover { scale:1.03; transition:scale 0.25s ease; }
   .w-hover-glow:hover { box-shadow:0 0 32px rgba(255,255,255,0.5) !important; transition:box-shadow 0.25s ease; }
   .w-hover-tilt:hover { transform:perspective(800px) rotateX(4deg) rotateY(-4deg); transition:transform 0.3s ease; }
   .w-text-gradient { background:linear-gradient(90deg,#fff,#aaa,#fff); background-size:200% auto; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:wShimmer 4s linear infinite; }
@@ -207,14 +207,14 @@ const GLOBAL_WIDGET_CSS = `<style>
   .w-text-shimmer { background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6),transparent); background-size:200% auto; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:wShimmer 3s linear infinite; }
   @media (max-width:640px) { .w-hide-mobile { display:none !important; } }
 
-  .link-inner { display:flex; align-items:center; gap:12px; width:100%; height:100%; padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; text-decoration:none; color:#fff; font-family:inherit; transition:transform 0.2s ease, background 0.2s ease; box-sizing:border-box; cursor:pointer; }
-  .link-inner:hover { transform:translateX(3px); background:rgba(255,255,255,0.12); }
-  .link-inner-avatar { width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+  .link-inner { container-type:size; display:flex; align-items:center; gap:clamp(7px,2.4vw,12px); width:100%; height:100%; padding:clamp(5px,1.5vw,10px) clamp(8px,2.8vw,14px); background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; text-decoration:none; color:#fff; font-family:inherit; transition:translate .2s ease, background 0.2s ease; box-sizing:border-box; cursor:pointer; overflow:hidden; }
+  .link-inner:hover { translate:3px 0; background:rgba(255,255,255,0.12); }
+  .link-inner-avatar { width:clamp(20px,64cqh,40px); height:clamp(20px,64cqh,40px); border-radius:10px; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
   .link-inner-avatar img { width:100%; height:100%; object-fit:contain; }
   .link-inner-avatar svg { width:60%; height:60%; }
   .link-inner-body { flex:1; min-width:0; }
-  .link-inner-name { font-size:.85rem; font-weight:700; line-height:1.2; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .link-inner-domain { font-size:.68rem; color:rgba(255,255,255,0.55); line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .link-inner-name { font-size:clamp(9px,32cqh,14px); font-weight:700; line-height:1.2; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .link-inner-domain { font-size:clamp(7px,21cqh,11px); color:rgba(255,255,255,0.55); line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .link-inner-arrow { width:24px; height:24px; border-radius:7px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:rgba(255,255,255,0.5); transition:all 0.2s ease; }
   .link-inner:hover .link-inner-arrow { background:rgba(255,255,255,0.16); color:#fff; }
   .link-inner-arrow svg { width:12px; height:12px; }
@@ -250,6 +250,40 @@ const GLOBAL_WIDGET_CSS = `<style>
   .lv-bar { width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
   .lv-fill { height:100%; background:linear-gradient(90deg,#fff,#8a8a92); border-radius:3px; transition:width 0.6s ease; }
   .lv-xp { font-size:0.62rem; color:rgba(255,255,255,0.4); font-family:'JetBrains Mono',monospace; }
+
+  /* ═══ shared pieces used by the newer widgets ═══ */
+  .w-ph { display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:clamp(9px,2vw,11px);line-height:1.5;opacity:.45;border:1px dashed rgba(255,255,255,.2);border-radius:10px;padding:8px;text-align:center;box-sizing:border-box; }
+  .w-scroll { overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.2) transparent; }
+  .w-scroll::-webkit-scrollbar { width:4px; }
+  .w-scroll::-webkit-scrollbar-thumb { background:rgba(255,255,255,.18); border-radius:2px; }
+  .w-btn { transition:translate .18s ease, filter .18s ease; white-space:nowrap; flex:0 0 auto; max-width:100%; }
+  .w-btn:hover { translate:0 -2px; filter:brightness(1.04); }
+  .w-faq-item { border:1px solid rgba(255,255,255,.1); border-radius:10px; background:rgba(255,255,255,.04); padding:8px 11px; flex-shrink:0; }
+  .w-faq-item summary { cursor:pointer; font-weight:650; font-size:clamp(10px,2.3vw,13px); color:#fff; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .w-faq-item summary::-webkit-details-marker { display:none; }
+  .w-faq-item summary::after { content:'+'; color:rgba(255,255,255,.45); font-weight:700; }
+  .w-faq-item[open] summary::after { content:'-'; }
+  .w-faq-a { font-size:clamp(9px,2vw,12px); color:rgba(255,255,255,.6); line-height:1.55; margin-top:6px; }
+  .w-tl { position:relative; display:flex; gap:10px; padding:0 0 14px 16px; border-left:1.5px solid rgba(255,255,255,.16); }
+  .w-tl:last-child { padding-bottom:0; }
+  .w-tl-dot { position:absolute; left:-5px; top:3px; width:8px; height:8px; border-radius:50%; background:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.12); }
+  .w-tl-when { font-size:clamp(7px,1.7vw,10px); letter-spacing:.13em; text-transform:uppercase; color:rgba(255,255,255,.45); font-family:'JetBrains Mono',monospace; }
+  .w-tl-title { font-size:clamp(10px,2.3vw,13px); font-weight:700; color:#fff; margin-top:1px; }
+  .w-tl-desc { font-size:clamp(9px,2vw,11.5px); color:rgba(255,255,255,.58); line-height:1.5; margin-top:2px; }
+  .w-row, .w-row-link { display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08); text-decoration:none; color:#fff; }
+  .w-row-link:hover { background:rgba(255,255,255,.09); }
+  .w-row-k { font-size:clamp(6.5px,1.5vw,9px); letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.42); min-width:36px; flex-shrink:0; }
+  .w-row-v { font-size:clamp(10px,2.2vw,12.5px); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+  .w-social { width:clamp(30px,8vw,38px); height:clamp(30px,8vw,38px); border-radius:clamp(8px,2.4vw,11px); display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); overflow:hidden; text-decoration:none; transition:translate .18s, background .18s; }
+  .w-social:hover { translate:0 -2px; background:rgba(255,255,255,.14); }
+  .w-social img, .w-social svg { width:60%; height:60%; object-fit:contain; }
+  .w-social-letter { font-size:clamp(10px,2.4vw,13px); font-weight:800; color:#fff; }
+  .w-stat { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 clamp(4px,1.6vw,8px); }
+  .w-stat[data-div] { border-left:1px solid rgba(255,255,255,.12); }
+  .w-stat-v { font-size:clamp(12px,3.2vw,20px); font-weight:800; color:#fff; line-height:1.05; font-variant-numeric:tabular-nums; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .w-stat-k { font-size:clamp(6.5px,1.6vw,9.5px); letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.45); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+  .w-pill { display:inline-flex; align-items:center; padding:clamp(5px,1.6vw,7px) clamp(9px,3vw,13px); border-radius:99px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.13); color:#fff; font-size:clamp(8px,2vw,11.5px); font-weight:650; text-decoration:none; transition:background .18s, translate .18s; }
+  .w-pill:hover { background:rgba(255,255,255,.15); translate:0 -1px; }
 </style>`;
 
 function buildChromaticcCSS(a) {
@@ -485,19 +519,19 @@ function renderWidgetInner(widget, s, ctx) {
       const parts = [];
 
       if (slots.includes('avatar')) {
-        const sz = preset === 'discord-focused' ? '96px' : '88px';
-        parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 16px;">
+        const sz = preset === 'discord-focused' ? 'clamp(52px,20vw,96px)' : 'clamp(48px,18vw,88px)';
+        parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 10px;flex-shrink:0;">
           <img src="${esc(avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.35);box-shadow:0 0 32px rgba(255,255,255,0.2);display:block;">
         </div>`);
       }
       if (slots.includes('name')) {
-        parts.push(`<div style="font-size:1.7rem;font-weight:800;letter-spacing:-0.5px;text-align:center;margin-bottom:10px;color:#fff;">${esc(displayName)}</div>`);
+        parts.push(`<div style="font-size:clamp(18px,5.4vw,27px);font-weight:800;letter-spacing:-0.5px;line-height:1.15;text-align:center;margin-bottom:8px;color:#fff;">${esc(displayName)}</div>`);
       }
       if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
         parts.push(`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges)}</div>`);
       }
       if (slots.includes('tagline') && tagline) {
-        parts.push(`<div style="font-size:.95rem;color:rgba(255,255,255,0.72);text-align:center;line-height:1.55;margin-bottom:14px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
+        parts.push(`<div style="font-size:clamp(11px,2.9vw,15px);color:rgba(255,255,255,0.72);text-align:center;line-height:1.5;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
       }
       if (slots.includes('location') && location) {
         parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.82rem;color:rgba(255,255,255,0.55);margin-bottom:16px;">
@@ -505,7 +539,7 @@ function renderWidgetInner(widget, s, ctx) {
         </div>`);
       }
       if (slots.includes('socials') && socials.length) {
-        parts.push(`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">${socials.map(so => `<a href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" style="width:70%;height:70%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
+        parts.push(`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">${socials.map(so => `<a href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" style="width:clamp(30px,9vw,40px);height:clamp(30px,9vw,40px);border-radius:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" style="width:70%;height:70%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
       }
       if (slots.includes('views')) {
         parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:rgba(255,255,255,0.5);font-weight:600;margin-top:4px;">
@@ -592,6 +626,104 @@ function renderWidgetInner(widget, s, ctx) {
       </a>`;
     }
 
+    /* ═══ BUTTONS / CARDS / LISTS ═══ */
+    case 'button':
+    case 'cta-button':
+    case 'tip-button': {
+      const url = safeHref(rc('url') || rc('href') || '#');
+      const label = rc('label') || 'Open';
+      const variant = s.variant || 'solid';
+      const sizeCss = s.size === 'lg' ? 'padding:13px 22px;font-size:clamp(12px,2.9vw,15px);'
+        : s.size === 'sm' ? 'padding:8px 14px;font-size:clamp(10px,2.2vw,12px);'
+        : 'padding:10px 18px;font-size:clamp(11px,2.5vw,13.5px);';
+      const looks = {
+        solid: 'background:#fff;color:#0a0a0c;border:1px solid #fff;',
+        outline: 'background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6);',
+        ghost: 'background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.16);',
+        dark: 'background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.22);'
+      };
+      const arrow = s.arrow === false ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      return `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
+        <a class="w-btn" href="${esc(url)}"${/^https?:/i.test(url) ? ' target="_blank" rel="noopener"' : ''} style="display:inline-flex;align-items:center;justify-content:center;gap:9px;${sizeCss}border-radius:12px;font-weight:750;letter-spacing:.01em;text-decoration:none;font-family:inherit;max-width:100%;overflow:hidden;${looks[variant] || looks.solid}">${esc(label)}${arrow}</a>
+      </div>`;
+    }
+    case 'note-card': {
+      const accent = s.accent || '#ffffff';
+      return `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:5px;padding:10px 13px;border-left:3px solid ${esc(accent)};border-radius:10px;background:rgba(255,255,255,.05);overflow:auto;box-sizing:border-box;text-align:left;">
+        ${s.title ? `<div style="font-size:clamp(11px,2.4vw,14px);font-weight:750;color:#fff;">${esc(s.title)}</div>` : ''}
+        <div style="font-size:clamp(10px,2.1vw,12.5px);line-height:1.55;color:rgba(255,255,255,.65);">${esc(s.body || '')}</div>
+      </div>`;
+    }
+    case 'faq': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split('|'));
+      if (!rows.length) return `<div class="w-ph">add “question|answer” lines</div>`;
+      return `<div class="w-scroll" style="display:flex;flex-direction:column;gap:6px;width:100%;height:100%;">
+        ${rows.map(([q, a]) => `<details class="w-faq-item"><summary>${esc(q || '')}</summary>${a ? `<div class="w-faq-a">${esc(a)}</div>` : ''}</details>`).join('')}
+      </div>`;
+    }
+    case 'timeline': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split('|'));
+      if (!rows.length) return `<div class="w-ph">add “when|title|detail” lines</div>`;
+      return `<div class="w-scroll" style="width:100%;height:100%;padding-left:3px;text-align:left;">
+        ${rows.map(([when, title, desc], i) => `<div class="w-tl">
+          <span class="w-tl-dot"></span>
+          <div>
+            <div class="w-tl-when">${esc((when || '').trim())}</div>
+            <div class="w-tl-title">${esc((title || '').trim())}</div>
+            ${desc ? `<div class="w-tl-desc">${esc(desc.trim())}</div>` : ''}
+          </div>
+        </div>`).join('')}
+      </div>`;
+    }
+    case 'contact-card': {
+      const rows = [
+        s.email ? { k: 'email', v: s.email, href: 'mailto:' + String(s.email).trim() } : null,
+        s.phone ? { k: 'phone', v: s.phone, href: 'tel:' + String(s.phone).replace(/[^\d+]/g, '') } : null,
+        s.location ? { k: 'where', v: s.location, href: '' } : null,
+        s.website ? { k: 'site', v: String(s.website).replace(/^https?:\/\//i, ''), href: safeHref(s.website) } : null
+      ].filter(Boolean);
+      if (!rows.length) return `<div class="w-ph">set an email, phone or location in the panel</div>`;
+      return `<div class="w-scroll" style="display:flex;flex-direction:column;gap:6px;width:100%;height:100%;text-align:left;">
+        ${rows.map(r => `<${r.href ? 'a href="' + esc(r.href) + '" class="w-row-link"' : 'div class="w-row"'}>${r.href ? '' : ''}<span class="w-row-k">${esc(r.k)}</span><span class="w-row-v">${esc(String(r.v))}</span></${r.href ? 'a' : 'div'}>`).join('')}
+      </div>`;
+    }
+    case 'social-row':
+    case 'socials': {
+      const list = String(s.urls || s.items || '').split(/[\n,]+/).map(u => u.trim()).filter(Boolean).slice(0, 14);
+      if (!list.length) return `<div class="w-ph">add profile links, one per line</div>`;
+      return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:${s.align === 'left' ? 'flex-start' : s.align === 'right' ? 'flex-end' : 'center'};width:100%;height:100%;overflow:hidden;">
+        ${list.map(u => {
+          const icon = getFavicon(u);
+          const initial = (domainOf(u) || '?').charAt(0).toUpperCase();
+          return `<a class="w-social" href="${esc(safeHref(u))}" target="_blank" rel="noopener" title="${esc(domainOf(u) || u)}">${icon || `<span class="w-social-letter">${esc(initial)}</span>`}</a>`;
+        }).join('')}
+      </div>`;
+    }
+    case 'stat-strip': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(':')).slice(0, 6);
+      if (!rows.length) return `<div class="w-ph">add “label:value” lines</div>`;
+      return `<div style="display:flex;align-items:stretch;justify-content:center;width:100%;height:100%;overflow:hidden;">
+        ${rows.map(([label, value], i) => `<div class="w-stat"${i ? ' data-div="1"' : ''}>
+          <div class="w-stat-v">${esc((value || '0').trim())}</div>
+          <div class="w-stat-k">${esc((label || '').trim())}</div>
+        </div>`).join('')}
+      </div>`;
+    }
+    case 'music-links': {
+      const items = [
+        s.spotify ? ['spotify', s.spotify] : null,
+        s.apple ? ['apple music', s.apple] : null,
+        s.youtube ? ['youtube', s.youtube] : null,
+        s.soundcloud ? ['soundcloud', s.soundcloud] : null
+      ].filter(Boolean);
+      if (!items.length) return `<div class="w-ph">add a spotify, apple music or youtube link</div>`;
+      return `<div class="w-scroll" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;align-content:center;justify-content:center;width:100%;height:100%;">
+        ${items.map(([name, url]) => `<a class="w-pill" href="${esc(safeHref(url))}" target="_blank" rel="noopener">${esc(name)}</a>`).join('')}
+      </div>`;
+    }
+    case 'spacer':
+      return `<div style="width:100%;height:100%;"></div>`;
+
     /* ═══ EMBEDS ═══ */
     case 'youtube':
       return `<iframe src="https://www.youtube.com/embed/${esc(s.videoId)}" style="width:100%;height:100%;border:0;border-radius:inherit;" allowfullscreen></iframe>`;
@@ -610,10 +742,10 @@ function renderWidgetInner(widget, s, ctx) {
 
     /* ═══ UTILITY ═══ */
     case 'clock':
-      return `<div id="clk-${widget.id}" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-variant-numeric:tabular-nums;"></div>
-        <script>(function(){const el=document.getElementById('clk-${widget.id}');if(!el)return;function tick(){el.textContent=new Date().toLocaleTimeString('en-US',{hour12:${s.format !== '24h'},second:${s.showSeconds !== false}});}tick();setInterval(tick,1000);})();<\/script>`;
+      return `<div id="clk-${widget.id}" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-variant-numeric:tabular-nums;font-size:clamp(14px,4.4vw,26px);font-weight:700;letter-spacing:-0.01em;"></div>
+        <script>(function(){const el=document.getElementById('clk-${widget.id}');if(!el)return;const o={hour12:${s.format !== '24h'},hour:'2-digit',minute:'2-digit'};${s.showSeconds !== false ? "o.second='2-digit';" : ''}function tick(){el.textContent=new Date().toLocaleTimeString('en-US',o);}tick();setInterval(tick,1000);})();<\/script>`;
     case 'countdown':
-      return `<div id="cd-${widget.id}" data-target="${s.targetDate ? new Date(s.targetDate).getTime() : 0}" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:700;">loading...</div>
+      return `<div id="cd-${widget.id}" data-target="${s.targetDate ? new Date(s.targetDate).getTime() : 0}" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:700;font-size:clamp(12px,3.5vw,20px);font-variant-numeric:tabular-nums;">loading...</div>
         <script>(function(){const el=document.getElementById('cd-${widget.id}');if(!el)return;const t=+el.dataset.target;function tick(){const d=t-Date.now();if(d<=0){el.textContent='passed';return;}const D=Math.floor(d/86400000),H=Math.floor((d%86400000)/3600000),M=Math.floor((d%3600000)/60000),S=Math.floor((d%60000)/1000);el.textContent=D+'d '+H+'h '+M+'m '+S+'s';}tick();setInterval(tick,1000);})();<\/script>`;
     case 'days-counter': {
       const start = new Date(s.startDate);
@@ -621,7 +753,7 @@ function renderWidgetInner(widget, s, ctx) {
       return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;gap:4px;"><span style="font-size:.7rem;opacity:0.6;">${esc(s.label || 'Since')}</span><span style="font-size:1.6rem;font-weight:800;">${days}d</span></div>`;
     }
     case 'visitor-counter':
-      return `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:700;">${(ctx.user.views || 0).toLocaleString()} views</div>`;
+      return `<div style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;font-weight:700;font-size:clamp(12px,3.2vw,18px);">${(ctx.user.views || 0).toLocaleString()}<span style="font-size:.62em;font-weight:600;opacity:.5;text-transform:uppercase;letter-spacing:.12em;">views</span></div>`;
     case 'progress-bar': {
       const pct = Math.min(100, Math.round(((s.value || 0) / (s.max || 100)) * 100));
       return `<div style="display:flex;align-items:center;width:100%;height:100%;box-sizing:border-box;"><div style="width:100%;height:14px;background:rgba(255,255,255,0.1);border-radius:8px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${esc(s.color || '#fff')};border-radius:8px;"></div></div></div>`;
@@ -768,7 +900,7 @@ function renderWidgetInner(widget, s, ctx) {
     case 'tech-stack': {
       const list = toArr(s.items);
       const cols = s.columns || 3;
-      return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;place-items:center;width:100%;height:100%;">${(list.length ? list : ['React','Node','TS']).map(i => `<span style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:5px 11px;border-radius:10px;font-size:.72rem;font-weight:600;">${esc(i)}</span>`).join('')}</div>`;
+      return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);grid-auto-rows:minmax(0,1fr);gap:5px;place-items:center;width:100%;height:100%;overflow:hidden;">${(list.length ? list : ['React','Node','TS']).map(i => `<span style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);padding:4px 9px;border-radius:9px;font-size:clamp(8px,1.9vw,12px);font-weight:650;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(i)}</span>`).join('')}</div>`;
     }
     case 'game-library': {
       const games = toArr(s.games);

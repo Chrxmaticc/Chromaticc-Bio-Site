@@ -874,7 +874,7 @@ body.focus-mode .main{padding-top:16px}
   <div class="dash-tut" id="dashTut">
     <div class="tut-card" data-rv><div class="tut-n">01 / BLOCKS</div><h3>Slash to insert</h3><p>Empty line, press <b>/</b>. Sixty block types, one menu, zero toolbars shouting at you.</p><span class="tut-go" data-tour-jump="1">show me →</span></div>
     <div class="tut-card" data-rv style="--dl:80ms"><div class="tut-n">02 / ORDER</div><h3>Top or bottom, anything else</h3><p>Drag a block by its handle. Drop above, below, top, bottom — or use the block menu.</p><span class="tut-go" data-tour-jump="2">show me →</span></div>
-    <div class="tut-card" data-rv style="--dl:160ms"><div class="tut-n">03 / PAGES</div><h3>Not just one page</h3><p>A tabbed site like bhoppi.ng in one click: projects, stack, music, links, setup.</p><span class="tut-go" data-tour-jump="4">show me →</span></div>
+    <div class="tut-card" data-rv style="--dl:160ms"><div class="tut-n">03 / PAGES</div><h3>Not just one page</h3><p>A tabbed site in one click: projects, stack, music, links, setup.</p><span class="tut-go" data-tour-jump="4">show me →</span></div>
   </div>
 
   <div class="grid-3">
@@ -920,7 +920,7 @@ body.focus-mode .main{padding-top:16px}
   <div class="page-header">
     <div><h1>Editor</h1><p>// drag widgets anywhere. changes auto-save.</p></div>
     <div class="header-actions">
-      <button class="btn btn-outline" id="editorWokeBtn" type="button">link preset</button>
+      <button class="btn btn-outline" id="editorSmBtn" type="button">sm preset</button>
       <button class="btn btn-outline" id="editorReloadBtn" type="button">reload</button>
       <button class="btn btn-outline" id="editorClearBtn" type="button">clear</button>
       <button class="btn btn-primary" id="editorSaveBtn" type="button">save layout</button>
@@ -1031,9 +1031,9 @@ body.focus-mode .main{padding-top:16px}
   </div>
   <div class="panel" data-rv>
     <div class="panel-head"><div class="panel-title">Tabbed site template</div></div>
-    <p style="font-size:.8rem;color:var(--muted);line-height:1.6;max-width:62ch;">A bhoppi.ng-style profile: home with badges and socials, then projects, stack, music, links, setup — built from your profile data, no Spotify embed. Apply it and edit the copy.</p>
+    <p style="font-size:.8rem;color:var(--muted);line-height:1.6;max-width:62ch;">A tabbed profile: home with badges and socials, then projects, stack, music, links, setup — built from your profile data, no Spotify embed. Apply it and edit the copy.</p>
     <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-primary" id="applyBhopBtn" type="button">apply bhop template</button>
+      <button class="btn btn-primary" id="applyStarterBtn" type="button">apply starter template</button>
       <button class="btn btn-outline" data-goto="templates" type="button">all templates</button>
     </div>
   </div>
@@ -1306,10 +1306,22 @@ const $ = (s,c) => (c||document).querySelector(s);
 const $$ = (s,c) => Array.from((c||document).querySelectorAll(s));
 const BOT_URL = 'https://chronic-bot.onrender.com';
 
-const token = localStorage.getItem('chromaticc_token');
+/* sessions are httpOnly cookies now: nothing secret is ever kept in localStorage */
+localStorage.removeItem('chromaticc_token');
 const currentUser = JSON.parse(localStorage.getItem('chromaticc_user') || '{}');
-if (!token || !currentUser.username) { window.location.href = '/accounts.html?force=1'; return; }
+if (!currentUser.username) { window.location.href = '/accounts.html?force=1'; return; }
 const profileUrl = '/' + currentUser.username;
+
+/* the cookie is the only proof of login, so confirm it once with the server */
+fetch('/api/verify', { credentials: 'include', cache: 'no-store' }).then(r => {
+  if (!r.ok) throw new Error('unauthorized');
+  return r.json();
+}).then(d => {
+  if (d && d.user) localStorage.setItem('chromaticc_user', JSON.stringify(d.user));
+}).catch(() => {
+  localStorage.removeItem('chromaticc_user');
+  window.location.href = '/accounts.html?force=1';
+});
 
 $('#userInitial').textContent = (currentUser.username || 'C').charAt(0).toUpperCase();
 $('#userName').textContent = currentUser.username;
@@ -1386,7 +1398,8 @@ function markDirty(){ isDirty = true; const s = $('#saveStatus'); s.textContent 
 function markSaved(){ isDirty = false; const s = $('#saveStatus'); s.textContent = 'saved'; s.classList.remove('dirty'); }
 
 async function apiFetch(url, opts = {}){
-  const headers = { ...(opts.headers || {}), 'Authorization': 'Bearer ' + token };
+  /* the session is an httpOnly cookie, so there is no token to attach here */
+  const headers = { ...(opts.headers || {}) };
   const res = await fetch(url, { ...opts, headers, credentials: 'include' });
   if (res.status === 401) {
     localStorage.removeItem('chromaticc_token');
@@ -1447,6 +1460,15 @@ const widgetTypes = [
   { category:'Media', type:'image-carousel', name:'Image Carousel', defaults:{images:'', interval:3500} },
   { category:'Links', type:'link-list', name:'Link List', isContainer:true, defaults:{} },
   { category:'Links', type:'link-embed', name:'Link', defaults:{url:'', label:'My Link', iconUrl:'', description:''} },
+  { category:'Links', type:'button', name:'Button', defaults:{label:'open link', url:'', variant:'solid', size:'md', arrow:true} },
+  { category:'Links', type:'social-row', name:'Social Icons', defaults:{urls:'https://github.com/\nhttps://discord.com/\nhttps://x.com/', align:'center'} },
+  { category:'Links', type:'music-links', name:'Music Links', defaults:{spotify:'', apple:'', youtube:'', soundcloud:''} },
+  { category:'Text', type:'note-card', name:'Note Card', defaults:{title:'note', body:'a short callout.', accent:'#ffffff'} },
+  { category:'Text', type:'faq', name:'FAQ', defaults:{items:'what do you do?|one line about it.\nhow do i reach you?|the links above.'} },
+  { category:'Text', type:'timeline', name:'Timeline', defaults:{items:'2026|now|what you are on\n2024|before|what came before'} },
+  { category:'Profile', type:'contact-card', name:'Contact Card', defaults:{email:'', phone:'', location:'', website:''} },
+  { category:'Utility', type:'stat-strip', name:'Stat Strip', defaults:{items:'followers:0\nprojects:0\nstars:0'} },
+  { category:'Decoration', type:'spacer', name:'Spacer', defaults:{} },
   { category:'Embeds', type:'youtube', name:'YouTube', defaults:{videoId:''} },
   { category:'Embeds', type:'spotify', name:'Spotify', defaults:{uri:''} },
   { category:'Embeds', type:'twitch', name:'Twitch', defaults:{channel:''} },
@@ -1617,14 +1639,45 @@ function buildWidgetStyle(w){
   else css += `border:none;`;
   css += `border-radius:${b.radius ?? 0}px;padding:${st.padding ?? 0}px;z-index:${st.zIndex ?? 1};`;
   css += `font-family:${ty.family};font-size:${ty.size}px;font-weight:${ty.weight};letter-spacing:${ty.spacing}px;line-height:${ty.lineHeight};text-align:${ty.align};color:${ty.color};`;
+  if (sh.type === 'soft') css += 'box-shadow:0 8px 24px rgba(0,0,0,0.35);';
+  else if (sh.type === 'hard') css += 'box-shadow:4px 4px 0 rgba(0,0,0,0.6);';
+  else if (sh.type === 'glow') css += `box-shadow:0 0 ${sh.blur || 24}px ${sh.color || 'rgba(255,255,255,0.5)'};`;
+  else if (sh.type === 'custom') css += `box-shadow:${sh.x || 0}px ${sh.y || 8}px ${sh.blur || 24}px ${sh.color || 'rgba(0,0,0,0.4)'};`;
   return css;
 }
+
+/* animation + hover classes for the canvas preview, kept in step with the public page */
+(function ensureWidgetFx(){
+  if (document.getElementById('chromaWidgetFx')) return;
+  const el = document.createElement('style');
+  el.id = 'chromaWidgetFx';
+  el.textContent = `
+    .w-anim-float{animation:wFloat 4s ease-in-out infinite}
+    .w-anim-pulse{animation:wPulse 2.4s ease-in-out infinite}
+    .w-anim-shimmer{animation:wShimmer 4s linear infinite;background-size:300% 300%!important}
+    .w-anim-wobble{animation:wWobble 3s ease-in-out infinite}
+    .w-anim-glitch{animation:wGlitch 2.5s steps(2,end) infinite}
+    @keyframes wFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
+    @keyframes wPulse{0%,100%{opacity:1}50%{opacity:.75}}
+    @keyframes wShimmer{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+    @keyframes wWobble{0%,100%{rotate:-1deg}50%{rotate:1deg}}
+    @keyframes wGlitch{0%,100%{transform:translate(0)}20%{transform:translate(-1px,1px)}40%{transform:translate(1px,-1px)}60%{transform:translate(-1px,-1px)}80%{transform:translate(1px,1px)}}
+    .w-hover-lift:hover{translate:0 -4px;transition:translate .25s ease}
+    .w-hover-scale:hover{scale:1.03;transition:scale .25s ease}
+    .w-hover-glow:hover{box-shadow:0 0 32px rgba(255,255,255,.5)!important;transition:box-shadow .25s ease}
+    .w-hover-tilt:hover{rotate:-1.5deg;transition:rotate .3s ease}
+  `;
+  document.head.appendChild(el);
+})();
 
 function renderFreeCanvas(){
   canvas.querySelectorAll('.canvas-widget').forEach(el => el.remove());
   layout.forEach(w => {
     const el = document.createElement('div');
-    el.className = 'canvas-widget';
+    const fx = [];
+    if (w.style && w.style.hover && w.style.hover !== 'none') fx.push('w-hover-' + w.style.hover);
+    if (w.style && w.style.animation && w.style.animation !== 'none') fx.push('w-anim-' + w.style.animation);
+    el.className = 'canvas-widget' + (fx.length ? ' ' + fx.join(' ') : '');
     el.dataset.id = w.id;
     el.style.left = w.x + '%';
     el.style.top = w.y + '%';
@@ -1786,6 +1839,13 @@ function selectWidget(id, keepTab){
     <button type="button" class="preset-btn" data-preset="solid">solid</button>
     <button type="button" class="preset-btn" data-preset="outline">outline</button>
   </div>`;
+  html += `<div class="style-section">gradients</div>`;
+  html += `<div class="preset-row">
+    <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,#ffffff,#b8b8c2)">silver</button>
+    <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,#2a2a31,#4a4a55)">graphite</button>
+    <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,#101014,#2c2c35)">night</button>
+    <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.02))">sheen</button>
+  </div>`;
   html += `<div class="style-section">background</div>`;
   html += `<div class="style-row"><label>type</label><select data-style="bg.type">${['glass','none','color','gradient','image'].map(v=>`<option value="${v}" ${st.bg.type===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   if (st.bg.type === 'color') html += `<div class="style-row"><label>color</label><input type="color" data-style="bg.value" value="${st.bg.value||'#000000'}"></div>`;
@@ -1806,6 +1866,17 @@ function selectWidget(id, keepTab){
   html += `<div class="style-row"><label>weight</label><select data-style="typography.weight">${[300,400,500,600,700,800,900].map(v=>`<option value="${v}" ${st.typography.weight==v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   html += `<div class="style-row"><label>align</label><select data-style="typography.align">${['left','center','right','justify'].map(v=>`<option value="${v}" ${st.typography.align===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   html += `<div class="style-row"><label>color</label><input type="color" data-style="typography.color" value="${rgbToHex(st.typography.color)}"></div>`;
+  html += `<div class="style-row"><label>tracking</label><input type="number" step="0.25" data-style="typography.spacing" value="${st.typography.spacing ?? 0}"></div>`;
+  html += `<div class="style-row"><label>line height</label><input type="number" step="0.05" data-style="typography.lineHeight" value="${st.typography.lineHeight ?? 1.4}"></div>`;
+  html += `<div class="style-row"><label>text effect</label><select data-style="textEffect">${['none','gradient','neon','glitch','shimmer'].map(v=>`<option value="${v}" ${st.textEffect===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+  html += `<div class="style-section">shadow</div>`;
+  html += `<div class="style-row"><label>type</label><select data-style="shadow.type">${['none','soft','hard','glow','custom'].map(v=>`<option value="${v}" ${(st.shadow||{}).type===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+  html += `<div class="style-row"><label>color</label><input type="color" data-style="shadow.color" value="${rgbToHex((st.shadow||{}).color)}"></div>`;
+  html += `<div class="style-row"><label>blur</label><input type="range" min="0" max="80" data-style="shadow.blur" value="${(st.shadow||{}).blur ?? 24}"></div>`;
+  if ((st.shadow || {}).type === 'custom') {
+    html += `<div class="style-row"><label>x</label><input type="number" data-style="shadow.x" value="${(st.shadow||{}).x ?? 0}"></div>`;
+    html += `<div class="style-row"><label>y</label><input type="number" data-style="shadow.y" value="${(st.shadow||{}).y ?? 8}"></div>`;
+  }
   html += `<div class="style-section">animation</div>`;
   html += `<div class="style-row"><label>loop</label><select data-style="animation">${['none','float','pulse','shimmer','wobble','glitch'].map(v=>`<option value="${v}" ${st.animation===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   html += `<div class="style-row"><label>hover</label><select data-style="hover">${['none','lift','scale','glow'].map(v=>`<option value="${v}" ${st.hover===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
@@ -1884,6 +1955,13 @@ function selectWidget(id, keepTab){
       if (p === 'outline') { w.style.bg = { type:'none', value:'', blur:0, opacity:1 }; w.style.border = { width:1.5, color:'#ffffff', style:'solid', radius:14 }; }
       markDirty();
       selectWidget(id, 'style');
+      renderCanvas();
+    };
+  });
+  settingsPanel.querySelectorAll('[data-grad]').forEach(btn => {
+    btn.onclick = () => {
+      w.style.bg = { type:'gradient', value: btn.dataset.grad, blur:12, opacity:1 };
+      markDirty();
       renderCanvas();
     };
   });
@@ -2106,7 +2184,7 @@ const TOUR_STEPS = [
   { view:'editor', focus:'#docShell', title:'the doc is the editor', body:'Click a line and write. Press <b>/</b> on an empty line for sixty block types. The ⠿ handle drags, ⋮ opens the block menu — no toolbar screaming at you.' },
   { view:'editor', focus:'#modeSeg', title:'or break the grid', body:'Flip to <b>free</b> and the same blocks become a canvas: move, resize, rotate, wire. Same save, same page.' },
   { view:'pages', focus:'#pagesGrid', title:'not just one page', body:'Every page you add becomes a tab at <b>/you/slug</b>. Reorder them, rename them, delete them. All free, no page tier.' },
-  { view:'templates', focus:'#templateGrid', title:'bhop, in one click', body:'A tabbed site like bhoppi.ng built from your profile: home, projects, stack, music, links, setup. No Spotify required.' }
+  { view:'templates', focus:'#templateGrid', title:'starter, in one click', body:'A tabbed site built from your profile: home, projects, stack, music, links, setup. No Spotify required.' }
 ];
 let tourIdx = 0;
 function tourRender(){
@@ -2173,7 +2251,7 @@ $('#editorClearBtn').onclick = () => {
   markDirty();
 };
 
-$('#editorWokeBtn').onclick = () => {
+$('#editorSmBtn').onclick = () => {
   if (!confirm('replace current layout with link preset?')) return;
   layout = [
     { id:'w1', type:'profile-card', x:22, y:8, w:56, h:20, rotation:0, style:deepClone(WIDGET_STYLE_DEFAULTS), settings:{preset:'minimal', slots:'avatar,name,badges,tagline'}, children:[] },
@@ -2647,7 +2725,7 @@ const templates = {
     { type:'profile-card', x:15, y:10, w:70, h:45, settings:{preset:'minimal', slots:'avatar,name,badges,tagline,socials'} },
     { type:'discord-presence', x:15, y:60, w:70, h:14, settings:{showStatusDot:true, showSpotify:true, showActivity:true} }
   ] },
-  woke: { title: 'Woke', desc: 'Centered, numbered links', layout: [
+  sm: { title: 'sm', desc: 'Centered, numbered links', layout: [
     { type:'profile-card', x:22, y:8, w:56, h:20, settings:{preset:'minimal', slots:'avatar,name,badges,tagline'}, isContainer:true, children:[] },
     { type:'text', x:18, y:30, w:64, h:6, settings:{content:'don\'t cry, you\'re pretty :)'} },
     { type:'link-list', x:18, y:40, w:64, h:30, settings:{}, children:[] },
@@ -2659,8 +2737,8 @@ const templates = {
     { type:'tech-stack', x:10, y:45, w:38, h:20, settings:{items:'React,Node,TS', columns:2} },
     { type:'github-stats', x:52, y:45, w:38, h:20, settings:{username:''} }
   ] },
-  bhop: {
-    title: 'bhop',
+  starter: {
+    title: 'starter',
     desc: 'Tabbed profile \u2014 home, projects, stack, music, links, setup',
     homeTitle: 'home',
     personalise: true,
@@ -2939,13 +3017,13 @@ $('#deleteAccountBtn').onclick = async () => {
 };
 $('#logoutAllBtn').onclick = async () => {
   if (!confirm('log out everywhere?')) return;
-  try { await fetch('/api/logout-all', { method:'POST', headers:{'Authorization':'Bearer '+token}, credentials:'include' }); } catch(e){}
+  try { await fetch('/api/logout-all', { method:'POST', credentials:'include' }); } catch(e){}
   localStorage.clear();
   window.location.href = '/accounts.html';
 };
 $('#logoutBtn').onclick = async () => {
   if (!confirm('log out?')) return;
-  try { await fetch('/api/logout', { method:'POST', headers:{'Authorization':'Bearer '+token}, credentials:'include' }); } catch(e){}
+  try { await fetch('/api/logout', { method:'POST', credentials:'include' }); } catch(e){}
   localStorage.clear();
   window.location.href = '/accounts.html';
 };
@@ -3006,7 +3084,7 @@ const baseCommands = [
   { label:'add a page', action:() => { switchView('pages'); setTimeout(() => { const i = $('#newPageTitle'); if (i) i.focus(); }, 300); }, hint:'action' },
   { label:'doc mode', action:() => { switchView('editor'); setSurface('doc'); }, hint:'editor' },
   { label:'free canvas mode', action:() => { switchView('editor'); setSurface('free'); }, hint:'editor' },
-  { label:'apply bhop template', action:() => applyTemplate('bhop'), hint:'template' },
+  { label:'apply starter template', action:() => applyTemplate('starter'), hint:'template' },
   { label:'go to templates', action:() => switchView('templates'), hint:'view' },
   { label:'go to seo', action:() => switchView('seo'), hint:'view' },
   { label:'go to settings', action:() => switchView('settings'), hint:'view' },
@@ -3027,7 +3105,7 @@ const baseCommands = [
   { label:'insert quote', action:() => { switchView('editor'); setSurface('doc'); insertQuick('quote', layout.length); }, hint:'block' },
   { label:'insert divider', action:() => { switchView('editor'); setSurface('doc'); insertQuick('divider', layout.length); }, hint:'block' },
   { label:'clear canvas', action:() => $('#editorClearBtn').click(), hint:'danger' },
-  { label:'apply woke preset', action:() => $('#editorWokeBtn').click(), hint:'action' },
+  { label:'apply sm preset', action:() => $('#editorSmBtn').click(), hint:'action' },
   { label:'toggle theme', action:() => $('#themeToggle').click(), hint:'action' },
   { label:'log out', action:() => $('#logoutBtn').click(), hint:'danger' }
 ];
@@ -3349,6 +3427,35 @@ function docPreview(w){
       return '<div style="max-width:320px;"><div style="height:8px;border-radius:99px;background:var(--fill-3);overflow:hidden;"><div style="height:100%;width:' + v + '%;background:var(--ink);"></div></div><small style="font-size:.58rem;color:var(--muted-2);font-family:JetBrains Mono,monospace;">' + v + '%</small></div>';
     }
     case 'code': return '<div class="db-embed"><b>code</b><span>custom html \u00b7 ' + String(s.html || '').length + ' chars \u00b7 sandboxed</span></div>';
+    case 'button': return '<div class="db-embed"><b>button</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="button label">' + esc(s.label || '') + '</span></div>';
+    case 'note-card': return '<div class="db-embed"><b>note</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="body" data-ph="note body">' + esc(s.body || '') + '</span></div>';
+    case 'faq': {
+      const n = String(s.items || '').split('\n').filter(l => l.trim()).length;
+      return '<div class="db-embed"><b>faq</b><span>' + n + ' question' + (n === 1 ? '' : 's') + '</span></div>';
+    }
+    case 'timeline': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean);
+      return '<div class="db-embed"><b>timeline</b><span>' + rows.length + ' entr' + (rows.length === 1 ? 'y' : 'ies') + '</span></div>';
+    }
+    case 'contact-card': {
+      const parts = [s.email, s.phone, s.location, s.website].filter(Boolean);
+      return '<div class="db-embed"><b>contact</b><span>' + (parts.length ? esc(parts.join(' \u00b7 ')) : 'set email / phone / location') + '</span></div>';
+    }
+    case 'social-row': case 'socials': {
+      const n = String(s.urls || s.items || '').split(/[\n,]+/).filter(l => l.trim()).length;
+      return '<div class="db-embed"><b>socials</b><span>' + n + ' icon' + (n === 1 ? '' : 's') + '</span></div>';
+    }
+    case 'stat-strip': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 4);
+      return rows.length
+        ? '<div class="db-chips">' + rows.map(r => { const [k, v] = r.split(':'); return '<span class="db-chip">' + esc((v || '0').trim()) + ' ' + esc((k || '').trim()) + '</span>'; }).join('') + '</div>'
+        : '<div class="db-ph">stat strip \u00b7 label:value lines</div>';
+    }
+    case 'music-links': {
+      const names = ['spotify', 'apple', 'youtube', 'soundcloud'].filter(k => s[k]);
+      return '<div class="db-chips">' + (names.length ? names.map(n => '<span class="db-chip">' + esc(n) + '</span>').join('') : '<span class="db-chip">no links yet</span>') + '</div>';
+    }
+    case 'spacer': return '<div class="db-ph">spacer \u00b7 empty space</div>';
     case 'shape': return '<div style="width:80px;height:80px;border-radius:' + (s.shape === 'circle' ? '50%' : '12px') + ';background:var(--fill-3);border:1px solid var(--border-strong);"></div>';
     case 'flip-card': return '<div class="db-embed"><b>flip card</b><span>' + esc(s.front || '') + ' \u2192 ' + esc(s.back || '') + '</span></div>';
     default: return '<div class="db-ph">' + esc(blockName(w.type)) + ' block \u00b7 edit it in the panel \u2192</div>';
@@ -3366,7 +3473,24 @@ function docBlock(w, i){
     '<button class="doc-more" type="button" aria-label="Block menu">\u22ee</button>';
 
   const body = el.querySelector('.doc-body');
-  body.addEventListener('click', e => { if (!e.target.isContentEditable && w.id !== selectedId) selectWidget(w.id); });
+  /* click anywhere on the block — padding, gaps, the label row — and you are
+     already typing in it, with the caret where the pointer landed */
+  el.addEventListener('click', e => {
+    if (e.target.closest('.doc-grip, .doc-plus, .doc-more, a, input, select, textarea')) return;
+    const edit = body.querySelector('[contenteditable]');
+    if (edit && !e.target.closest('[contenteditable]')) {
+      edit.focus();
+      try {
+        const range = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        if (range && edit.contains(range.startContainer)) sel.addRange(range);
+        else { const r = document.createRange(); r.selectNodeContents(edit); r.collapse(false); sel.addRange(r); }
+      } catch (err) {}
+      e.preventDefault();
+    }
+    if (w.id !== selectedId) selectWidget(w.id);
+  });
 
   body.querySelectorAll('[contenteditable]').forEach(edit => {
     const field = edit.dataset.field;
@@ -3858,7 +3982,7 @@ paintFreeType();
   const host = document.getElementById(id);
   if (!host) return;
   host.addEventListener('click', e => {
-    if (e.target !== host) return;
+    if (e.target !== host && !e.target.closest('.doc-empty')) return;
     if (document.querySelector('.slash-menu')) return;
     const view = document.getElementById('view-editor');
     if (!view || !view.classList.contains('active')) return;
@@ -3908,8 +4032,8 @@ const pagesAddBtn = $('#pagesAddBtn');
 if (pagesAddBtn) pagesAddBtn.onclick = () => { const i = $('#newPageTitle'); if (i) { i.focus(); i.scrollIntoView({ block:'center', behavior:'smooth' }); } };
 const pagesSaveBtn = $('#pagesSaveBtn');
 if (pagesSaveBtn) pagesSaveBtn.onclick = () => saveLayout();
-const applyBhopBtn = $('#applyBhopBtn');
-if (applyBhopBtn) applyBhopBtn.onclick = () => applyTemplate('bhop');
+const applyStarterBtn = $('#applyStarterBtn');
+if (applyStarterBtn) applyStarterBtn.onclick = () => applyTemplate('starter');
 
 /* ═══ TEMPLATES (including a tabbed one) ═══ */
 function normBlock(w){
@@ -4060,7 +4184,7 @@ $('#refreshBtn').onclick = () => loadEverything(true);
     toolbar.querySelectorAll('.canvas-count').forEach(el => el.remove());
     menu.appendChild(toolbar);
   }
-  ['editorWokeBtn', 'editorReloadBtn', 'editorClearBtn'].forEach(id => {
+  ['editorSmBtn', 'editorReloadBtn', 'editorClearBtn'].forEach(id => {
     const el = document.getElementById(id);
     if (el && menu) { el.classList.add('toolbar-btn'); menu.appendChild(el); }
   });

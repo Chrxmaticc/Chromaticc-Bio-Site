@@ -8,12 +8,23 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth } from './_lib.js';
+import { pool, requireAuth, readRawToken } from './_lib.js';
 
-/* ───────── read a user from a bearer token ───────── */
+/* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
-  const token = req.headers.authorization?.split(' ')[1];
+  const token = readRawToken(req);
   if (!token) return null;
+  try {
+    const s = await pool.query(
+      `SELECT u.id, u.username, u.profile_data, u.created_at
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token = $1 AND s.expires_at > NOW() LIMIT 1`,
+      [token]
+    );
+    if (s.rows[0]) return s.rows[0];
+  } catch (err) {
+    console.error('[auth] session lookup failed:', err.message);
+  }
   const userRes = await pool.query(
     'SELECT id, username, profile_data, created_at FROM users WHERE token = $1 LIMIT 1',
     [token]

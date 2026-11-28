@@ -329,9 +329,9 @@ function clearToken() {
   localStorage.removeItem('chromaticc_token');
   localStorage.removeItem('chromaticc_user');
 }
-function saveSession(token, user) {
+/* the session token stays in the server's httpOnly cookie — never in localStorage */
+function saveSession(user) {
   clearToken();
-  localStorage.setItem('chromaticc_token', token);
   localStorage.setItem('chromaticc_user', JSON.stringify(user));
 }
 
@@ -389,14 +389,10 @@ tabSignup.addEventListener('click', () => {
     return;
   }
 
-  const token = localStorage.getItem('chromaticc_token');
-  if (!token) return;
+  localStorage.removeItem('chromaticc_token');
 
   try {
-    const r = await fetch(VERIFY_URL, {
-      headers: { 'Authorization': 'Bearer ' + token },
-      credentials: 'include'
-    });
+    const r = await fetch(VERIFY_URL, { credentials: 'include', cache: 'no-store' });
 
     if (r.ok) {
       const data = await r.json();
@@ -439,7 +435,7 @@ loginForm.addEventListener('submit', async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Login failed');
 
-    saveSession(data.token, data.user);
+    saveSession(data.user);
     showBanner('welcome back. redirecting…');
     setTimeout(() => { window.location.href = '/dashboard.html'; }, 300);
   } catch (err) {
@@ -481,7 +477,7 @@ signupForm.addEventListener('submit', async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Signup failed');
 
-    saveSession(data.token, data.user);
+    saveSession(data.user);
     showBanner('page created. redirecting…');
     setTimeout(() => { window.location.href = '/dashboard.html'; }, 300);
   } catch (err) {
