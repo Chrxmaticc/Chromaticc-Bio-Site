@@ -3348,7 +3348,7 @@ function docPreview(w){
       const v = Math.max(0, Math.min(100, parseInt(s.value) || 0));
       return '<div style="max-width:320px;"><div style="height:8px;border-radius:99px;background:var(--fill-3);overflow:hidden;"><div style="height:100%;width:' + v + '%;background:var(--ink);"></div></div><small style="font-size:.58rem;color:var(--muted-2);font-family:JetBrains Mono,monospace;">' + v + '%</small></div>';
     }
-    case 'code': return '<div class="db-embed"><b>code</b><span>custom html \u00b7 ' + String(s.html || '').length + ' chars</span></div>';
+    case 'code': return '<div class="db-embed"><b>code</b><span>custom html \u00b7 ' + String(s.html || '').length + ' chars \u00b7 sandboxed</span></div>';
     case 'shape': return '<div style="width:80px;height:80px;border-radius:' + (s.shape === 'circle' ? '50%' : '12px') + ';background:var(--fill-3);border:1px solid var(--border-strong);"></div>';
     case 'flip-card': return '<div class="db-embed"><b>flip card</b><span>' + esc(s.front || '') + ' \u2192 ' + esc(s.back || '') + '</span></div>';
     default: return '<div class="db-ph">' + esc(blockName(w.type)) + ' block \u00b7 edit it in the panel \u2192</div>';

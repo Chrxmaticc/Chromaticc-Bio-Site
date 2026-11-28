@@ -17,6 +17,13 @@ function toArr(v) {
   if (typeof v === 'string') return v.split(',').map(s => s.trim()).filter(Boolean);
   return [];
 }
+/* only real links: a widget url must never run script in the page origin */
+function safeHref(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '#';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return /^(https?:\/\/|mailto:|tel:)/i.test(raw) ? raw : '#';
+  return raw;
+}
 function domainOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); }
   catch { return url || ''; }
@@ -498,7 +505,7 @@ function renderWidgetInner(widget, s, ctx) {
         </div>`);
       }
       if (slots.includes('socials') && socials.length) {
-        parts.push(`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">${socials.map(so => `<a href="${esc(so.url)}" target="_blank" rel="noopener" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" style="width:70%;height:70%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
+        parts.push(`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">${socials.map(so => `<a href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" style="width:70%;height:70%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
       }
       if (slots.includes('views')) {
         parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:rgba(255,255,255,0.5);font-weight:600;margin-top:4px;">
@@ -573,7 +580,7 @@ function renderWidgetInner(widget, s, ctx) {
         const fav = getFavicon(url);
         iconHTML = fav || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="opacity:0.7;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20 15.3 15.3 0 010-20z"/></svg>`;
       }
-      return `<a class="link-inner" href="${esc(url)}" target="_blank" rel="noopener">
+      return `<a class="link-inner" href="${esc(safeHref(url))}" target="_blank" rel="noopener">
         <div class="link-inner-avatar">${iconHTML}</div>
         <div class="link-inner-body">
           <div class="link-inner-name">${esc(label)}</div>
@@ -820,17 +827,22 @@ function renderWidgetInner(widget, s, ctx) {
 
     /* ═══ ADVANCED ═══ */
     case 'code': {
-      const html = s.html || '';
-      const css = s.css || '';
-      const js = s.js || '';
+      const html = String(s.html || '');
+      const css = String(s.css || '');
+      const js = String(s.js || '');
       if (!html && !css && !js) return `<div style="width:100%;height:100%;"></div>`;
-      const safeJs = String(js).replace(/<\/script>/gi, '<\\/script>');
-      const wrappedJs = safeJs ? `try { ${safeJs} } catch(e) { console.error('[code-widget]', e); }` : '';
-      return `<div style="width:100%;height:100%;position:relative;">
-        ${css ? `<style>${css}</style>` : ''}
-        ${html}
-        ${wrappedJs ? `<script>${wrappedJs}<\/script>` : ''}
-      </div>`;
+      /* Sandboxed on purpose: srcdoc + sandbox="allow-scripts" (and no allow-same-origin)
+         gives the widget an opaque origin, so it cannot read this page's localStorage
+         (chromaticc_token), cookies or DOM, and cannot navigate the top window or submit forms. */
+      const doc = '<!doctype html><html><head><meta charset="utf-8">' +
+        '<style>html,body{margin:0;min-height:100%;background:transparent;color:#fff;' +
+        'font-family:Inter,system-ui,sans-serif;box-sizing:border-box}' +
+        '*,*::before,*::after{box-sizing:border-box}a{color:inherit}</style>' +
+        (css ? '<style>' + css + '</style>' : '') +
+        '</head><body>' + html +
+        (js ? '<script>' + js + '</script>' : '') +
+        '</body></html>';
+      return `<iframe class="chroma-code-frame" title="custom code widget" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts" style="width:100%;height:100%;min-height:40px;border:0;display:block;background:transparent;" srcdoc="${esc(doc)}"></iframe>`;
     }
     case 'custom-cursor':
       return `<style>body{cursor:url('${esc(s.url)}'),auto;}</style>`;
