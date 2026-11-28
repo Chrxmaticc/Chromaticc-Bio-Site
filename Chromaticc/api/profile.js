@@ -865,13 +865,35 @@ function renderWidgetInner(widget, s, ctx) {
 
 /* ═════════ MAIN HANDLER ═════════ */
 export default async function handler(req, res) {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  /* ── wildcard usernames: chrx.chromati.cc.cd → /chrx ── */
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+  const hostname = hostHeader.split(':')[0].toLowerCase();
+  const wildcardBases = String(process.env.PROFILE_WILDCARD_DOMAINS || 'chromati.cc.cd')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  const reservedSubs = new Set(['www', 'api', 'app', 'admin', 'dashboard', 'mail', 'cdn', 'assets', 'static', 'report', 'account', 'accounts']);
+  let subdomainUser = '';
+  for (const base of wildcardBases) {
+    if (!hostname.endsWith('.' + base)) continue;
+    const sub = hostname.slice(0, hostname.length - base.length - 1);
+    if (!sub || sub.includes('.') || reservedSubs.has(sub)) continue;
+    subdomainUser = sub;
+    break;
+  }
+  const onSubdomain = !!subdomainUser;
+
+  const url = new URL(req.url, `http://${hostHeader || 'localhost'}`);
   const segments = url.pathname.split('/').filter(Boolean);
 
-  if (segments.length < 1 || segments.length > 2) { res.statusCode = 404; return res.end(); }
-
-  const slug = decodeURIComponent(segments[0]).toLowerCase();
-  const pageSlug = segments[1] ? decodeURIComponent(segments[1]).toLowerCase() : '';
+  let slug, pageSlug;
+  if (onSubdomain) {
+    if (segments.length > 1) { res.statusCode = 404; return res.end(); }
+    slug = subdomainUser.replace(/[^a-z0-9_.-]/g, '');
+    pageSlug = segments[0] ? decodeURIComponent(segments[0]).toLowerCase() : '';
+  } else {
+    if (segments.length < 1 || segments.length > 2) { res.statusCode = 404; return res.end(); }
+    slug = decodeURIComponent(segments[0]).toLowerCase();
+    pageSlug = segments[1] ? decodeURIComponent(segments[1]).toLowerCase() : '';
+  }
 
   try {
     let userRow = null;
@@ -1008,7 +1030,9 @@ export default async function handler(req, res) {
     const widgetsHTML = widgets.map(w => renderWidget(w, ctx)).join('\n');
 
     /* ── pages: every page lives on one deck you can scroll, swipe or arrow through ── */
-    const basePath = '/' + encodeURIComponent(userRow.username);
+    const basePath = onSubdomain ? '' : '/' + encodeURIComponent(userRow.username);
+    const deckDirection = ['up', 'down', 'left', 'right'].includes(String(settings.deckDirection)) ? String(settings.deckDirection) : 'down';
+    const deckGlyph = { down: '&#8595;', up: '&#8593;', left: '&#8592;', right: '&#8594;' }[deckDirection];
     const deckEntries = [{ slug: '', title: settings.homeTitle || 'home', widgets: Array.isArray(layoutData.layout) ? layoutData.layout : [] }]
       .concat(sitePages.map(p => ({
         slug: String(p.slug).toLowerCase(),
@@ -1019,26 +1043,42 @@ export default async function handler(req, res) {
     const deckMode = sitePages.length > 0;
     const pageNavHTML = sitePages.length && settings.pageNav !== 'off'
       ? `<nav class="pnav" aria-label="Pages">
-          <a class="pnav-brand" href="${basePath}">${esc(profileData.displayName || userRow.username)}</a>
+          <a class="pnav-brand" href="${basePath || '/'}">${esc(profileData.displayName || userRow.username)}</a>
           <div class="pnav-tabs">
-            <a class="pnav-tab${activePage ? '' : ' on'}" data-deck="0" href="${basePath}">home</a>
+            <a class="pnav-tab${activePage ? '' : ' on'}" data-deck="0" href="${basePath || '/'}">home</a>
             ${sitePages.map((p, i) => `<a class="pnav-tab${activePage === p ? ' on' : ''}" data-deck="${i + 1}" href="${basePath}/${esc(String(p.slug).toLowerCase())}">${esc(p.title || p.slug)}</a>`).join('')}
           </div>
         </nav>`
       : '';
     const canvasHTML = `<div class="profile-canvas${pageNavHTML ? ' with-nav' : ''}">${widgetsHTML}</div>`;
     const deckHTML = deckMode
-      ? `<div class="page-deck${pageNavHTML ? ' with-nav' : ''}" id="pageDeck" data-index="${deckIndex}" data-base="${esc(basePath)}">
+      ? `<div class="page-deck${pageNavHTML ? ' with-nav' : ''}" id="pageDeck" data-index="${deckIndex}" data-base="${esc(basePath)}" data-dir="${deckDirection}">
           <div class="deck-dots">${deckEntries.map((p, i) => `<button class="deck-dot${i === deckIndex ? ' on' : ''}" type="button" data-go="${i}" aria-label="Page ${i + 1}: ${esc(p.title)}"></button>`).join('')}</div>
           ${deckEntries.map((p, i) => `<section class="page-slide${i === deckIndex ? ' on' : ''}" data-slug="${esc(p.slug)}" aria-hidden="${i === deckIndex ? 'false' : 'true'}">
             ${p.widgets.map(w => renderWidget(w, ctx)).join('\n')}
           </section>`).join('')}
-          <div class="deck-hint" aria-hidden="true">scroll &#8645; \u00b7 swipe &#8646;</div>
+          <div class="deck-hint" aria-hidden="true">${deckGlyph} scroll \u00b7 swipe \u00b7 arrows</div>
         </div>`
       : '';
 
+    /* ── Custom font: a Google Font by name, or a full fonts.googleapis.com css url ── */
+    let fontLink = '', fontCSS = '';
+    const customFont = (settings.customFont && typeof settings.customFont === 'object') ? settings.customFont : {};
+    const fontFamilyName = String(customFont.family || settings.fontFamily || '').replace(/[^a-zA-Z0-9 \-]/g, '').trim().slice(0, 60);
+    if (fontFamilyName) {
+      const builtIn = ['inter', 'arial', 'georgia', 'system-ui', 'helvetica', 'sans-serif', 'serif', 'monospace'];
+      const rawFontUrl = String(customFont.url || '');
+      const safeFontUrl = /^https:\/\/fonts\.googleapis\.com\//i.test(rawFontUrl) ? rawFontUrl : '';
+      if (safeFontUrl || !builtIn.includes(fontFamilyName.toLowerCase())) {
+        const href = safeFontUrl || ('https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fontFamilyName).replace(/%20/g, '+') + ':wght@300;400;500;600;700;800;900&display=swap');
+        fontLink = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(href)}">`;
+      }
+      fontCSS = `<style>body,.profile-canvas,.page-deck{font-family:'${fontFamilyName}',Inter,system-ui,sans-serif !important;}</style>`;
+    }
+
     /* ── Global styles ── */
     let globalStyles = '';
+    globalStyles += fontLink;
     if (settings.cursor) globalStyles += `<style>body{cursor:url('${settings.cursor}'),auto;}</style>`;
     if (settings.favicon) globalStyles += `<link rel="icon" href="${settings.favicon}">`;
     else globalStyles += `<link rel="icon" type="image/png" href="Chromaticc.png">`;
@@ -1146,6 +1186,7 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ''}
 ${ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}">` : ''}
 ${globalStyles}
 ${GLOBAL_WIDGET_CSS}
+${fontCSS}
 ${auroraCSS}
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -1230,12 +1271,17 @@ ${auroraCSS}
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.pnav-tab[data-deck]'));
     var dots = Array.prototype.slice.call(deck.querySelectorAll('.deck-dot'));
     var hint = deck.querySelector('.deck-hint');
+    var dir = deck.getAttribute('data-dir') || 'down';
+    var axis = (dir === 'right' || dir === 'left') ? 'x' : 'y';
+    var reverse = (dir === 'up' || dir === 'left');
     var lock = 0, acc = 0, accTimer = null;
     function sync(){
       slides.forEach(function(s, i){
         s.classList.toggle('on', i === idx);
         s.setAttribute('aria-hidden', i === idx ? 'false' : 'true');
-        s.style.transform = i === idx ? 'translate3d(0,0,0)' : 'translate3d(0,' + (i < idx ? '-6%' : '6%') + ',0)';
+        var off = i < idx ? -6 : 6;
+        if (reverse) off = -off;
+        s.style.transform = i === idx ? 'translate3d(0,0,0)' : (axis === 'x' ? 'translate3d(' + off + '%,0,0)' : 'translate3d(0,' + off + '%,0)');
       });
       tabs.forEach(function(t){ t.classList.toggle('on', (parseInt(t.getAttribute('data-deck'), 10) || 0) === idx); });
       dots.forEach(function(d, i){
@@ -1244,7 +1290,9 @@ ${auroraCSS}
       });
       try {
         var slug = slides[idx].getAttribute('data-slug');
-        history.replaceState(null, '', base + (slug ? '/' + slug : ''));
+        var target = base + (slug ? '/' + slug : '');
+        if (!target) target = '/';
+        history.replaceState(null, '', target);
       } catch (e) {}
     }
     function go(i){
@@ -1258,15 +1306,17 @@ ${auroraCSS}
     function prev(){ go(idx - 1); }
     window.addEventListener('wheel', function(e){
       if (Date.now() - lock < 700) return;
-      var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      var primary = axis === 'x' ? e.deltaX : e.deltaY;
+      var secondary = axis === 'x' ? e.deltaY : e.deltaX;
+      var d = Math.abs(primary) >= Math.abs(secondary) ? primary : secondary;
       if (Math.abs(d) < 2) return;
       acc += d;
       clearTimeout(accTimer);
       accTimer = setTimeout(function(){ acc = 0; }, 220);
       if (Math.abs(acc) > 55) {
-        var dir = acc > 0 ? 1 : -1;
+        var forward = (acc > 0 ? 1 : -1) * (reverse ? -1 : 1);
         acc = 0;
-        if (dir > 0) next(); else prev();
+        if (forward > 0) next(); else prev();
       }
     }, { passive: true });
     var sx = 0, sy = 0;
@@ -1280,18 +1330,24 @@ ${auroraCSS}
       if (!t) return;
       if (Date.now() - lock < 550) return;
       var dx = t.clientX - sx, dy = t.clientY - sy;
-      var ax = Math.abs(dx), ay = Math.abs(dy);
-      if (Math.max(ax, ay) < 46) return;
-      if (ax > ay) { if (dx < 0) next(); else prev(); }
-      else { if (dy < 0) next(); else prev(); }
+      var delta = axis === 'x' ? dx : dy;
+      if (Math.abs(delta) < 46) {
+        var alt = axis === 'x' ? dy : dx;
+        if (Math.abs(alt) < 46) return;
+        delta = alt;
+      }
+      var forward = (delta < 0 ? 1 : -1) * (reverse ? -1 : 1);
+      if (forward > 0) next(); else prev();
     }, { passive: true });
     window.addEventListener('keydown', function(e){
       var el = document.activeElement;
       var tag = (el && el.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
       var k = e.key;
-      if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); next(); }
-      else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); }
+      if (k === 'PageDown' || k === ' ') { e.preventDefault(); next(); }
+      else if (k === 'PageUp') { e.preventDefault(); prev(); }
+      else if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); if (reverse) prev(); else next(); }
+      else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); if (reverse) next(); else prev(); }
       else if (k === 'Home') { e.preventDefault(); go(0); }
       else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
     });

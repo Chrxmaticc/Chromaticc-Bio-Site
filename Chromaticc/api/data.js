@@ -70,6 +70,18 @@ async function saveLayout(req, res) {
     delete clean.pages;
   }
 
+  /* page motion + a custom font stay bounded and boring too */
+  if (!['down', 'up', 'left', 'right'].includes(String(clean.deckDirection))) delete clean.deckDirection;
+  if (clean.customFont && typeof clean.customFont === 'object') {
+    clean.customFont = {
+      family: String(clean.customFont.family || '').replace(/[^a-zA-Z0-9 \-]/g, '').slice(0, 60),
+      url: /^https:\/\/fonts\.googleapis\.com\//i.test(String(clean.customFont.url || '')) ? String(clean.customFont.url).slice(0, 400) : ''
+    };
+  } else {
+    delete clean.customFont;
+  }
+  if (clean.fontFamily) clean.fontFamily = String(clean.fontFamily).replace(/[^a-zA-Z0-9 \-]/g, '').slice(0, 60);
+
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)
      ON CONFLICT (user_id) DO UPDATE SET layout_data = EXCLUDED.layout_data`,

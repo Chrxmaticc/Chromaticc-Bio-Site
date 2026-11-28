@@ -691,6 +691,16 @@ html.js [data-rv].in{opacity:1;transform:none;transition:opacity .8s cubic-bezie
 .doc-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .doc-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--muted-2)}
 .doc-stats b{color:var(--text);font-weight:700;margin-right:3px}
+.doc-body,.db-text,.canvas-widget-body,.canvas-widget-body .db-text{font-family:var(--user-font,inherit)}
+.canvas-widget-body{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center}
+.canvas-widget-body>*{width:100%}
+.canvas-widget .widget-label{pointer-events:none}
+.canvas-widget [contenteditable]{outline:none;min-width:24px;min-height:1.2em}
+.canvas-widget [contenteditable]:empty::before{content:attr(data-ph);color:var(--muted-2)}
+.pill-btn.on{background:var(--ink);color:var(--on-ink);border-color:transparent}
+.deck-motion{margin:0 0 16px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--fill-1)}
+.deck-motion .seg{width:max-content;margin-top:8px}
+.deck-motion .page-note{margin-top:8px}
 body.focus-mode .sidebar,body.focus-mode .widget-sidebar,body.focus-mode .settings-panel{display:none!important}
 body.focus-mode .app{grid-template-columns:minmax(0,1fr)}
 body.focus-mode .editor-grid{grid-template-columns:minmax(0,1fr)}
@@ -938,6 +948,7 @@ body.focus-mode .main{padding-top:16px}
         </div>
         <button class="pill-btn" id="pillUndo" type="button">undo</button>
         <button class="pill-btn" id="pillRedo" type="button">redo</button>
+        <button class="pill-btn" id="freeTypeBtn" type="button" title="click the free canvas and type">type off</button>
         <button class="pill-btn primary" id="pillSave" type="button">save</button>
         <span class="canvas-count" id="canvasCount">0 blocks</span>
         <button class="pill-btn icon" id="menuBtn" type="button" aria-label="Editor menu" aria-expanded="false">⋮</button>
@@ -1000,6 +1011,16 @@ body.focus-mode .main{padding-top:16px}
   </div>
   <div class="panel">
     <div class="panel-head"><div><div class="panel-title">Your site</div><div class="panel-sub">// tabs on your public page, in this order</div></div><span class="doc-hint" id="pagesBase">/you</span></div>
+    <div class="deck-motion">
+      <div class="side-label">page motion — how visitors move between pages</div>
+      <div class="seg" id="deckDirSeg">
+        <button type="button" data-dir="down">↓ down</button>
+        <button type="button" data-dir="up">↑ up</button>
+        <button type="button" data-dir="right">→ right</button>
+        <button type="button" data-dir="left">← left</button>
+      </div>
+      <p class="page-note" id="wildcardNote"></p>
+    </div>
     <div class="pages-grid" id="pagesGrid"></div>
     <div class="page-new">
       <div class="field"><label>page title</label><input type="text" id="newPageTitle" placeholder="projects"></div>
@@ -1171,6 +1192,9 @@ body.focus-mode .main{padding-top:16px}
     <div class="panel">
       <div class="panel-head"><div><div class="panel-title">Typography & cursor</div></div></div>
       <div class="field"><label>font family</label><select id="simpFontFamily"><option>Inter</option><option>Arial</option><option>Georgia</option><option>Orbitron</option></select></div>
+      <div class="field"><label>custom font (google fonts name)</label><input type="text" id="simpCustomFont" placeholder="Bricolage Grotesque"></div>
+      <div class="field"><label>google fonts css url (optional)</label><input type="text" id="simpCustomFontUrl" placeholder="https://fonts.googleapis.com/css2?family=…"></div>
+      <button class="btn btn-outline btn-sm" id="previewFontBtn" type="button" style="width:100%;justify-content:center;">preview font</button>
       <div class="field"><label>font size</label><input type="number" id="simpFontSize" value="16"></div>
       <div class="field"><label>text color</label><input type="color" id="simpTextColor" value="#ffffff"></div>
       <div class="field"><label>custom cursor url</label><input type="text" id="simpCursor" placeholder="https://…"><label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload<input type="file" id="simpCursorFile" style="display:none;"></label></div>
@@ -1470,6 +1494,8 @@ let profileData = {};
 let userBadges = [];
 let wireMode = false;
 let activeWireStart = null;
+let freeTypeOn = false;
+try { freeTypeOn = localStorage.getItem('chromaticc_free_typing') === '1'; } catch (e) {}
 
 const canvas = $('#canvas');
 const settingsPanel = $('#widgetSettings');
@@ -1608,7 +1634,9 @@ function renderFreeCanvas(){
     el.style.cssText += buildWidgetStyle(w);
     if (w.children && w.children.length) el.classList.add('is-container');
     const def = widgetTypes.find(t => t.type === w.type);
-    el.innerHTML = `<span class="widget-label">${esc(def ? def.name : w.type)}</span>`;
+    el.innerHTML = `<span class="widget-label">${esc(def ? def.name : w.type)}</span>` +
+      `<div class="canvas-widget-body">${docPreview(w)}</div>`;
+    el.querySelectorAll('[contenteditable]').forEach(edit => bindFreeEdit(edit, w, el));
     ['nw','ne','sw','se'].forEach(pos => {
       const h = document.createElement('div');
       h.className = 'handle ' + pos;
@@ -1632,7 +1660,7 @@ function renderFreeCanvas(){
       el.prepend(bar);
     }
     if (w.id === selectedId) el.classList.add('selected');
-    el.addEventListener('click', e => { e.stopPropagation(); if (!wireMode) selectWidget(w.id); });
+    el.addEventListener('click', e => { e.stopPropagation(); if (!wireMode && !e.target.isContentEditable) selectWidget(w.id); });
     canvas.appendChild(el);
     if (!wireMode) attachInteract(el, w);
   });
@@ -1644,6 +1672,46 @@ function renderFreeCanvas(){
   if (wireMode) drawWires();
 }
 
+function paintFreeType(){
+  const btn = $('#freeTypeBtn');
+  if (!btn) return;
+  btn.textContent = freeTypeOn ? 'type on' : 'type off';
+  btn.classList.toggle('on', freeTypeOn);
+  btn.style.display = surface === 'free' ? '' : 'none';
+}
+function addFreeTextAt(clientX, clientY){
+  const r = canvas.getBoundingClientRect();
+  const x = Math.max(0, Math.min(86, ((clientX - r.left) / r.width) * 100));
+  const y = Math.max(0, Math.min(90, ((clientY - r.top) / r.height) * 100));
+  const w = addWidget('text', layout.length, { quiet: true });
+  if (!w) return;
+  w.x = x; w.y = y; w.w = 36; w.h = 9;
+  w.settings.content = '';
+  w.settings.fontSize = 18;
+  renderCanvas();
+  markDirty();
+  setTimeout(() => {
+    const ed = canvas.querySelector('.canvas-widget[data-id="' + w.id + '"] [contenteditable]');
+    if (!ed) return;
+    ed.focus();
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(ed); range.collapse(false);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    } catch (err) {}
+  }, 40);
+}
+function bindFreeEdit(edit, w, el){
+  const field = edit.dataset.field;
+  if (!field) return;
+  edit.addEventListener('input', () => { w.settings[field] = edit.innerText; markDirty(); });
+  edit.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { edit.blur(); return; }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); edit.blur(); return; }
+    if (e.key === '/' && edit.innerText.trim() === '') { e.preventDefault(); openInsertMenu(el, layout.length); return; }
+    if (e.key === '@') { e.preventDefault(); openAtMenu(el, text => insertIntoEditor(edit, w, field, text)); }
+  });
+}
 function findWidget(id, list){
   list = list || layout;
   for (const w of list) {
@@ -1831,7 +1899,7 @@ function attachInteract(el, widget){
   if (widget.style && widget.style.lock) return;
   interact(el).draggable({
     enabled: editMode === 'position' && !wireMode,
-    ignoreFrom: '.handle, .rotate-h, .wire-port',
+    ignoreFrom: '.handle, .rotate-h, .wire-port, [contenteditable]',
     listeners: { move(event){
       const cr = canvas.getBoundingClientRect();
       let nx = parseFloat(el.style.left) + (event.dx / cr.width) * 100;
@@ -1896,6 +1964,7 @@ function attachInteract(el, widget){
 
 canvas.addEventListener('click', e => {
   if (e.target === canvas && !wireMode) {
+    if (freeTypeOn) { addFreeTextAt(e.clientX, e.clientY); return; }
     selectedId = null;
     canvas.querySelectorAll('.canvas-widget').forEach(el => el.classList.remove('selected'));
     noWidgetMsg.style.display = 'block';
@@ -2717,6 +2786,26 @@ $('#saveSEOBtn').onclick = async () => {
   } catch(e) { showToast('error'); }
 };
 
+function applyDashboardFont(family, url){
+  const safe = String(family || '').replace(/[^a-zA-Z0-9 \-]/g, '').trim();
+  const old = document.getElementById('customFontLink');
+  if (old) old.remove();
+  if (!safe) { document.documentElement.style.removeProperty('--user-font'); return; }
+  let href = String(url || '').trim();
+  if (!/^https:\/\/fonts\.googleapis\.com\//i.test(href)) {
+    href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(safe).replace(/%20/g, '+') + ':wght@300;400;500;600;700;800;900&display=swap';
+  }
+  const link = document.createElement('link');
+  link.id = 'customFontLink';
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
+  document.documentElement.style.setProperty('--user-font', "'" + safe + "', Inter, system-ui, sans-serif");
+}
+$('#previewFontBtn').onclick = () => {
+  applyDashboardFont($('#simpCustomFont').value, $('#simpCustomFontUrl').value);
+  showToast('font preview \u2014 save settings to publish');
+};
 function loadSettings(){
   const s = pageSettings || {};
   const a = s.aurora || {};
@@ -2733,6 +2822,10 @@ function loadSettings(){
   $('#simpDarken').value = darken;
   $('#simpDarkenLabel').textContent = darken + '%';
   $('#simpFontFamily').value = s.fontFamily || 'Inter';
+  const cf = (s.customFont && typeof s.customFont === 'object') ? s.customFont : {};
+  $('#simpCustomFont').value = cf.family || '';
+  $('#simpCustomFontUrl').value = cf.url || '';
+  if (cf.family) applyDashboardFont(cf.family, cf.url);
   $('#simpFontSize').value = s.fontSize || 16;
   $('#simpTextColor').value = s.textColor || '#ffffff';
   $('#simpCursor').value = s.cursor || '';
@@ -2782,6 +2875,8 @@ $('#saveSettingsBtn').onclick = async () => {
   pageSettings.background = { type: $('#simpBgType').value, value: bgValue };
   pageSettings.backgroundDarken = parseInt($('#simpDarken').value) || 0;
   pageSettings.fontFamily = $('#simpFontFamily').value;
+  pageSettings.customFont = { family: $('#simpCustomFont').value.trim(), url: $('#simpCustomFontUrl').value.trim() };
+  applyDashboardFont(pageSettings.customFont.family, pageSettings.customFont.url);
   pageSettings.fontSize = $('#simpFontSize').value;
   pageSettings.textColor = $('#simpTextColor').value;
   pageSettings.cursor = cursorUrl;
@@ -3151,7 +3246,23 @@ function renderPages(){
     });
   });
   if (!grid.querySelector('.page-card[data-page="home"]')) grid.innerHTML = '';
+  syncDeckDir();
 }
+function syncDeckDir(){
+  const cur = pageSettings.deckDirection || 'down';
+  $$('#deckDirSeg [data-dir]').forEach(b => b.classList.toggle('on', b.dataset.dir === cur));
+  const note = $('#wildcardNote');
+  if (note) {
+    const u = (currentUser && currentUser.username) || 'you';
+    note.innerHTML = 'motion: <b>' + esc(cur) + '</b> \u00b7 wildcard: <b>https://' + esc(u) + '.chromati.cc.cd</b> \u2014 add <b>*.chromati.cc.cd</b> in your domain settings';
+  }
+}
+$$('#deckDirSeg [data-dir]').forEach(b => b.onclick = () => {
+  pageSettings.deckDirection = b.dataset.dir;
+  markDirty();
+  syncDeckDir();
+  showToast('page motion \u2192 ' + b.dataset.dir);
+});
 function openPageMenu(anchor){
   const r = anchor.getBoundingClientRect();
   const items = '<button data-p="home">home' + (activePage === 'home' ? ' <small>current</small>' : '') + '</button>' +
@@ -3293,6 +3404,10 @@ function docBlock(w, i){
         e.preventDefault();
         openInsertMenu(el, i + 1);
       }
+      if (e.key === '@' && docLine) {
+        e.preventDefault();
+        openAtMenu(el, text => insertIntoEditor(edit, w, field, text));
+      }
       if (e.key === 'Backspace' && docLine && edit.innerText.trim() === '' && layout.length > 1) {
         e.preventDefault();
         const prev = layout[i - 1];
@@ -3419,6 +3534,7 @@ function setSurface(name){
   if (free) free.style.display = name === 'free' ? 'block' : 'none';
   $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.surface === name));
   renderCanvas();
+  paintFreeType();
 }
 
 /* floating menus */
@@ -3516,6 +3632,88 @@ function openBlockMenu(id, x, y){
     if (a === 'del') { selectedId = id; deleteSelected(); }
   });
 }
+/* @ menu — drop live profile data into a line */
+const AT_TOKENS = [
+  { id:'{{user.displayName}}', label:'display name', hint:'user' },
+  { id:'{{user.username}}', label:'username', hint:'user' },
+  { id:'{{user.views}}', label:'view count', hint:'user' },
+  { id:'{{profile.tagline}}', label:'tagline', hint:'profile' },
+  { id:'{{profile.bio}}', label:'bio', hint:'profile' },
+  { id:'{{profile.location}}', label:'location', hint:'profile' },
+  { id:'{{profile.pronouns}}', label:'pronouns', hint:'profile' }
+];
+function insertIntoEditor(edit, w, field, text){
+  edit.focus();
+  let placed = false;
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount) {
+    const range = sel.getRangeAt(0);
+    if (edit.contains(range.commonAncestorContainer)) {
+      range.deleteContents();
+      const node = document.createTextNode(text);
+      range.insertNode(node);
+      range.setStartAfter(node);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      placed = true;
+    }
+  }
+  if (!placed) edit.textContent = (edit.textContent || '') + text;
+  w.settings[field] = edit.innerText;
+  markDirty();
+}
+function openAtMenu(anchorEl, apply){
+  closeMenus();
+  const m = document.createElement('div');
+  m.className = 'slash-menu';
+  m.innerHTML = '<input id="atInput" placeholder="insert profile data\u2026" autocomplete="off" spellcheck="false">' +
+    '<div class="slash-list" id="atList"></div>' +
+    '<div class="slash-foot"><kbd>\u2191</kbd><kbd>\u2193</kbd> move <kbd>\u21b5</kbd> insert <kbd>esc</kbd> close</div>';
+  document.body.appendChild(m);
+  const list = m.querySelector('#atList');
+  const input = m.querySelector('#atInput');
+  let rows = [], active = 0;
+  function highlight(){
+    list.querySelectorAll('.slash-item').forEach((el, i) => el.classList.toggle('on', i === active));
+    const cur = list.querySelectorAll('.slash-item')[active];
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block:'nearest' });
+  }
+  function paint(q){
+    q = String(q || '').toLowerCase().trim();
+    rows = AT_TOKENS.filter(t => !q || (t.label + ' ' + t.hint + ' ' + t.id).toLowerCase().includes(q));
+    active = 0;
+    if (!rows.length) { list.innerHTML = '<div class="slash-empty">// nothing matches</div>'; return; }
+    list.innerHTML = '<div class="slash-sec">profile</div>' + rows.map((t, i) =>
+      '<div class="slash-item' + (i === 0 ? ' on' : '') + '" data-i="' + i + '"><i class="slash-ic">@</i><span>' + esc(t.label) + '</span><small>' + esc(t.id) + '</small></div>').join('');
+    list.querySelectorAll('.slash-item').forEach(el => {
+      el.addEventListener('mouseenter', () => { active = Number(el.dataset.i); highlight(); });
+      el.addEventListener('mousedown', ev => { ev.preventDefault(); choose(Number(el.dataset.i)); });
+    });
+  }
+  function choose(i){
+    const row = rows[i];
+    if (!row) return;
+    closeMenus();
+    apply(row.id);
+  }
+  paint('');
+  const r = anchorEl ? anchorEl.getBoundingClientRect() : null;
+  const bw = m.offsetWidth || 300, bh = m.offsetHeight || 300;
+  let y = r ? r.bottom + 6 : (window.innerHeight - bh) / 2;
+  if (y + bh > window.innerHeight - 8) y = r ? Math.max(8, r.top - bh - 6) : 8;
+  m.style.left = Math.max(8, Math.min(r ? r.left : (window.innerWidth - bw) / 2, window.innerWidth - bw - 8)) + 'px';
+  m.style.top = Math.max(8, y) + 'px';
+  input.addEventListener('input', () => paint(input.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeMenus(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(rows.length - 1, active + 1); highlight(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); highlight(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+  });
+  setTimeout(() => input.focus(), 20);
+}
+
 /* slash menu — fuzzy, keyboard-first, remembers what you use */
 const RECENT_BLOCKS = 'chromaticc_recent_blocks';
 function recentBlocks(){
@@ -3648,6 +3846,25 @@ const menuBtn = $('#menuBtn'); if (menuBtn) menuBtn.onclick = e => {
   menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
 const docAddBtn = $('#docAddBtn'); if (docAddBtn) docAddBtn.onclick = () => openInsertMenu(docAddBtn, layout.length);
+const freeTypeBtn = $('#freeTypeBtn');
+if (freeTypeBtn) freeTypeBtn.onclick = () => {
+  freeTypeOn = !freeTypeOn;
+  try { localStorage.setItem('chromaticc_free_typing', freeTypeOn ? '1' : '0'); } catch (e) {}
+  paintFreeType();
+  showToast(freeTypeOn ? 'click anywhere on the canvas to type \u00b7 / for blocks' : 'canvas typing off');
+};
+paintFreeType();
+['docCanvas', 'docTop', 'docBottom'].forEach(id => {
+  const host = document.getElementById(id);
+  if (!host) return;
+  host.addEventListener('click', e => {
+    if (e.target !== host) return;
+    if (document.querySelector('.slash-menu')) return;
+    const view = document.getElementById('view-editor');
+    if (!view || !view.classList.contains('active')) return;
+    insertQuick('text', layout.length);
+  });
+});
 const sideAddPage = $('#sideAddPage'); if (sideAddPage) sideAddPage.onclick = () => { switchView('pages'); setTimeout(() => { const i = $('#newPageTitle'); if (i) i.focus(); }, 260); };
 const pageChip = $('#pageChip'); if (pageChip) pageChip.onclick = e => { e.stopPropagation(); openPageMenu(e.currentTarget); };
 
