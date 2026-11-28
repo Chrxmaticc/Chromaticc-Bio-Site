@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,8 +12,8 @@
 <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 <script>
 (function(){
-  var s=localStorage.getItem('chromaticc_theme');
-  var t=s||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+  var s=null; try{s=localStorage.getItem('chromaticc_theme');}catch(e){}
+  var t=(s==='light'||s==='dark')?s:'light';
   document.documentElement.setAttribute('data-theme',t);
   document.documentElement.classList.add('js');
 })();
@@ -438,6 +438,9 @@ html[data-theme="light"]{--text:#0b0b0b;--muted:rgba(10,10,10,.6);--muted-2:rgba
 }
 html[data-theme="light"] .bg-gif{display:none;}
 html[data-theme="light"] .canvas-container.flow-mode{background-image:none;}
+html[data-theme="light"] .db-glitch{text-shadow:1.5px 0 rgba(0,0,0,.35),-1.5px 0 rgba(0,0,0,.16);}
+html[data-theme="light"] .dash-hero::after{background:conic-gradient(from 0deg,transparent,rgba(0,0,0,.05),transparent 42%);}
+html[data-theme="light"] .home-welcome::after{background:conic-gradient(from 0deg,transparent,rgba(0,0,0,.035),transparent 40%);}
 
 /* micro-motion */
 @keyframes statIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
@@ -611,6 +614,14 @@ html.js [data-rv].in{opacity:1;transform:none;transition:opacity .8s cubic-bezie
 .doc-body [contenteditable]{outline:none}
 .doc-body [contenteditable]:empty::before{content:attr(data-ph);color:var(--muted-2)}
 .db-text{font-size:1rem;line-height:1.5;white-space:pre-wrap}
+.db-h1{font-weight:900;letter-spacing:-.03em;line-height:1.1;margin:2px 0 6px}
+.db-h2{font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:2px 0 4px}
+.db-h3{font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.db-quote{border-left:2px solid var(--border-strong);padding-left:12px;font-style:italic;color:var(--muted)}
+.db-inline{border-radius:4px;outline:none;transition:background .15s;cursor:text}
+.db-inline:hover{background:var(--fill-3)}
+.db-inline:empty::before{content:attr(data-ph);color:var(--muted-2)}
+.slash-sec{font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);font-family:'JetBrains Mono',monospace;padding:9px 13px 3px}
 .db-grad{background:var(--title-grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;animation:shimmer 7s ease infinite}
 .db-glitch{font-weight:800;letter-spacing:.02em;text-shadow:1.5px 0 rgba(255,255,255,.35),-1.5px 0 rgba(255,255,255,.18)}
 .db-caret{display:inline-block;width:1px;height:1em;background:var(--text);vertical-align:-2px;animation:caret 1s steps(1) infinite}
@@ -1860,7 +1871,7 @@ canvas.addEventListener('click', e => {
   }
 });
 
-function addWidget(type, atIndex){
+function addWidget(type, atIndex, opts){
   const def = widgetTypes.find(t => t.type === type);
   if (!def) return;
   const w = {
@@ -1882,7 +1893,8 @@ function addWidget(type, atIndex){
   renderCanvas();
   selectWidget(w.id);
   markDirty();
-  showToast('added ' + def.name);
+  if (!(opts && opts.quiet)) showToast('added ' + def.name);
+  return w;
 }
 
 function deleteSelected(){
@@ -3090,9 +3102,13 @@ function docPreview(w){
   const dname = profileData.displayName || uname;
   if (DOC_EDIT[w.type]) {
     const raw = s[DOC_EDIT[w.type]] || '';
-    const fs = w.type === 'text' ? Math.min(Math.max(parseInt(s.fontSize) || 16, 11), 30) : 0;
-    const cls = w.type === 'gradient-text' ? ' db-grad' : w.type === 'glitch-text' ? ' db-glitch' : '';
-    return '<div class="db-text' + cls + '" contenteditable="true" spellcheck="false" data-field="' + DOC_EDIT[w.type] + '" data-ph="write something, or press /"' + (fs ? ' style="font-size:' + fs + 'px"' : '') + '>' + esc(raw) + '</div>';
+    const isText = w.type === 'text';
+    const fs = isText ? Math.min(Math.max(parseInt(s.fontSize) || 16, 11), 48) : 0;
+    const head = isText && s.heading ? String(s.heading) : '';
+    const cls = w.type === 'gradient-text' ? ' db-grad' : w.type === 'glitch-text' ? ' db-glitch'
+      : head ? ' db-' + head : s.quote ? ' db-quote' : '';
+    const ph = head === 'h1' ? 'heading 1' : head === 'h2' ? 'heading 2' : head === 'h3' ? 'heading 3' : s.quote ? 'quote' : 'write something, or press /';
+    return '<div class="db-text' + cls + '" contenteditable="true" spellcheck="false" data-field="' + DOC_EDIT[w.type] + '" data-ph="' + ph + '"' + (fs ? ' style="font-size:' + fs + 'px"' : '') + '>' + esc(raw) + '</div>';
   }
   switch (w.type) {
     case 'profile-card': {
@@ -3113,7 +3129,7 @@ function docPreview(w){
     case 'image': return s.src ? '<img class="db-img" src="' + esc(s.src) + '" alt="">' : '<div class="db-ph">image \u00b7 set a source in the panel \u2192</div>';
     case 'video': return '<div class="db-embed"><b>video</b><span>' + esc(s.src || 'no source') + '</span></div>';
     case 'divider': return '<hr class="db-hr">';
-    case 'link-embed': return '<div class="db-link"><span>' + esc(s.label || 'Link') + '</span><small>' + esc(s.url || 'no url yet') + '</small></div>';
+    case 'link-embed': return '<div class="db-link"><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="link label">' + esc(s.label || '') + '</span><small class="db-inline" contenteditable="true" spellcheck="false" data-field="url" data-ph="https://…">' + esc(s.url || '') + '</small></div>';
     case 'link-list': {
       const kids = w.children || [];
       return '<div class="db-link"><span>link list</span><small>' + kids.length + ' link' + (kids.length === 1 ? '' : 's') + '</small></div>';
@@ -3127,10 +3143,13 @@ function docPreview(w){
       return '<div class="db-chips">' + items.map(i => '<span class="db-chip">' + esc(i.trim()) + '</span>').join('') + '</div>';
     }
     case 'discord-presence': return '<div class="db-embed"><b>discord</b><span>' + (profileData.discordId ? 'presence live' : 'link discord in profile') + '</span></div>';
-    case 'guestbook': return '<div class="db-embed"><b>guestbook</b><span>' + esc(s.title || 'leave a message') + '</span></div>';
-    case 'audio': case 'audio-lyric': return '<div class="db-embed"><b>' + esc(w.type === 'audio' ? 'audio' : 'audio + lyrics') + '</b><span>' + esc(s.title || s.trackName || 'no track set') + '</span></div>';
+    case 'guestbook': return '<div class="db-embed"><b>guestbook</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="title" data-ph="leave a message">' + esc(s.title || '') + '</span></div>';
+    case 'audio': case 'audio-lyric': {
+      const af = w.type === 'audio' ? 'title' : 'trackName';
+      return '<div class="db-embed"><b>' + esc(w.type === 'audio' ? 'audio' : 'audio + lyrics') + '</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="' + af + '" data-ph="track name">' + esc(s[af] || '') + '</span></div>';
+    }
     case 'clock': return '<div class="db-embed"><b>clock</b><span>' + new Date().toLocaleTimeString() + '</span></div>';
-    case 'countdown': return '<div class="db-embed"><b>countdown</b><span>' + esc(s.label || s.targetDate || 'no target date') + '</span></div>';
+    case 'countdown': return '<div class="db-embed"><b>countdown</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="what are you counting to">' + esc(s.label || '') + '</span></div>';
     case 'visitor-counter': return '<div class="db-embed"><b>views</b><span>' + fmt($('#statViews') ? parseInt($('#statViews').textContent.replace(/[^0-9]/g, '')) || 0 : 0) + '</span></div>';
     case 'progress-bar': {
       const v = Math.max(0, Math.min(100, parseInt(s.value) || 0));
@@ -3156,20 +3175,30 @@ function docBlock(w, i){
   const body = el.querySelector('.doc-body');
   body.addEventListener('click', e => { if (!e.target.isContentEditable && w.id !== selectedId) selectWidget(w.id); });
 
-  const edit = body.querySelector('[contenteditable]');
-  if (edit) {
+  body.querySelectorAll('[contenteditable]').forEach(edit => {
     const field = edit.dataset.field;
+    const docLine = !!DOC_EDIT[w.type] && field === DOC_EDIT[w.type];
     edit.addEventListener('input', () => { w.settings[field] = edit.innerText; markDirty(); });
     edit.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { edit.blur(); return; }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        addWidget('text', i + 1);
-      } else if (e.key === '/' && edit.innerText.trim() === '') {
+        if (docLine) insertQuick('text', i + 1); else edit.blur();
+        return;
+      }
+      if (e.key === '/' && docLine && edit.innerText.trim() === '') {
         e.preventDefault();
         openInsertMenu(el, i + 1);
       }
+      if (e.key === 'Backspace' && docLine && edit.innerText.trim() === '' && layout.length > 1) {
+        e.preventDefault();
+        const prev = layout[i - 1];
+        selectedId = w.id;
+        deleteSelected();
+        if (prev) focusBlock(prev.id);
+      }
     });
-  }
+  });
 
   const grip = el.querySelector('.doc-grip');
   grip.addEventListener('dragstart', e => {
@@ -3277,6 +3306,42 @@ function menuAt(html, x, y){
   m.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
   return m;
 }
+/* notion-style basics that ride on the text block */
+const DOC_QUICK = [
+  { id:'text', name:'Text', hint:'paragraph' },
+  { id:'h1', name:'Heading 1', hint:'big title' },
+  { id:'h2', name:'Heading 2', hint:'section' },
+  { id:'h3', name:'Heading 3', hint:'small title' },
+  { id:'quote', name:'Quote', hint:'indented' },
+  { id:'divider', name:'Divider', hint:'line' }
+];
+function focusBlock(id){
+  const el = document.querySelector('#docCanvas .doc-block[data-id="' + id + '"] [contenteditable]');
+  if (!el) return;
+  el.focus();
+  try {
+    const r = document.createRange();
+    r.selectNodeContents(el); r.collapse(false);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  } catch(e) {}
+}
+function insertQuick(kind, atIndex){
+  if (kind === 'divider') { addWidget('divider', atIndex); return; }
+  const w = addWidget('text', typeof atIndex === 'number' ? atIndex : layout.length, { quiet:true });
+  if (!w) return;
+  const s = w.settings;
+  s.content = '';
+  s.align = 'left';
+  s.heading = '';
+  s.quote = false;
+  if (kind === 'h1') { s.heading = 'h1'; s.fontSize = 34; }
+  else if (kind === 'h2') { s.heading = 'h2'; s.fontSize = 26; }
+  else if (kind === 'h3') { s.heading = 'h3'; s.fontSize = 20; }
+  else if (kind === 'quote') { s.quote = true; s.fontSize = 18; }
+  else { s.fontSize = 16; }
+  renderCanvas();
+  setTimeout(() => focusBlock(w.id), 30);
+}
 function openBlockMenu(id, x, y){
   const w = findWidget(id);
   if (!w) return;
@@ -3329,12 +3394,18 @@ function openInsertMenu(anchorEl, atIndex){
   const input = m.querySelector('#slashInput');
   function paint(q){
     q = (q || '').toLowerCase();
+    const quick = DOC_QUICK.filter(t => !q || (t.name + ' ' + t.hint + ' ' + t.id).toLowerCase().includes(q));
     const items = widgetTypes.filter(t => !q || (t.name + ' ' + t.type + ' ' + t.category).toLowerCase().includes(q));
-    list.innerHTML = items.length
-      ? items.map(t => '<div class="slash-item" data-type="' + esc(t.type) + '"><span>' + esc(t.name) + '</span><small>' + esc(t.category) + '</small></div>').join('')
-      : '<div class="slash-empty">// nothing matches</div>';
+    list.innerHTML =
+      (quick.length ? '<div class="slash-sec">doc blocks</div>' + quick.map(t => '<div class="slash-item" data-quick="' + t.id + '"><span>' + esc(t.name) + '</span><small>' + esc(t.hint) + '</small></div>').join('') : '') +
+      (items.length ? '<div class="slash-sec">widgets</div>' + items.map(t => '<div class="slash-item" data-type="' + esc(t.type) + '"><span>' + esc(t.name) + '</span><small>' + esc(t.category) + '</small></div>').join('') : '') ||
+      '<div class="slash-empty">// nothing matches</div>';
     list.querySelectorAll('.slash-item').forEach(el => {
-      el.onclick = () => { const t = el.dataset.type; closeMenus(); addWidget(t, atIndex); };
+      el.onclick = () => {
+        closeMenus();
+        if (el.dataset.quick) insertQuick(el.dataset.quick, atIndex);
+        else addWidget(el.dataset.type, atIndex);
+      };
     });
   }
   paint('');

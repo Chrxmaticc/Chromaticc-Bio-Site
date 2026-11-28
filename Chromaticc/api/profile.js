@@ -283,8 +283,14 @@ function renderWidgetInner(widget, s, ctx) {
   switch (widget.type) {
 
     /* ═══ TEXT ═══ */
-    case 'text':
-      return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${s.align || 'center'};overflow:hidden;">${esc(rc('content'))}</div>`;
+    case 'text': {
+      const t = [];
+      const fs = Number(s.fontSize);
+      if (fs) t.push(`font-size:${Math.max(8, Math.min(72, fs))}px`);
+      if (s.heading || s.bold) t.push('font-weight:800', 'letter-spacing:-.02em', 'line-height:1.15');
+      if (s.quote || s.italic) t.push('font-style:italic');
+      return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:${s.align || 'center'};overflow:hidden;${t.join(';')}">${esc(rc('content'))}</div>`;
+    }
     case 'gradient-text':
       return `<div style="background:${esc(s.gradient || 'linear-gradient(90deg,#fff,#aaa)')};-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;">${esc(rc('content'))}</div>`;
     case 'neon-text':

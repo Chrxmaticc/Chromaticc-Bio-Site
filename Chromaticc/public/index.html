@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,7 +20,7 @@
   document.documentElement.classList.add('js');
   try{
     var s = localStorage.getItem('chromaticc_theme');
-    var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    var t = (s === 'light' || s === 'dark') ? s : 'light';
     document.documentElement.setAttribute('data-theme', t);
   }catch(e){}
 })();
