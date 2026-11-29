@@ -262,6 +262,8 @@ input,select,textarea{font-family:inherit;}
 .soc-letter{font-size:0.6rem;font-weight:800;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1;}
 .dbw-linkbtn-wrap{display:grid;place-items:center;width:100%;height:100%;}
 .dbw-linkbtn{display:grid;place-items:center;border-radius:30%;background:var(--fill-2);border:1px solid var(--border);overflow:hidden;padding:10px;box-sizing:border-box;}
+.dbw-linkbtn.bare{background:transparent;border-color:transparent;}
+.dbw-linkbtn.no-border{border-color:transparent;}
 .dbw-linkbtn img{width:100%;height:100%;object-fit:contain;display:block;}
 .social-row input{background:transparent;border:none;color:var(--ink);font-size:0.74rem;font-family:inherit;outline:none;padding:4px 6px;border-radius:4px;width:100%;}
 .social-row input:focus{background:var(--fill-3);}
@@ -4200,7 +4202,12 @@ function pagePreview(w){
     case 'link-button': {
       const url = s.url || '';
       const box = s.iconSize === 'lg' ? 64 : s.iconSize === 'sm' ? 38 : 50;
-      return '<div class="dbw-linkbtn-wrap"><div class="dbw-linkbtn" style="width:' + box + 'px;height:' + box + 'px;" title="' + esc(domain(url) || 'link') + '">' +
+      /* mirror the published tile: no box when the block is clear, has no background
+         or had its border switched off */
+      const wst = w.style || {}, wbg = wst.bg || {}, wbd = wst.border;
+      const bare = wst.transparent === true || ['none', 'clear'].includes(wbg.type);
+      const noBorder = !!(wbd && (wbd.style === 'none' || !(wbd.width > 0)));
+      return '<div class="dbw-linkbtn-wrap"><div class="dbw-linkbtn' + (bare ? ' bare' : noBorder ? ' no-border' : '') + '" style="width:' + box + 'px;height:' + box + 'px;" title="' + esc(domain(url) || 'link') + '">' +
         (s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : brandIconHTML(url, Math.round(box * 0.5))) + '</div></div>';
     }
     case 'button': case 'cta-button': {

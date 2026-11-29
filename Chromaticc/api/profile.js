@@ -334,6 +334,7 @@ function buildWidgetClasses(st) {
   else if (st.textEffect === 'glitch') cls.push('w-text-glitch');
   else if (st.textEffect === 'shimmer') cls.push('w-text-shimmer');
   if (st.transparent === true) cls.push('w-clear');
+  if (st.border && (st.border.style === 'none' || !(st.border.width > 0))) cls.push('w-noborder');
   const bgType = (st.bg || {}).type;
   if (st.transparent !== true && (bgType === 'none' || bgType === 'clear')) cls.push('w-nobg');
   if (['color', 'gradient', 'image', 'flowing'].includes(bgType)) cls.push('w-bg');
@@ -431,6 +432,8 @@ const GLOBAL_WIDGET_CSS = `<style>
   .chroma-widget.w-clear .w-row-link,
   .chroma-widget.w-clear .w-social,
   .chroma-widget.w-clear .w-pill,
+  .chroma-widget.w-clear .w-linkbtn,
+  .chroma-widget.w-clear .w-linkbtn:hover,
   .chroma-widget.w-clear .w-faq-item { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
 
   .link-inner { container-type:size; display:flex; align-items:center; gap:clamp(7px,2.4vw,12px); width:100%; height:100%; padding:clamp(5px,1.5vw,10px) clamp(8px,2.8vw,14px); background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; text-decoration:none; color:#fff; font-family:inherit; transition:translate .2s ease, background 0.2s ease; box-sizing:border-box; cursor:pointer; overflow:hidden; }
@@ -540,6 +543,8 @@ function buildChromaticcCSS(a) {
       background-size:100% 100%, 300% 300% !important;
       ${glass} box-shadow:0 0 ${glow} rgba(255,255,255,0.3), 0 8px 24px rgba(0,0,0,0.4) !important;
       animation: auroraBorder ${dur} ease infinite, auroraPulse ${dur} ease infinite !important; }
+    /* an explicit border-off beats the site chrome: no gradient ring around the block */
+    .chroma-widget.w-noborder:not(.w-clear):not(.w-nobg):not(.w-bg) { border:0 !important; background-image:linear-gradient(rgba(0,0,1,0.4),rgba(0,0,1,0.4)) !important; animation:none !important; }
     ${a.hover ? `.chroma-widget:not(.w-clear):hover { transform:translateY(-3px) !important; box-shadow:0 0 ${glow} rgba(255,255,255,0.6), 0 12px 32px rgba(0,0,0,0.5) !important; transition: transform 0.25s ease, box-shadow 0.25s ease; }` : ''}
     @keyframes auroraBorder { 0%,100% { background-position:0% 50%,0% 50%; } 50% { background-position:0% 50%,100% 50%; } }
     @keyframes auroraPulse { 0%,100% { box-shadow:0 0 ${glow} rgba(255,255,255,0.25); } 50% { box-shadow:0 0 ${glow} rgba(255,255,255,0.65); } }
@@ -873,8 +878,16 @@ function renderWidgetInner(widget, s, ctx) {
         ? `<img src="${esc(iconUrl)}" alt="">`
         : (auto || `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:100%;height:100%;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20 15.3 15.3 0 010-20z"/></svg>`);
       const name = domainOf(url) || 'link';
+      /* the tile around the icon is chrome, not content: a clear block, a block with
+         no background, or one whose border was turned off leaves the icon floating */
+      const wst = widget.style || {};
+      const wb = wst.border;
+      const noBorder = wb && (wb.style === 'none' || !(wb.width > 0));
+      const tileBare = wst.transparent === true || ['none', 'clear'].includes((wst.bg || {}).type);
+      const tileBg = tileBare ? 'transparent' : 'rgba(255,255,255,0.07)';
+      const tileBorder = tileBare || noBorder ? 'none' : (wb && wb.style && wb.width > 0 ? `${wb.width}px ${wb.style} ${wb.color}` : '1px solid rgba(255,255,255,0.14)');
       return `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
-        <a class="w-linkbtn" href="${esc(safeHref(url || '#'))}"${/^https?:/i.test(url) ? ' target="_blank" rel="noopener"' : ''} title="${esc(name)}" aria-label="${esc(name)}" style="width:${box};height:${box};border-radius:30%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;padding:14%;box-sizing:border-box;text-decoration:none;color:#fff;overflow:hidden;transition:translate .18s,background .18s;">${iconHTML}</a>
+        <a class="w-linkbtn" href="${esc(safeHref(url || '#'))}"${/^https?:/i.test(url) ? ' target="_blank" rel="noopener"' : ''} title="${esc(name)}" aria-label="${esc(name)}" style="width:${box};height:${box};border-radius:30%;background:${tileBg};border:${tileBorder};display:flex;align-items:center;justify-content:center;padding:14%;box-sizing:border-box;text-decoration:none;color:#fff;overflow:hidden;transition:translate .18s,background .18s;">${iconHTML}</a>
       </div>`;
     }
 
