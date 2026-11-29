@@ -256,7 +256,13 @@ input,select,textarea{font-family:inherit;}
 .discord-live-info b{display:block;font-size:0.9rem;font-weight:700;margin-bottom:3px;}
 .discord-live-info small{display:block;font-size:0.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;}
 
-.social-row{display:grid;grid-template-columns:1fr 1.5fr 1fr auto;gap:6px;align-items:center;background:var(--fill-1);border:1px solid var(--border);border-radius:10px;padding:8px;}
+.social-row{display:grid;grid-template-columns:22px 1fr 1.5fr 1fr auto;gap:6px;align-items:center;background:var(--fill-1);border:1px solid var(--border);border-radius:10px;padding:8px;}
+.soc-ic{width:22px;height:22px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:6px;background:var(--fill-3);}
+.soc-ic img{width:16px;height:16px;object-fit:contain;display:block;}
+.soc-letter{font-size:0.6rem;font-weight:800;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1;}
+.dbw-linkbtn-wrap{display:grid;place-items:center;width:100%;height:100%;}
+.dbw-linkbtn{display:grid;place-items:center;border-radius:30%;background:var(--fill-2);border:1px solid var(--border);overflow:hidden;padding:10px;box-sizing:border-box;}
+.dbw-linkbtn img{width:100%;height:100%;object-fit:contain;display:block;}
 .social-row input{background:transparent;border:none;color:var(--ink);font-size:0.74rem;font-family:inherit;outline:none;padding:4px 6px;border-radius:4px;width:100%;}
 .social-row input:focus{background:var(--fill-3);}
 .social-row button{color:var(--muted);padding:4px;border-radius:4px;transition:color .15s;}
@@ -494,7 +500,7 @@ html[data-theme="light"] .home-welcome::after{background:conic-gradient(from 0de
   .page-header h1{font-size:1.6rem;}
   .panel{padding:16px;}
   .home-welcome{padding:24px 20px;}
-  .social-row{grid-template-columns:1fr;}
+  .social-row{grid-template-columns:22px 1fr;}
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1680,6 +1686,7 @@ const widgetTypes = [
   { category:'Media', type:'image-carousel', name:'Image Carousel', defaults:{images:'', interval:3500} },
   { category:'Links', type:'link-list', name:'Link List', isContainer:true, defaults:{} },
   { category:'Links', type:'link-embed', name:'Link', defaults:{url:'', label:'My Link', iconUrl:'', description:''} },
+  { category:'Links', type:'link-button', name:'Link Button', defaults:{url:'', iconUrl:'', iconSize:'md'} },
   { category:'Links', type:'button', name:'Button', defaults:{label:'open link', url:'', variant:'solid', size:'md', arrow:true} },
   { category:'Links', type:'social-row', name:'Social Icons', defaults:{urls:'https://github.com/\nhttps://discord.com/\nhttps://x.com/', align:'center'} },
   { category:'Links', type:'music-links', name:'Music Links', defaults:{spotify:'', apple:'', youtube:'', soundcloud:''} },
@@ -2076,6 +2083,10 @@ function selectWidget(id, keepTab){
   html += `<div class="widget-tab-panel ${activeTab==='content'?'active':''}" data-panel="content">`;
   for (const key in def.defaults) {
     const val = s[key] ?? def.defaults[key];
+    if (key === 'iconSize') {
+      html += `<div class="field"><label>icon size</label><select data-key="iconSize">${['sm','md','lg'].map(v=>`<option value="${v}" ${val===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+      continue;
+    }
     const isSrc = ['src','url','audioUrl','videoUrl','uri','avatar','iconUrl','albumArt','image','ogImage'].includes(key);
     const isLong = ['html','css','js','text','content','items','options','images','description'].includes(key);
     const isBool = typeof def.defaults[key] === 'boolean';
@@ -2324,7 +2335,7 @@ function addWidget(type, atIndex, opts){
     style: deepClone(WIDGET_STYLE_DEFAULTS),
     children: def.isContainer ? [] : undefined
   };
-  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text','divider','spacer'].includes(type)) {
+  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text','divider','spacer','link-button'].includes(type)) {
     w.style.bg = { type:'none', value:'', blur:0, opacity:1 };
     w.style.border = { width:0, color:'#000', style:'none', radius:0 };
     w.style.padding = 0;
@@ -2863,9 +2874,10 @@ function renderSocials(){
   socials.forEach((s, i) => {
     const row = document.createElement('div');
     row.className = 'social-row';
-    row.innerHTML = `<input type="text" placeholder="label" value="${esc(s.label||'')}" data-i="${i}" data-f="label">
+    row.innerHTML = `<span class="soc-ic" data-ic="${i}">${s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : brandIconHTML(s.url, 16)}</span>
+      <input type="text" placeholder="label" value="${esc(s.label||'')}" data-i="${i}" data-f="label">
       <input type="text" placeholder="https://…" value="${esc(s.url||'')}" data-i="${i}" data-f="url">
-      <input type="text" placeholder="icon url" value="${esc(s.iconUrl||'')}" data-i="${i}" data-f="iconUrl">
+      <input type="text" placeholder="icon url (auto)" value="${esc(s.iconUrl||'')}" data-i="${i}" data-f="iconUrl">
       <button type="button" data-remove="${i}">✕</button>`;
     box.appendChild(row);
   });
@@ -2876,6 +2888,11 @@ function renderSocials(){
       if (!profileData.socials) profileData.socials = [];
       if (!profileData.socials[i]) profileData.socials[i] = {};
       profileData.socials[i][f] = e.target.value;
+      const ic = box.querySelector('[data-ic="' + i + '"]');
+      if (ic && (f === 'url' || f === 'iconUrl')) {
+        const so = profileData.socials[i];
+        ic.innerHTML = so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : brandIconHTML(so.url, 16);
+      }
       markDirty();
     };
   });
@@ -4058,10 +4075,22 @@ function pageHeader(){
       : '<div class="bg-ptag" style="opacity:.45;">add a tagline in profile</div>') +
     (socials.length
       ? '<div class="bg-psocials">' + socials.slice(0, 6).map(so => '<span class="bg-psocial" title="' + esc(so.label || so.url) + '">' +
-          (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(String(so.label || so.url).replace(/^https?:\/\//, '').charAt(0).toUpperCase())) + '</span>').join('') + '</div>'
+          (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : brandIconHTML(so.url, 16)) + '</span>').join('') + '</div>'
       : '');
   head.onclick = () => { switchView('profile'); showToast('profile \u2192 name, tagline, avatar, socials'); };
   return head;
+}
+
+/* brand icon for a pasted url — shows the same logo the public page auto-fills */
+function brandIconHTML(url, px){
+  const raw = String(url || '').trim();
+  let host = '';
+  if (raw) {
+    try { host = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw).hostname.replace(/^www\./i, ''); } catch (e) { host = ''; }
+  }
+  const letter = '<span class="soc-letter">' + esc((host || raw).replace(/^https?:\/\/(www\.)?/i, '').charAt(0).toUpperCase() || '?') + '</span>';
+  if (!host || !/\./.test(host)) return letter;
+  return letter + '<img src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host) + '" alt="" width="' + (px || 18) + '" height="' + (px || 18) + '" loading="lazy" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.remove()">';
 }
 
 function pagePreview(w){
@@ -4145,8 +4174,14 @@ function pagePreview(w){
     }
     case 'link-embed': case 'link-row': case 'social-link': {
       const url = s.url || '';
-      return '<div class="dbw-link"><div class="dbw-ic">' + (s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : esc((domain(url) || 'link').charAt(0).toUpperCase())) + '</div>' +
+      return '<div class="dbw-link"><div class="dbw-ic">' + (s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : brandIconHTML(url, 16)) + '</div>' +
         '<div class="dbw-txt"><b>' + ed('label', s.label || 'My Link', 'link label') + '</b><small>' + ed('url', url, 'https://…') + '</small></div><span class="dbw-arrow">\u2197</span></div>';
+    }
+    case 'link-button': {
+      const url = s.url || '';
+      const box = s.iconSize === 'lg' ? 64 : s.iconSize === 'sm' ? 38 : 50;
+      return '<div class="dbw-linkbtn-wrap"><div class="dbw-linkbtn" style="width:' + box + 'px;height:' + box + 'px;" title="' + esc(domain(url) || 'link') + '">' +
+        (s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : brandIconHTML(url, Math.round(box * 0.5))) + '</div></div>';
     }
     case 'button': case 'cta-button': {
       const variant = s.variant === 'outline' ? ' outline' : s.variant === 'ghost' || s.variant === 'dark' ? ' ghost' : '';
@@ -4155,7 +4190,7 @@ function pagePreview(w){
     case 'social-row': case 'socials': {
       const list = String(s.urls || s.items || '').split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
       if (!list.length) return '<div class="dbw-imgph">socials \u00b7 one url per line</div>';
-      return '<div class="dbw-socials">' + list.slice(0, 10).map(u => '<span class="dbw-social" title="' + esc(domain(u)) + '">' + esc(domain(u).charAt(0).toUpperCase()) + '</span>').join('') + '</div>';
+      return '<div class="dbw-socials">' + list.slice(0, 10).map(u => '<span class="dbw-social" title="' + esc(domain(u)) + '">' + brandIconHTML(u, 16) + '</span>').join('') + '</div>';
     }
     case 'music-links': {
       const rows = [['spotify', s.spotify], ['apple music', s.apple], ['youtube', s.youtube], ['soundcloud', s.soundcloud]].filter(r => r[1]);
