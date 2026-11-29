@@ -285,7 +285,7 @@ input,select,textarea{font-family:inherit;}
 .toolbar-divider{width:1px;height:22px;background:var(--border);margin:0 4px;}
 .toolbar-spacer{flex:1;}
 .canvas-count{font-size:0.66rem;color:var(--muted-2);font-weight:600;font-family:'JetBrains Mono',monospace;}
-.canvas-container{flex:1;background:linear-gradient(var(--grid-1) 1px,transparent 1px),linear-gradient(90deg,var(--grid-1) 1px,transparent 1px),linear-gradient(var(--grid-2) 1px,transparent 1px),linear-gradient(90deg,var(--grid-2) 1px,transparent 1px),var(--canvas-bg);background-size:20px 20px,20px 20px,100px 100px,100px 100px,auto;border:1px dashed var(--border-strong);border-radius:14px;position:relative;overflow:hidden;min-height:560px;}
+.canvas-container{flex:1;background:var(--canvas-bg);border:1px dashed var(--border-strong);border-radius:14px;position:relative;overflow:hidden;min-height:560px;}
 .canvas-widget{position:absolute;background:var(--widget);backdrop-filter:blur(10px);border:1.5px solid var(--widget-border);border-radius:12px;cursor:move;user-select:none;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;color:var(--ink);overflow:visible;transition:box-shadow .2s,border-color .2s;min-width:40px;min-height:30px;padding:6px;font-family:'JetBrains Mono',monospace;}
 .canvas-widget:hover{border-color:var(--border-strong);box-shadow:0 0 18px var(--hair);}
 .canvas-widget.selected{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 0 30px var(--glow-ink);z-index:10;}
@@ -295,6 +295,14 @@ input,select,textarea{font-family:inherit;}
 .canvas-widget.rendered:hover{background:var(--fill-1);border-color:var(--border);box-shadow:none;}
 .canvas-widget.rendered.selected{background:var(--fill-2);border-color:var(--ink);}
 .canvas-widget.rendered .canvas-widget-body{height:auto;display:block;overflow:visible;}
+/* free blocks carry the same doc chrome: drag hint, insert, kind label, block menu */
+.canvas-widget .doc-grip,.canvas-widget .doc-plus,.canvas-widget .doc-more{z-index:6;top:4px;background:var(--float);border-color:var(--border)}
+.canvas-widget .doc-grip{left:4px}
+.canvas-widget .doc-plus{left:30px;top:4px}
+.canvas-widget .doc-more{right:4px}
+.canvas-widget:hover .doc-grip,.canvas-widget:hover .doc-plus,.canvas-widget:hover .doc-more,.canvas-widget.selected .doc-grip,.canvas-widget.selected .doc-plus,.canvas-widget.selected .doc-more{opacity:1}
+.canvas-widget .doc-kind{right:30px;top:8px;background:var(--float);padding:2px 6px;border-radius:5px}
+.canvas-widget:hover .doc-kind,.canvas-widget.selected .doc-kind{opacity:.9}
 .canvas-wrap .doc-head{margin-bottom:0;padding-bottom:10px;}
 .canvas-widget .handle{position:absolute;width:14px;height:14px;background:var(--ink);border-radius:4px;border:2px solid var(--on-ink);display:none;box-shadow:0 2px 8px rgba(0,0,0,0.6);z-index:20;}
 .canvas-widget.selected .handle{display:block;}
@@ -1131,7 +1139,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         <div class="doc-title">free canvas<small id="freeSub">/you</small></div>
         <div class="doc-head-right">
           <div class="doc-stats" id="freeStats"><span><b>0</b> blocks</span><span><b>0</b> words</span><span><b>~1 min</b> read</span></div>
-          <span class="doc-hint">drag to place · resize from the corners · free blocks keep their saved positions</span>
+          <span class="doc-hint">drag ⠿ to move · + inserts below · ⋮ block menu · resize from the corners</span>
         </div>
       </div>
       <div class="canvas-toolbar">
@@ -1152,6 +1160,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         <div class="flow-hint" id="flowHint"><b>strict stack</b><span>drag a block above or below another — or use ▲ ▼. no free placement in this mode.</span></div>
         <div class="wire-overlay" id="wireOverlay"><svg class="wire-svg" id="wireSvg"></svg></div>
       </div>
+      <button class="doc-add" id="freeAddBtn" type="button">+ add a block</button>
     </div>
     </div>
     <div class="settings-panel">
@@ -1181,9 +1190,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         <button type="button" data-dir="right">→ right</button>
         <button type="button" data-dir="left">← left</button>
       </div>
-      <p class="page-note" id="wildcardNote"></p>
-      <div class="field-row" style="margin-top:10px;"><span>wildcard subdomain (name.chromati.cc.cd)</span><div class="switch" id="swWildcard" data-toggle></div></div>
-      <p class="page-note">on: your page answers on your own subdomain. off: it only answers at /yourname.</p>
+      <p class="page-note" id="deckNote"></p>
     </div>
     <div class="pages-grid" id="pagesGrid"></div>
     <div class="page-new">
@@ -1923,7 +1930,22 @@ function renderFreeCanvas(){
     el.style.cssText += buildWidgetStyle(w);
     if (w.children && w.children.length) el.classList.add('is-container');
     el.classList.add('rendered');
-    el.innerHTML = '<div class="canvas-widget-body">' + docPreview(w) + '</div>';
+    el.innerHTML = '<span class="doc-grip" title="Drag to move" aria-hidden="true">\u283f</span>' +
+      '<button class="doc-plus" type="button" aria-label="Insert block below">+</button>' +
+      '<span class="doc-kind">' + esc(blockName(w.type)) + '</span>' +
+      '<button class="doc-more" type="button" aria-label="Block menu">\u22ee</button>' +
+      '<div class="canvas-widget-body">' + docPreview(w) + '</div>';
+    const plus = el.querySelector('.doc-plus');
+    if (plus) plus.addEventListener('click', ev => {
+      ev.stopPropagation();
+      openInsertMenu(el, layout.findIndex(z => z.id === w.id) + 1);
+    });
+    const more = el.querySelector('.doc-more');
+    if (more) more.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const r = ev.currentTarget.getBoundingClientRect();
+      openBlockMenu(w.id, r.left - 160, r.bottom + 6);
+    });
     el.querySelectorAll('[contenteditable]').forEach(edit => bindFreeEdit(edit, w, el));
     ['nw','ne','sw','se'].forEach(pos => {
       const h = document.createElement('div');
@@ -3286,7 +3308,6 @@ function loadSettings(){
   const aliasNote = $('#hiddenAliasNote');
   aliasNote.textContent = h.alias ? 'published as @' + h.alias : '';
   aliasNote.style.color = '';
-  $('#swWildcard').classList.toggle('on', s.wildcard !== false);
   toggleHiddenOptions();
   $('#swPromo').classList.toggle('on', s.promo?.enabled === true);
   renderBadges();
@@ -3332,7 +3353,6 @@ function toggleHiddenOptions(){
 $('#swHidden').addEventListener('click', toggleHiddenOptions);
 $('#hiddenAliasStyle').addEventListener('change', toggleHiddenOptions);
 $('#hiddenCustomAlias').addEventListener('input', updateAliasPreview);
-$('#swWildcard').addEventListener('click', () => { markDirty(); syncDeckDir(); });
 $('#simpClickAudioFile').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -3374,7 +3394,6 @@ $('#saveSettingsBtn').onclick = async () => {
     shimmer: $('#swShimmer').classList.contains('on')
   };
   pageSettings.promo = { enabled: $('#swPromo').classList.contains('on') };
-  pageSettings.wildcard = $('#swWildcard').classList.contains('on');
   profileData.hidden = {
     enabled: $('#swHidden').classList.contains('on'),
     aliasStyle: $('#hiddenAliasStyle').value,
@@ -3739,14 +3758,8 @@ function renderPages(){
 function syncDeckDir(){
   const cur = pageSettings.deckDirection || 'down';
   $$('#deckDirSeg [data-dir]').forEach(b => b.classList.toggle('on', b.dataset.dir === cur));
-  const note = $('#wildcardNote');
-  if (note) {
-    const u = (currentUser && currentUser.username) || 'you';
-    const wildcardOn = !$('#swWildcard') || $('#swWildcard').classList.contains('on');
-    note.innerHTML = 'motion: <b>' + esc(cur) + '</b> \u00b7 wildcard: ' + (wildcardOn
-      ? '<b>on</b> \u2014 https://' + esc(u) + '.chromati.cc.cd'
-      : '<b>off</b> \u2014 only /' + esc(u));
-  }
+  const note = $('#deckNote');
+  if (note) note.innerHTML = 'visitors move between pages: <b>' + esc(cur) + '</b>';
 }
 $$('#deckDirSeg [data-dir]').forEach(b => b.onclick = () => {
   pageSettings.deckDirection = b.dataset.dir;
@@ -4530,7 +4543,11 @@ function openBlockMenu(id, x, y){
       if (a === 'top') layout.unshift(item); else layout.push(item);
       pushHistory(); renderCanvas(); markDirty();
     }
-    if (a === 'above' || a === 'below') openInsertMenu($('#docCanvas').querySelector('[data-id="' + id + '"]'), a === 'above' ? i : i + 1);
+    if (a === 'above' || a === 'below') {
+      const anchor = ($('#docCanvas') && $('#docCanvas').querySelector('[data-id="' + id + '"]')) ||
+        canvas.querySelector('.canvas-widget[data-id="' + id + '"]');
+      openInsertMenu(anchor, a === 'above' ? i : i + 1);
+    }
     if (a === 'dup') { selectedId = id; duplicateSelected(); }
     if (a.indexOf('turn:') === 0) {
       const tw = findWidget(id);
@@ -4740,7 +4757,7 @@ function openInsertMenu(anchorEl, atIndex){
   setTimeout(() => input.focus(), 20);
 }
 document.addEventListener('click', e => {
-  if (!e.target.closest('.blk-menu, .slash-menu, .doc-more, .doc-plus, #docAddBtn, #pageChip, #menuBtn')) closeMenus();
+  if (!e.target.closest('.blk-menu, .slash-menu, .doc-more, .doc-plus, #docAddBtn, #freeAddBtn, #pageChip, #menuBtn')) closeMenus();
 });
 
 /* pill + drop zones */
@@ -4754,6 +4771,7 @@ const menuBtn = $('#menuBtn'); if (menuBtn) menuBtn.onclick = e => {
   menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
 const docAddBtn = $('#docAddBtn'); if (docAddBtn) docAddBtn.onclick = () => openInsertMenu(docAddBtn, layout.length);
+const freeAddBtn = $('#freeAddBtn'); if (freeAddBtn) freeAddBtn.onclick = () => openInsertMenu(freeAddBtn, layout.length);
 const freeTypeBtn = $('#freeTypeBtn');
 if (freeTypeBtn) freeTypeBtn.onclick = () => {
   freeTypeOn = !freeTypeOn;

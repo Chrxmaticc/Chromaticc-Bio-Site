@@ -57,7 +57,7 @@ const BADGE_ART = {
   'terminated': '<path d="M8.2 2.9h7.6l5.3 5.3v7.6l-5.3 5.3H8.2l-5.3-5.3V8.2z"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>'
 };
 const BADGES = {
-  'bot':            { name: 'Bot',            rarity: 'special' },
+  'bot':            { name: 'Bot',            rarity: 'common' },
   'verified':       { name: 'Verified',       rarity: 'uncommon' },
   'discord-member': { name: 'Discord Member', rarity: 'common' },
   'coder':          { name: 'Coder',          rarity: 'uncommon' },
@@ -89,6 +89,12 @@ function badgePaint(id, style) {
   if (mode === 'gradient' && from === to) mode = 'solid';
   return { mode, from, to, angle };
 }
+function badgeDesc(b) {
+  if (b.id === 'bot') return 'Unverified account.';
+  if (b.id === 'verified') return 'Verified account.';
+  const r = String(b.rarity || 'common');
+  return r.charAt(0).toUpperCase() + r.slice(1) + ' badge';
+}
 let badgePaintSeq = 0;
 function renderBadges(badgeIds, size, style) {
   if (!badgeIds || !badgeIds.length) return '';
@@ -106,7 +112,7 @@ function renderBadges(badgeIds, size, style) {
         : '';
       const stroke = paint.mode === 'gradient' ? `url(#${gid})` : paint.mode === 'solid' ? paint.from : '#ffffff';
       const glow = paint.mode === 'gradient' ? paint.from : stroke;
-      return `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(b.name)}" style="width:${px}px;height:${px}px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px ${glow}66);" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>${esc(b.name)}</title>${defs}${BADGE_ART[b.id]}</svg>`;
+      return `<svg class="badge-ic" data-badge-id="${esc(b.id)}" data-badge-name="${esc(b.name)}" data-badge-desc="${esc(badgeDesc(b))}" role="button" tabindex="0" aria-label="${esc(b.name)}: ${esc(badgeDesc(b))}" viewBox="0 0 24 24" style="width:${px}px;height:${px}px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px ${glow}66);" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>${esc(b.name)}</title>${defs}${BADGE_ART[b.id]}</svg>`;
     })
     .join('');
 }
@@ -307,6 +313,15 @@ const GLOBAL_WIDGET_CSS = `<style>
   .bs-badge svg { transition:scale 0.2s ease; }
   .bs-badge:hover svg { scale:1.12; }
   .bs-badge span { font-size:0.58rem; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.08em; }
+
+  /* badges answer a click: name + what the badge means */
+  .badge-ic { cursor:pointer; transition:scale .18s ease; }
+  .badge-ic:hover { scale:1.12; }
+  .badge-ic:focus-visible { outline:1px solid rgba(255,255,255,.5); outline-offset:2px; border-radius:4px; }
+  .badge-tip { position:fixed; z-index:10000; pointer-events:none; display:none; transform:translate(-50%,-100%); background:rgba(0,0,0,.92); border:1px solid rgba(255,255,255,.16); border-radius:10px; padding:7px 11px; box-shadow:0 10px 30px rgba(0,0,0,.55); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); text-align:center; max-width:220px; }
+  .badge-tip.on { display:block; }
+  .badge-tip b { display:block; font:700 11px/1.3 Inter,system-ui,sans-serif; color:#fff; letter-spacing:.01em; }
+  .badge-tip span { display:block; margin-top:2px; font:500 9.5px/1.4 'JetBrains Mono',monospace; color:rgba(255,255,255,.55); }
 
   /* level widget */
   .lv-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; gap:8px; padding:6px; }
@@ -1459,6 +1474,7 @@ ${auroraCSS}
 </style>
 </head>
 <body style="${bodyStyle}">
+  <template id="verifiedBadgeTpl">${renderBadges(['verified'], 22, ctx.badgeStyle)}</template>
   ${darkenOverlay}
   ${banBanner}
   ${clickEnterHTML}
@@ -1594,6 +1610,63 @@ ${auroraCSS}
     tabs.forEach(function(t){ t.addEventListener('click', function(e){ e.preventDefault(); go(parseInt(t.getAttribute('data-deck'), 10) || 0); }); });
     dots.forEach(function(d, i){ d.addEventListener('click', function(){ go(i); }); });
     sync();
+  })();
+  <\/script>
+  <script>
+  (function(){
+    var tip = null;
+    function tipEl(){
+      if (tip) return tip;
+      tip = document.createElement('div');
+      tip.className = 'badge-tip';
+      tip.setAttribute('role', 'status');
+      document.body.appendChild(tip);
+      return tip;
+    }
+    function hideTip(){ if (tip) tip.classList.remove('on'); }
+    function showTip(svg){
+      var t = tipEl();
+      t.textContent = '';
+      var b = document.createElement('b');
+      b.textContent = svg.getAttribute('data-badge-name') || 'Badge';
+      var s = document.createElement('span');
+      s.textContent = svg.getAttribute('data-badge-desc') || '';
+      t.appendChild(b); t.appendChild(s);
+      t.classList.add('on');
+      var r = svg.getBoundingClientRect();
+      var x = Math.max(90, Math.min(window.innerWidth - 90, r.left + r.width / 2));
+      t.style.left = x + 'px';
+      t.style.top = Math.max(44, r.top - 6) + 'px';
+    }
+    /* clicking any block on the page turns the bot badge into a verified one */
+    function verify(){
+      var bots = document.querySelectorAll('svg.badge-ic[data-badge-id="bot"]');
+      if (!bots.length) return;
+      var tpl = document.getElementById('verifiedBadgeTpl');
+      var v = tpl && tpl.content && tpl.content.firstElementChild;
+      if (!v) return;
+      Array.prototype.forEach.call(bots, function(b){
+        var n = v.cloneNode(true);
+        n.style.width = b.style.width;
+        n.style.height = b.style.height;
+        b.parentNode.replaceChild(n, b);
+      });
+      hideTip();
+    }
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      var svg = t && t.closest ? t.closest('svg.badge-ic') : null;
+      if (svg) { e.preventDefault(); e.stopPropagation(); showTip(svg); return; }
+      hideTip();
+      if (t && t.closest && t.closest('.chroma-widget')) verify();
+    }, true);
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var svg = e.target && e.target.closest ? e.target.closest('svg.badge-ic') : null;
+      if (!svg) return;
+      e.preventDefault(); showTip(svg);
+    });
+    window.addEventListener('scroll', hideTip, { passive:true });
   })();
   <\/script>
   <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"
