@@ -1197,6 +1197,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         <button type="button" data-dir="left">← left</button>
       </div>
       <p class="page-note" id="deckNote"></p>
+      <div class="field-row" style="margin-top:14px;"><span>page indicator (dots)</span><div class="switch" id="swPageDots" data-toggle></div></div>
+      <p class="page-note">The circles on the right edge that show which page a visitor is on.</p>
     </div>
     <div class="pages-grid" id="pagesGrid"></div>
     <div class="page-new">
@@ -1727,6 +1729,7 @@ const WIDGET_STYLE_DEFAULTS = {
   padding:12,
   shadow:{type:'none', color:'rgba(0,0,0,0.4)', blur:24, x:0, y:8},
   typography:{family:'inherit', size:14, weight:500, spacing:0, lineHeight:1.4, align:'left', color:'inherit'},
+  transparent:false, blend:'normal',
   textEffect:'none', animation:'none', hover:'none', lock:false, hideMobile:false, zIndex:1, customClass:'', customCSS:''
 };
 
@@ -1832,12 +1835,16 @@ async function loadLayout(){
     }
     pushHistory();
     renderCanvas();
+    syncDeckDir();
     markSaved();
   } catch(e) { layout = []; renderCanvas(); }
 }
 
 async function saveLayout(){
   stashActive();
+  /* the dots switch only carries a class — read it here like the other toggles */
+  const dotsSw = $('#swPageDots');
+  if (dotsSw) pageSettings.pageDots = dotsSw.classList.contains('on');
   /* only an explicit stack/free pick writes layoutMode, so a page that already
      publishes one way keeps it — nothing switches on its own at save time */
   if (!layoutModeStored && !pageSettings.layoutMode) pageSettings.layoutMode = 'stack';
@@ -1878,21 +1885,25 @@ function redo(){
 function buildWidgetStyle(w){
   const st = w.style || WIDGET_STYLE_DEFAULTS;
   const bg = st.bg || {}, b = st.border || {}, sh = st.shadow || {}, ty = st.typography || {};
+  const clear = st.transparent === true || bg.type === 'clear';
   let css = '';
-  if (bg.type === 'color') css += `background:${bg.value};`;
+  if (clear) css += 'background:transparent;';
+  else if (bg.type === 'color') css += `background:${bg.value};`;
   else if (bg.type === 'gradient') css += `background:${bg.value};`;
   else if (bg.type === 'image') css += `background:url('${bg.value}') center/cover;`;
   else if (bg.type === 'glass') css += `background:rgba(0,0,0,0.5);backdrop-filter:blur(${bg.blur}px);`;
   else if (bg.type === 'none') css += `background:transparent;`;
   css += `opacity:${bg.opacity ?? 1};`;
-  if (b.style !== 'none' && b.width > 0) css += `border:${b.width}px ${b.style} ${b.color};`;
+  if (!clear && b.style !== 'none' && b.width > 0) css += `border:${b.width}px ${b.style} ${b.color};`;
   else css += `border:none;`;
-  css += `border-radius:${b.radius ?? 0}px;padding:${st.padding ?? 0}px;z-index:${st.zIndex ?? 1};`;
+  css += `border-radius:${clear ? 0 : (b.radius ?? 0)}px;padding:${clear ? 0 : (st.padding ?? 0)}px;z-index:${st.zIndex ?? 1};`;
   css += `font-family:${ty.family};font-size:${ty.size}px;font-weight:${ty.weight};letter-spacing:${ty.spacing}px;line-height:${ty.lineHeight};text-align:${ty.align};color:${ty.color};`;
-  if (sh.type === 'soft') css += 'box-shadow:0 8px 24px rgba(0,0,0,0.35);';
+  if (clear) { /* a clear block casts no shadow */ }
+  else if (sh.type === 'soft') css += 'box-shadow:0 8px 24px rgba(0,0,0,0.35);';
   else if (sh.type === 'hard') css += 'box-shadow:4px 4px 0 rgba(0,0,0,0.6);';
   else if (sh.type === 'glow') css += `box-shadow:0 0 ${sh.blur || 24}px ${sh.color || 'rgba(255,255,255,0.5)'};`;
   else if (sh.type === 'custom') css += `box-shadow:${sh.x || 0}px ${sh.y || 8}px ${sh.blur || 24}px ${sh.color || 'rgba(0,0,0,0.4)'};`;
+  if (st.blend && st.blend !== 'normal') css += `mix-blend-mode:${st.blend};`;
   return css;
 }
 
@@ -2111,6 +2122,9 @@ function selectWidget(id, keepTab){
     <button type="button" class="preset-btn" data-preset="solid">solid</button>
     <button type="button" class="preset-btn" data-preset="outline">outline</button>
   </div>`;
+  html += `<div class="preset-row" style="grid-template-columns:1fr;">
+    <button type="button" class="preset-btn" data-preset="clear">fully transparent \u2014 no bg, no border</button>
+  </div>`;
   html += `<div class="style-section">gradients</div>`;
   html += `<div class="preset-row">
     <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,#ffffff,#b8b8c2)">silver</button>
@@ -2125,6 +2139,8 @@ function selectWidget(id, keepTab){
   if (st.bg.type === 'image') html += `<div class="style-row"><label>url</label><input type="text" data-style="bg.value" value="${esc(st.bg.value)}"></div>`;
   if (st.bg.type === 'glass') html += `<div class="style-row"><label>blur</label><input type="range" min="0" max="40" data-style="bg.blur" value="${st.bg.blur}"></div>`;
   html += `<div class="style-row"><label>opacity</label><input type="range" min="0" max="1" step="0.05" data-style="bg.opacity" value="${st.bg.opacity}"></div>`;
+  html += `<div class="style-row"><label>blend</label><select data-style="blend">${['normal','multiply','screen','overlay','soft-light','luminosity','difference'].map(v=>`<option value="${v}" ${(st.blend||'normal')===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+  html += `<div class="field-row"><span>fully transparent (no bg, no border)</span><input type="checkbox" data-style="transparent" ${st.transparent?'checked':''} style="width:auto;"></div>`;
   html += `<div class="style-section">border</div>`;
   html += `<div class="style-row"><label>width</label><input type="number" data-style="border.width" value="${st.border.width}" min="0" max="20"></div>`;
   html += `<div class="style-row"><label>color</label><input type="color" data-style="border.color" value="${rgbToHex(st.border.color)}"></div>`;
@@ -2223,8 +2239,10 @@ function selectWidget(id, keepTab){
   settingsPanel.querySelectorAll('[data-preset]').forEach(btn => {
     btn.onclick = () => {
       const p = btn.dataset.preset;
+      w.style.transparent = false;
       if (p === 'glass') w.style.bg = { type:'glass', value:'', blur:12, opacity:1 };
       if (p === 'none') { w.style.bg = { type:'none', value:'', blur:0, opacity:1 }; w.style.border = { width:0, color:'#000', style:'none', radius:0 }; w.style.padding = 0; }
+      if (p === 'clear') { w.style.transparent = true; w.style.bg = { type:'none', value:'', blur:0, opacity:1 }; w.style.border = { width:0, color:'#000', style:'none', radius:0 }; w.style.padding = 0; w.style.shadow = { type:'none', color:'rgba(0,0,0,0.4)', blur:24, x:0, y:8 }; }
       if (p === 'solid') w.style.bg = { type:'color', value:'#000000', blur:0, opacity:1 };
       if (p === 'outline') { w.style.bg = { type:'none', value:'', blur:0, opacity:1 }; w.style.border = { width:1.5, color:'#ffffff', style:'solid', radius:14 }; }
       markDirty();
@@ -2335,7 +2353,7 @@ function addWidget(type, atIndex, opts){
     style: deepClone(WIDGET_STYLE_DEFAULTS),
     children: def.isContainer ? [] : undefined
   };
-  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text','divider','spacer','link-button'].includes(type)) {
+  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text','divider','spacer','link-button','image'].includes(type)) {
     w.style.bg = { type:'none', value:'', blur:0, opacity:1 };
     w.style.border = { width:0, color:'#000', style:'none', radius:0 };
     w.style.padding = 0;
@@ -3229,7 +3247,7 @@ function loadSEO(){
   $('#seoOgTitle').value = s.ogTitle || '';
   $('#seoOgDesc').value = s.ogDesc || '';
   $('#seoOgImage').value = s.ogImage || '';
-  $('#seoTwitterCard').value = s.twitterCard || 'summary';
+  $('#seoTwitterCard').value = s.twitterCard || 'summary_large_image';
   updateGooglePreview();
 }
 function updateGooglePreview(){
@@ -3777,6 +3795,8 @@ function syncDeckDir(){
   $$('#deckDirSeg [data-dir]').forEach(b => b.classList.toggle('on', b.dataset.dir === cur));
   const note = $('#deckNote');
   if (note) note.innerHTML = 'visitors move between pages: <b>' + esc(cur) + '</b>';
+  const dots = $('#swPageDots');
+  if (dots) dots.classList.toggle('on', pageSettings.pageDots !== false);
 }
 $$('#deckDirSeg [data-dir]').forEach(b => b.onclick = () => {
   pageSettings.deckDirection = b.dataset.dir;

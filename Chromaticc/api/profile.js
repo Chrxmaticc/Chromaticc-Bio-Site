@@ -333,16 +333,24 @@ function buildWidgetClasses(st) {
   else if (st.textEffect === 'neon') cls.push('w-text-neon');
   else if (st.textEffect === 'glitch') cls.push('w-text-glitch');
   else if (st.textEffect === 'shimmer') cls.push('w-text-shimmer');
+  if (st.transparent === true) cls.push('w-clear');
+  const bgType = (st.bg || {}).type;
+  if (st.transparent !== true && (bgType === 'none' || bgType === 'clear')) cls.push('w-nobg');
+  if (['color', 'gradient', 'image', 'flowing'].includes(bgType)) cls.push('w-bg');
   if (st.hideMobile) cls.push('w-hide-mobile');
   if (st.customClass) cls.push(...st.customClass.split(/\s+/).filter(Boolean));
   return cls.join(' ');
 }
 
+const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'soft-light', 'hard-light', 'luminosity', 'difference', 'exclusion', 'hue', 'color'];
 function buildWidgetStyleString(w) {
   const st = w.style || {};
   const bg = st.bg || {}, b = st.border || {}, sh = st.shadow || {}, ty = st.typography || {};
+  /* a clear widget has no box at all: no background, no border, no padding, no shadow */
+  const clear = st.transparent === true || bg.type === 'clear';
   const css = [];
-  if (bg.type === 'color' && bg.value) css.push(`background:${bg.value}`);
+  if (clear) css.push(`background:transparent`);
+  else if (bg.type === 'color' && bg.value) css.push(`background:${bg.value}`);
   else if (bg.type === 'gradient' && bg.value) css.push(`background:${bg.value}`);
   else if (bg.type === 'image' && bg.value) css.push(`background:url('${bg.value}') center/cover`);
   else if (bg.type === 'flowing') {
@@ -356,14 +364,16 @@ function buildWidgetStyleString(w) {
     css.push(`-webkit-backdrop-filter:blur(${bg.blur || 12}px)`);
   }
   css.push(`opacity:${bg.opacity ?? 1}`);
-  css.push(`border-radius:${b.radius ?? 14}px`);
-  if (b.style && b.style !== 'none' && b.width > 0) css.push(`border:${b.width}px ${b.style} ${b.color}`);
-  css.push(`padding:${st.padding ?? 0}px`);
+  css.push(`border-radius:${clear ? 0 : (b.radius ?? 14)}px`);
+  if (!clear && b.style && b.style !== 'none' && b.width > 0) css.push(`border:${b.width}px ${b.style} ${b.color}`);
+  css.push(`padding:${clear ? 0 : (st.padding ?? 0)}px`);
   css.push(`z-index:${st.zIndex ?? 1}`);
-  if (sh.type === 'soft') css.push(`box-shadow:0 8px 24px rgba(0,0,0,0.35)`);
+  if (clear) { /* no drop shadow on a clear block */ }
+  else if (sh.type === 'soft') css.push(`box-shadow:0 8px 24px rgba(0,0,0,0.35)`);
   else if (sh.type === 'hard') css.push(`box-shadow:4px 4px 0 rgba(0,0,0,0.6)`);
   else if (sh.type === 'glow') css.push(`box-shadow:0 0 ${sh.blur}px ${sh.color}`);
   else if (sh.type === 'custom') css.push(`box-shadow:${sh.x}px ${sh.y}px ${sh.blur}px ${sh.color}`);
+  if (st.blend && st.blend !== 'normal' && BLEND_MODES.includes(st.blend)) css.push(`mix-blend-mode:${st.blend}`);
   if (ty.family && ty.family !== 'inherit') css.push(`font-family:'${ty.family}',sans-serif`);
   if (ty.size) css.push(`font-size:${ty.size}px`);
   if (ty.weight) css.push(`font-weight:${ty.weight}`);
@@ -411,6 +421,17 @@ const GLOBAL_WIDGET_CSS = `<style>
   .w-text-glitch { animation:wGlitch 2.5s steps(2,end) infinite; }
   .w-text-shimmer { background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6),transparent); background-size:200% auto; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:wShimmer 3s linear infinite; }
   @media (max-width:640px) { .w-hide-mobile { display:none !important; } }
+  /* fully transparent block — nothing drawn behind the content, inner tiles go too */
+  .chroma-widget.w-clear { background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  .chroma-widget.w-clear .link-inner,
+  .chroma-widget.w-clear .link-inner:hover,
+  .chroma-widget.w-clear .link-inner-avatar,
+  .chroma-widget.w-clear .link-inner-arrow,
+  .chroma-widget.w-clear .w-row,
+  .chroma-widget.w-clear .w-row-link,
+  .chroma-widget.w-clear .w-social,
+  .chroma-widget.w-clear .w-pill,
+  .chroma-widget.w-clear .w-faq-item { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
 
   .link-inner { container-type:size; display:flex; align-items:center; gap:clamp(7px,2.4vw,12px); width:100%; height:100%; padding:clamp(5px,1.5vw,10px) clamp(8px,2.8vw,14px); background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; text-decoration:none; color:#fff; font-family:inherit; transition:translate .2s ease, background 0.2s ease; box-sizing:border-box; cursor:pointer; overflow:hidden; }
   .link-inner:hover { translate:3px 0; background:rgba(255,255,255,0.12); }
@@ -508,16 +529,18 @@ function buildChromaticcCSS(a) {
   const dur = speedMap[a.speed] || '3s';
   const glass = a.glass ? 'backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);' : '';
   const shimmer = a.shimmer ? `
-    .chroma-widget::after { content:''; position:absolute; top:0; left:-100%; width:100%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent); animation:auroraShimmer ${dur} infinite; pointer-events:none; border-radius:inherit; }
+    .chroma-widget:not(.w-clear):not(.w-nobg):not(.w-bg)::after { content:''; position:absolute; top:0; left:-100%; width:100%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent); animation:auroraShimmer ${dur} infinite; pointer-events:none; border-radius:inherit; }
     @keyframes auroraShimmer { to { left:100%; } }
   ` : '';
+  /* the global chrome only dresses widgets that did not pick their own look:
+     a clear / no-bg / custom-background block keeps exactly what the owner set */
   return `<style>
-    .chroma-widget { border:1.5px solid transparent !important; background-clip:padding-box,border-box !important; background-origin:border-box !important;
+    .chroma-widget:not(.w-clear):not(.w-nobg):not(.w-bg) { border:1.5px solid transparent !important; background-clip:padding-box,border-box !important; background-origin:border-box !important;
       background-image: linear-gradient(rgba(0,0,1,0.4),rgba(0,0,1,0.4)), linear-gradient(135deg, ${accent}, #ffffff, ${accent}, #ffffff, ${accent}) !important;
       background-size:100% 100%, 300% 300% !important;
       ${glass} box-shadow:0 0 ${glow} rgba(255,255,255,0.3), 0 8px 24px rgba(0,0,0,0.4) !important;
       animation: auroraBorder ${dur} ease infinite, auroraPulse ${dur} ease infinite !important; }
-    ${a.hover ? `.chroma-widget:hover { transform:translateY(-3px) !important; box-shadow:0 0 ${glow} rgba(255,255,255,0.6), 0 12px 32px rgba(0,0,0,0.5) !important; transition: transform 0.25s ease, box-shadow 0.25s ease; }` : ''}
+    ${a.hover ? `.chroma-widget:not(.w-clear):hover { transform:translateY(-3px) !important; box-shadow:0 0 ${glow} rgba(255,255,255,0.6), 0 12px 32px rgba(0,0,0,0.5) !important; transition: transform 0.25s ease, box-shadow 0.25s ease; }` : ''}
     @keyframes auroraBorder { 0%,100% { background-position:0% 50%,0% 50%; } 50% { background-position:0% 50%,100% 50%; } }
     @keyframes auroraPulse { 0%,100% { box-shadow:0 0 ${glow} rgba(255,255,255,0.25); } 50% { box-shadow:0 0 ${glow} rgba(255,255,255,0.65); } }
     ${shimmer}
@@ -1448,9 +1471,10 @@ export default async function handler(req, res) {
         </nav>`
       : '';
     const canvasHTML = `<div class="profile-canvas${pageNavHTML ? ' with-nav' : ''}">${widgetsHTML}</div>`;
+    const showPageDots = settings.pageDots !== false;
     const deckHTML = deckMode
       ? `<div class="page-deck${pageNavHTML ? ' with-nav' : ''}" id="pageDeck" data-index="${deckIndex}" data-base="${esc(basePath)}" data-dir="${deckDirection}">
-          <div class="deck-dots">${deckEntries.map((p, i) => `<button class="deck-dot${i === deckIndex ? ' on' : ''}" type="button" data-go="${i}" aria-label="Page ${i + 1}: ${esc(p.title)}"></button>`).join('')}</div>
+          ${showPageDots ? `<div class="deck-dots">${deckEntries.map((p, i) => `<button class="deck-dot${i === deckIndex ? ' on' : ''}" type="button" data-go="${i}" aria-label="Page ${i + 1}: ${esc(p.title)}"></button>`).join('')}</div>` : ''}
           ${deckEntries.map((p, i) => `<section class="page-slide${i === deckIndex ? ' on' : ''}" data-slug="${esc(p.slug)}" aria-hidden="${i === deckIndex ? 'false' : 'true'}">
             ${p.widgets.map(w => renderWidget(w, ctx)).join('\n')}
           </section>`).join('')}
@@ -1481,7 +1505,7 @@ export default async function handler(req, res) {
     globalStyles += fontLink;
     if (settings.cursor) globalStyles += `<style>body{cursor:url('${settings.cursor}'),auto;}</style>`;
     if (settings.favicon) globalStyles += `<link rel="icon" href="${settings.favicon}">`;
-    else globalStyles += `<link rel="icon" type="image/png" href="Chromaticc.png">`;
+    else globalStyles += `<link rel="icon" type="image/png" href="/Chromaticc.png">`;
 
     /* ── Background ── */
     let bodyStyle = 'background:#000;';
@@ -1561,9 +1585,23 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
     const seo = profileData.seo || {};
     const pageTitle = (seo.title || `${publicName} — Chromaticc`) + (activePage ? ` · ${activePage.title || activePage.slug}` : '');
     const pageDesc = seo.description || profileData.tagline || `Check out ${publicName}'s profile on Chromaticc`;
-    const ogImage = seo.ogImage || profileData.avatar || '';
     const themeColor = seo.themeColor || '#000001';
     const isIndexable = seo.indexable !== false;
+    /* unfurlers (Discord, Slack, iMessage) will not load a relative og:image */
+    const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim() || 'https';
+    const origin = `${proto}://${hostHeader}`;
+    const absUrl = (u) => {
+      const raw = String(u || '').trim();
+      if (!raw) return '';
+      if (/^https?:\/\//i.test(raw)) return raw.replace(/^http:\/\//i, 'https://');
+      if (raw.startsWith('//')) return 'https:' + raw;
+      return origin + '/' + raw.replace(/^\/+/, '');
+    };
+    /* Discord needs a raster image: an svg avatar draws nothing, so use the site logo instead */
+    const isRasterImage = (u) => !!u && !/\.svg(\?|#|$)/i.test(u) && !/dicebear\.com\/[^?]*svg/i.test(u);
+    const userOgImage = absUrl(seo.ogImage || profileData.avatar);
+    const ogImage = isRasterImage(userOgImage) ? userOgImage : absUrl('Chromaticc.png');
+    const canonical = origin + (basePath || '') + (activePage ? '/' + encodeURIComponent(String(activePage.slug).toLowerCase()) : '/');
 
     const html = `<!DOCTYPE html>
 <html lang="en"${ctx.stack ? ' data-layout="stack"' : ''}>
@@ -1572,16 +1610,22 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(pageDesc)}">
+<link rel="canonical" href="${esc(canonical)}">
 <meta name="theme-color" content="${esc(themeColor)}">
 ${isIndexable ? '' : '<meta name="robots" content="noindex,nofollow">'}
 <meta property="og:title" content="${esc(seo.ogTitle || pageTitle)}">
 <meta property="og:description" content="${esc(seo.ogDesc || pageDesc)}">
-${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ''}
+<meta property="og:url" content="${esc(canonical)}">
+<meta property="og:site_name" content="Chromaticc">
+<meta property="og:image" content="${esc(ogImage)}">
+${/^https:/i.test(ogImage) ? `<meta property="og:image:secure_url" content="${esc(ogImage)}">` : ''}
+<meta property="og:image:alt" content="${esc(publicName)} on Chromaticc">
 <meta property="og:type" content="profile">
 <meta name="twitter:card" content="${esc(seo.twitterCard || 'summary_large_image')}">
 <meta name="twitter:title" content="${esc(seo.ogTitle || pageTitle)}">
 <meta name="twitter:description" content="${esc(seo.ogDesc || pageDesc)}">
-${ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}">` : ''}
+<meta name="twitter:image" content="${esc(ogImage)}">
+<meta name="twitter:image:alt" content="${esc(publicName)} on Chromaticc">
 ${globalStyles}
 ${GLOBAL_WIDGET_CSS}
 ${fontCSS}
