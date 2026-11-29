@@ -237,7 +237,10 @@ function buildWidgetStyleString(w) {
 function wrapStyled(widget, inner, ctx) {
   const st = widget.style || {};
   const classes = ['chroma-widget', buildWidgetClasses(st)].filter(Boolean).join(' ');
-  const base = `position:absolute;left:${widget.x}%;top:${widget.y}%;width:${widget.w}%;height:${widget.h}%;transform:rotate(${widget.rotation || 0}deg);`;
+  /* stack mode publishes blocks as a botghost-style column: same order, full width */
+  const base = ctx && ctx.stack
+    ? `position:relative;left:auto;top:auto;width:100%;height:auto;min-height:${Math.max(38, Math.round((Number(widget.h) || 12) * 6))}px;transform:none;`
+    : `position:absolute;left:${widget.x}%;top:${widget.y}%;width:${widget.w}%;height:${widget.h}%;transform:rotate(${widget.rotation || 0}deg);`;
   const styleStr = buildWidgetStyleString(widget);
   const customCSS = st.customCSS ? `<style>${st.customCSS}</style>` : '';
   const childrenHTML = (widget.children && widget.children.length)
@@ -1232,6 +1235,7 @@ export default async function handler(req, res) {
     }
 
     const ctx = {
+      stack: String((settings || {}).layoutMode || '').toLowerCase() === 'stack',
       host: req.headers.host || 'localhost',
       user: {
         username: publicSlug,
@@ -1398,7 +1402,7 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
     const isIndexable = seo.indexable !== false;
 
     const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${ctx.stack ? ' data-layout="stack"' : ''}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1434,6 +1438,12 @@ ${auroraCSS}
   .pnav-tab:hover{color:#fff;background:rgba(255,255,255,.08);}
   .pnav-tab.on{color:#000;background:#fff;font-weight:700;}
   .profile-canvas.with-nav{height:calc(100vh - 54px);margin-top:54px;}
+  /* stack layout — the botghost-style page the builder publishes */
+  html[data-layout="stack"] .profile-canvas{width:100%;max-width:600px;margin:0 auto;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:10px;padding:26px 16px 48px;}
+  html[data-layout="stack"] .profile-canvas.with-nav{height:calc(100dvh - 54px);margin-top:54px;}
+  html[data-layout="stack"] .profile-canvas .chroma-widget,
+  html[data-layout="stack"] .page-slide .chroma-widget{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;transform:none!important;}
+  html[data-layout="stack"] .page-slide{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:10px;padding:26px 16px 48px;}
   /* page deck — one page per screen, scroll / swipe / arrow to move */
   .page-deck{position:fixed;inset:0;overflow:hidden;z-index:1;}
   .page-deck.with-nav{top:54px;}

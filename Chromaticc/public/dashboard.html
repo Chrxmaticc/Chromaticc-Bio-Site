@@ -712,6 +712,126 @@ body.focus-mode .page-header{display:none}
 body.focus-mode .main{padding-top:16px}
 @media(max-width:640px){.doc-head-right{align-items:flex-start}.doc-stats{justify-content:flex-start}}
 
+/* ══════════ BOTGHOST-STYLE PAGE BUILDER ══════════ */
+#view-editor .editor-grid{grid-template-columns:250px minmax(0,1fr) 320px;gap:14px}
+.rail-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+.rail-hint{font-size:.52rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;letter-spacing:.1em}
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px}
+.quick-tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 3px;border:1px solid var(--border);border-radius:10px;background:var(--fill-1);color:var(--muted);font-size:.54rem;font-family:'JetBrains Mono',monospace;transition:all .18s;line-height:1.1}
+.quick-tile:hover{color:var(--text);border-color:var(--border-strong);background:var(--fill-3);transform:translateY(-1px)}
+.quick-tile i{font-style:normal;font-size:.92rem;line-height:1;color:var(--text)}
+.widget-item .pal-ic{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none;border:1px solid var(--border);background:var(--fill-2);font-size:.5rem;font-style:normal;letter-spacing:0;color:var(--muted)}
+.widget-item:hover .pal-ic{color:var(--text);border-color:var(--border-strong)}
+.widget-item span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.page-shell{min-width:0}
+.bg-stage{border:1px solid var(--border);border-radius:20px;background:radial-gradient(circle at 50% 0%,var(--fill-2),transparent 58%),var(--surface);padding:14px 14px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;overflow:hidden}
+.bg-stage::before{content:'';position:absolute;inset:0;background-image:radial-gradient(var(--grid-2) 1px,transparent 1px);background-size:18px 18px;opacity:.5;pointer-events:none}
+.bg-stage-pill{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--bar);backdrop-filter:blur(16px);z-index:2;max-width:100%}
+.bg-stage-pill .pill-btn{padding:5px 10px;font-size:.58rem;border-radius:999px}
+.bg-stage-pill .pill-btn.on{background:var(--ink);color:var(--on-ink)}
+.bg-pill-sep{width:1px;height:14px;background:var(--border);margin:0 2px;flex:none}
+.bg-stage-url{font-size:.56rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;padding:0 8px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bg-device{width:min(408px,100%);background:linear-gradient(180deg,#1a1a1f,#08080a);border:1px solid rgba(255,255,255,.16);border-radius:42px;padding:9px;box-shadow:0 26px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.05);z-index:1;transition:width .3s cubic-bezier(.16,1,.3,1)}
+html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c9c9d0);border-color:rgba(0,0,0,.14)}
+.bg-device.wide{width:100%}
+.bg-screen{background:var(--bg);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;height:min(700px,calc(100vh - 268px));min-height:440px;position:relative}
+.bg-device.wide .bg-screen{border-radius:18px}
+.bg-screen-bar{display:flex;align-items:center;gap:5px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--bg-2);flex:none}
+.bg-dot{width:6px;height:6px;border-radius:50%;background:var(--fill-4);border:1px solid var(--border)}
+.bg-screen-url{flex:1;text-align:center;font-size:.54rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bg-screen-reload{font-size:.72rem;color:var(--muted-2);padding:1px 4px;border-radius:5px}
+.bg-screen-reload:hover{color:var(--text);background:var(--fill-3)}
+.bg-scroll{flex:1;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.bg-page{padding:20px 15px 26px;display:flex;flex-direction:column;min-height:100%}
+.bg-profile{text-align:center;padding:8px 4px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border-radius:14px;transition:background .18s}
+.bg-profile:hover{background:var(--fill-1)}
+.bg-avatar{width:76px;height:76px;border-radius:50%;background:var(--avatar-grad);display:grid;place-items:center;overflow:hidden;border:2px solid var(--border-strong);font-size:1.5rem;font-weight:800;color:#fff}
+.bg-avatar img{width:100%;height:100%;object-fit:cover}
+.bg-pname{font-size:1.16rem;font-weight:850;letter-spacing:-.03em;line-height:1.15}
+.bg-phandle{font-size:.6rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.bg-ptag{font-size:.73rem;color:var(--muted);line-height:1.5;max-width:34ch}
+.bg-psocials{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.bg-psocial{width:28px;height:28px;border-radius:9px;border:1px solid var(--border);background:var(--fill-2);display:grid;place-items:center;font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace;overflow:hidden}
+.bg-psocial img{width:16px;height:16px;object-fit:contain}
+.bg-card{position:relative;margin:5px 0;border-radius:16px;transition:box-shadow .18s,outline-color .18s;outline:2px solid transparent;outline-offset:2px;cursor:pointer}
+.bg-card:hover{outline-color:var(--border);z-index:6}
+.bg-card.selected{outline-color:var(--ink);box-shadow:0 0 0 4px var(--ring);z-index:7}
+.bg-card.dragging{opacity:.4}
+.bg-card.drop-before{box-shadow:inset 0 3px 0 var(--ink)}
+.bg-card.drop-after{box-shadow:inset 0 -3px 0 var(--ink)}
+.bg-body{min-height:46px;display:flex;align-items:center;padding:2px;overflow:hidden}
+.bg-body>*{width:100%}
+.bg-tools{position:absolute;top:-11px;right:6px;display:flex;gap:2px;padding:3px;border:1px solid var(--border-strong);border-radius:9px;background:var(--solid);box-shadow:var(--lift);opacity:0;transform:translateY(3px);transition:all .16s;z-index:5}
+.bg-card:hover .bg-tools,.bg-card.selected .bg-tools{opacity:1;transform:none}
+.bg-tools button{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:.58rem;color:var(--muted)}
+.bg-tools button:hover{background:var(--fill-4);color:var(--text)}
+.bg-tools .bg-grip{cursor:grab;font-size:.68rem}
+.bg-tools .bg-del:hover{color:var(--danger)}
+.bg-add{width:100%;margin-top:8px;padding:11px;border:1.5px dashed var(--border-strong);border-radius:13px;color:var(--muted);font-size:.64rem;font-family:'JetBrains Mono',monospace;transition:all .18s;flex:none}
+.bg-add:hover{color:var(--text);border-color:var(--ink);background:var(--fill-2)}
+.bg-empty{padding:26px 10px;text-align:center;color:var(--muted-2);font-size:.66rem;font-family:'JetBrains Mono',monospace;line-height:1.7}
+.bg-stage-foot{font-size:.52rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;z-index:1;text-align:center;padding-bottom:2px;line-height:1.5}
+.bg-external{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);z-index:3}
+.bg-kind{position:absolute;left:8px;top:-9px;padding:1px 6px;border-radius:6px;border:1px solid var(--border);background:var(--solid);font-size:.48rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);font-family:'JetBrains Mono',monospace;opacity:0;transition:opacity .18s;pointer-events:none}
+.bg-card:hover .bg-kind,.bg-card.selected .bg-kind{opacity:1}
+
+/* widget previews inside the builder — real content, not label chips */
+.dbw-card,.dbw-link{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--fill-1)}
+.dbw-link{transition:all .18s;border-radius:13px;padding:11px 13px}
+.dbw-link:hover{border-color:var(--border-strong);background:var(--fill-3)}
+.dbw-ic{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--fill-3);border:1px solid var(--border);font-size:.68rem;font-weight:800;overflow:hidden;color:var(--text)}
+.dbw-ic img{width:100%;height:100%;object-fit:cover}
+.dbw-txt{flex:1;min-width:0;text-align:left}
+.dbw-txt b{display:block;font-size:.75rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbw-txt small{display:block;font-size:.56rem;color:var(--muted-2);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.dbw-arrow{color:var(--muted-2);font-size:.7rem;flex:none}
+.dbw-chips{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+.dbw-chip{padding:4px 9px;border-radius:8px;border:1px solid var(--border);background:var(--fill-2);font-size:.58rem;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.dbw-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:11px;background:var(--ink);color:var(--on-ink);font-weight:750;font-size:.74rem;width:100%}
+.dbw-btn.ghost{background:var(--fill-3);color:var(--text);border:1px solid var(--border)}
+.dbw-btn.outline{background:transparent;color:var(--text);border:1.5px solid var(--border-strong)}
+.dbw-socials{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dbw-social{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--fill-2);display:grid;place-items:center;font-size:.64rem;font-weight:700;color:var(--muted);overflow:hidden}
+.dbw-social img{width:18px;height:18px;object-fit:contain}
+.dbw-thumb{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--fill-2);border:1px solid var(--border);display:grid;place-items:center}
+.dbw-thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.dbw-play{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;color:#fff;font-size:.8rem}
+.dbw-list{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left}
+.dbw-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--fill-1);font-size:.66rem;width:100%}
+.dbw-row b{font-weight:650}
+.dbw-row small{margin-left:auto;color:var(--muted-2);font-family:'JetBrains Mono',monospace;font-size:.54rem}
+.dbw-stats{display:flex;justify-content:space-around;align-items:center;width:100%;gap:6px;padding:8px 0;border:1px solid var(--border);border-radius:12px;background:var(--fill-1)}
+.dbw-stat{text-align:center;flex:1;min-width:0}
+.dbw-stat b{display:block;font-size:.95rem;font-weight:800;letter-spacing:-.02em}
+.dbw-stat small{font-size:.48rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);font-family:'JetBrains Mono',monospace}
+.dbw-clock{font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:center;width:100%}
+.dbw-bar{height:9px;border-radius:99px;background:var(--fill-3);overflow:hidden;width:100%}
+.dbw-bar i{display:block;height:100%;border-radius:99px;background:var(--bar-grad)}
+.dbw-media{width:100%;border-radius:11px;border:1px solid var(--border);background:#000}
+.dbw-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;padding:4px 0}
+.dbw-img{width:100%;border-radius:11px;border:1px solid var(--border);object-fit:cover;max-height:170px}
+.dbw-imgph{width:100%;padding:20px;border:1px dashed var(--border-strong);border-radius:11px;text-align:center;color:var(--muted-2);font-size:.6rem;font-family:'JetBrains Mono',monospace}
+.dbw-text{font-size:.86rem;line-height:1.5;width:100%}
+.dbw-quote{border-left:2px solid var(--border-strong);padding-left:10px;font-style:italic;color:var(--muted)}
+.dbw-hr{width:100%;border:none;border-top:2px solid var(--border-strong)}
+.dbw-guest{display:flex;flex-direction:column;gap:5px;width:100%}
+.dbw-guest .msg{padding:6px 9px;border-radius:8px;background:var(--fill-1);border:1px solid var(--border);font-size:.62rem;text-align:left}
+.dbw-input{padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--fill-2);font-size:.62rem;color:var(--text);width:100%;font-family:inherit}
+@media (max-width:1240px){#view-editor .editor-grid{grid-template-columns:220px minmax(0,1fr) 290px}}
+@media (max-width:1180px){
+  #view-editor .editor-grid{grid-template-columns:minmax(0,1fr)}
+  .editor-main{order:1}
+  .widget-sidebar{order:2;max-height:none;position:static}
+  .settings-panel{order:3;max-height:none;position:static}
+}
+@media (max-width:520px){
+  #view-editor .editor-pill{flex-wrap:nowrap;overflow-x:auto;position:static;-webkit-overflow-scrolling:touch}
+  #view-editor .editor-pill>*{flex:none}
+  .bg-stage{padding:10px 8px 8px}
+  .bg-device{border-radius:30px;padding:6px}
+  .bg-screen{height:min(560px,90vh);border-radius:25px;min-height:360px}
+}
+
 /* pages view */
 .pages-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .page-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:8px;transition:transform .35s cubic-bezier(.16,1,.3,1),border-color .25s}
@@ -922,7 +1042,7 @@ body.focus-mode .main{padding-top:16px}
 <!-- EDITOR -->
 <section class="view" id="view-editor">
   <div class="page-header">
-    <div><h1>Editor</h1><p>// drag widgets anywhere. changes auto-save.</p></div>
+    <div><h1>Editor</h1><p>// your page in a phone frame. click a block, type in it. changes auto-save.</p></div>
     <div class="header-actions">
       <button class="btn btn-outline" id="editorSmBtn" type="button">sm preset</button>
       <button class="btn btn-outline" id="editorReloadBtn" type="button">reload</button>
@@ -938,7 +1058,8 @@ body.focus-mode .main{padding-top:16px}
         <button class="side-add" id="sideAddPage" type="button">+ new page</button>
       </div>
       <div class="side-block">
-        <div class="side-label">insert</div>
+        <div class="rail-head"><span class="side-label" style="padding:0;">add block</span><span class="rail-hint">click to add</span></div>
+        <div class="quick-grid" id="quickBlocks"></div>
         <input type="text" class="widget-search" id="widgetSearch" placeholder="search blocks…">
         <div id="widgetPalette"></div>
       </div>
@@ -946,13 +1067,13 @@ body.focus-mode .main{padding-top:16px}
     <div class="editor-main">
       <div class="editor-pill" id="editorPill">
         <button class="pill-btn" id="pageChip" type="button">home ▾</button>
-        <div class="seg" id="modeSeg">
-          <button type="button" data-surface="doc" class="on">doc</button>
-          <button type="button" data-surface="free">free</button>
+        <div class="seg" id="layoutSeg">
+          <button type="button" data-layout-mode="stack" class="on" title="publish blocks stacked top to bottom">stack</button>
+          <button type="button" data-layout-mode="free" title="keep the legacy free canvas">free</button>
         </div>
         <button class="pill-btn" id="pillUndo" type="button">undo</button>
         <button class="pill-btn" id="pillRedo" type="button">redo</button>
-        <button class="pill-btn" id="freeTypeBtn" type="button" title="click the free canvas and type">type off</button>
+        <button class="pill-btn" id="externalBtn" type="button" title="show the live page, not the mock">external</button>
         <button class="pill-btn primary" id="pillSave" type="button">save</button>
         <span class="canvas-count" id="canvasCount">0 blocks</span>
         <button class="pill-btn icon" id="menuBtn" type="button" aria-label="Editor menu" aria-expanded="false">⋮</button>
@@ -960,7 +1081,31 @@ body.focus-mode .main{padding-top:16px}
       <div class="edit-menu" id="editorMenu">
         <span class="doc-hint" style="padding:0 6px;align-self:center;">// more</span>
       </div>
-      <div class="doc-shell" id="docShell">
+      <div class="page-shell" id="pageWrap">
+        <div class="bg-stage" id="pageStage">
+          <div class="bg-stage-pill">
+            <button class="pill-btn on" id="devicePhone" type="button">phone</button>
+            <button class="pill-btn" id="deviceWide" type="button">wide</button>
+            <span class="bg-stage-url" id="bgStageUrl">/you</span>
+            <a class="pill-btn" id="pageOpenLink" href="#" target="_blank" rel="noopener">open ↗</a>
+          </div>
+          <div class="bg-device" id="pageDevice">
+            <div class="bg-screen">
+              <div class="bg-screen-bar">
+                <span class="bg-dot"></span><span class="bg-dot"></span><span class="bg-dot"></span>
+                <span class="bg-screen-url" id="bgScreenUrl">/you</span>
+                <button class="bg-screen-reload" id="bgReload" type="button" aria-label="Reload preview">⟳</button>
+              </div>
+              <div class="bg-scroll" id="bgScroll">
+                <div class="bg-page" id="pagePreview"></div>
+                <iframe class="bg-external" id="pageExternal" title="Live page" hidden></iframe>
+              </div>
+            </div>
+          </div>
+          <div class="bg-stage-foot">click a block to edit it in place · drag ⠿ to reorder · stack publishes top-to-bottom, free keeps the old canvas</div>
+        </div>
+      </div>
+      <div class="doc-shell" id="docShell" style="display:none">
         <div class="doc-wrap">
           <div class="doc-head">
             <div class="doc-title" id="docTitle">home<small id="docSub">/you</small></div>
@@ -997,8 +1142,8 @@ body.focus-mode .main{padding-top:16px}
     </div>
     </div>
     <div class="settings-panel">
-      <h3>Widget Settings</h3>
-      <p style="font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;" id="noWidgetMsg">// select a widget to edit</p>
+      <h3>Block Settings</h3>
+      <p style="font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;" id="noWidgetMsg">// select a block to edit</p>
       <div id="widgetSettings" style="display:none;"></div>
     </div>
   </div>
@@ -1263,7 +1408,7 @@ body.focus-mode .main{padding-top:16px}
   <div class="page-header"><div><h1>Help</h1><p>// quick tips.</p></div></div>
   <div class="panel">
     <div class="help-step"><div class="help-num">1</div><div class="help-body"><b>Fill out your Profile tab</b><small>Every widget pulls from there. Set it up first.</small></div></div>
-    <div class="help-step"><div class="help-num">2</div><div class="help-body"><b>Add widgets in the Editor</b><small>Pick from the sidebar, drop them on the canvas. Changes auto-save.</small></div></div>
+    <div class="help-step"><div class="help-num">2</div><div class="help-body"><b>Add blocks in the Editor</b><small>Pick from the left rail. Click a block and type in it in place — nothing appears just from clicking empty space.</small></div></div>
     <div class="help-step"><div class="help-num">3</div><div class="help-body"><b>Wire widgets together</b><small>Hit "wire mode" in the editor toolbar. Drag from a white output dot to a blue input dot.</small></div></div>
     <div class="help-step"><div class="help-num">4</div><div class="help-body"><b>Link Discord for live presence</b><small>Run /link in the Chromaticc server to get your ID, paste it in Profile.</small></div></div>
     <div class="help-step"><div class="help-num">5</div><div class="help-body"><b>Share your layout</b><small>Generate a share code on Home, give it to a friend. They import it in their editor.</small></div></div>
@@ -1561,7 +1706,9 @@ const WIDGET_STYLE_DEFAULTS = {
 let layout = [];
 let homeLayout = [];
 let activePage = 'home';
-let surface = 'doc';
+let surface = 'page';
+let pageExternalOn = false;
+let deviceWide = false;
 let selectedId = null;
 let editMode = 'position';
 let history = [];
@@ -1579,6 +1726,7 @@ const settingsPanel = $('#widgetSettings');
 const noWidgetMsg = $('#noWidgetMsg');
 const palette = $('#widgetPalette');
 
+const PAL_GLYPH = { Text:'¶', Profile:'\u263a', Media:'\u25a3', Links:'\u2197', Embeds:'\u29c9', Utility:'\u25f7', Social:'@', Interactive:'\u25c9', Decoration:'\u2014', Advanced:'</>', Fun:'\u2726' };
 (function renderPalette(){
   const categories = {};
   widgetTypes.forEach(wt => {
@@ -1595,7 +1743,7 @@ const palette = $('#widgetPalette');
       const item = document.createElement('div');
       item.className = 'widget-item';
       item.dataset.name = (wt.name + ' ' + wt.type).toLowerCase();
-      item.innerHTML = '<span>' + wt.name + '</span>';
+      item.innerHTML = '<i class="pal-ic">' + (PAL_GLYPH[wt.category] || '\u25aa') + '</i><span>' + wt.name + '</span>';
       item.draggable = true;
       item.addEventListener('dragstart', e => {
         window._dragType = wt.type;
@@ -1605,6 +1753,18 @@ const palette = $('#widgetPalette');
       palette.appendChild(item);
     });
   }
+})();
+(function renderQuickBlocks(){
+  const host = $('#quickBlocks');
+  if (!host) return;
+  [['link-embed', '\u2197', 'link'], ['text', '\u00b6', 'text'], ['image', '\u25a3', 'image'], ['social-row', '@', 'socials'], ['button', '\u25ad', 'button'], ['divider', '\u2014', 'divider']].forEach(row => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quick-tile';
+    b.innerHTML = '<i>' + row[1] + '</i><span>' + row[2] + '</span>';
+    b.onclick = () => addWidget(row[0]);
+    host.appendChild(b);
+  });
 })();
 $('#widgetSearch').addEventListener('input', function(){
   const q = this.value.toLowerCase();
@@ -1647,6 +1807,10 @@ async function loadLayout(){
 
 async function saveLayout(){
   stashActive();
+  if (!pageSettings.layoutMode) pageSettings.layoutMode = 'stack';
+  if (surface === 'free') pageSettings.layoutMode = 'free';
+  else pageSettings.layoutMode = 'stack';
+  syncLayoutMode();
   try {
     const res = await apiFetch('/api/save-layout', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -1851,6 +2015,9 @@ function selectWidget(id, keepTab){
   canvas.querySelectorAll('.canvas-widget').forEach(el => el.classList.remove('selected'));
   const el = canvas.querySelector(`.canvas-widget[data-id="${id}"]`);
   if (el) el.classList.add('selected');
+  $$('.bg-card').forEach(c => c.classList.toggle('selected', c.dataset.id === id));
+  const pcard = document.querySelector('.bg-card[data-id="' + id + '"]');
+  if (pcard && surface === 'page') pcard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   noWidgetMsg.style.display = 'none';
   settingsPanel.style.display = 'block';
 
@@ -1963,6 +2130,8 @@ function selectWidget(id, keepTab){
       else w.settings[key] = inp.value;
       markDirty();
       if (surface === 'doc') refreshDocBlock(w.id);
+      else if (surface === 'page') refreshPageBlock(w.id);
+      else renderCanvas();
     };
     inp.addEventListener('input', apply);
     inp.addEventListener('change', apply);
@@ -2097,7 +2266,7 @@ function attachInteract(el, widget){
 
 canvas.addEventListener('click', e => {
   if (e.target === canvas && !wireMode) {
-    if (freeTypeOn) { addFreeTextAt(e.clientX, e.clientY); return; }
+    /* clicking empty canvas only deselects \u2014 blocks are added from the palette */
     selectedId = null;
     canvas.querySelectorAll('.canvas-widget').forEach(el => el.classList.remove('selected'));
     noWidgetMsg.style.display = 'block';
@@ -2116,7 +2285,7 @@ function addWidget(type, atIndex, opts){
     style: deepClone(WIDGET_STYLE_DEFAULTS),
     children: def.isContainer ? [] : undefined
   };
-  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text'].includes(type)) {
+  if (['text','gradient-text','neon-text','marquee-text','typewriter','glitch-text','divider','spacer'].includes(type)) {
     w.style.bg = { type:'none', value:'', blur:0, opacity:1 };
     w.style.border = { width:0, color:'#000', style:'none', radius:0 };
     w.style.padding = 0;
@@ -2127,6 +2296,14 @@ function addWidget(type, atIndex, opts){
   renderCanvas();
   selectWidget(w.id);
   markDirty();
+  if (surface === 'page') {
+    setTimeout(() => {
+      const card = document.querySelector('.bg-card[data-id="' + w.id + '"]');
+      if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const edit = card && card.querySelector('[contenteditable]');
+      if (edit && !(opts && opts.quiet)) edit.focus();
+    }, 40);
+  }
   if (!(opts && opts.quiet)) showToast('added ' + def.name);
   return w;
 }
@@ -2236,8 +2413,8 @@ const tourEl = $('#tour');
 const TOUR_STEPS = [
   { view:'home', focus:'#view-home .dash-hero', title:'this is the whole thing', body:'Your page, your numbers, your tabs. The home screen scrolls like the site does — because it is the site, with you logged in.' },
   { view:'home', focus:'#dashBuild', title:'type it, drag it', body:'Blocks stack in a doc. Grab the handle and drop one <b>above or below</b> another, at the top, or at the bottom. No grid to fight.' },
-  { view:'editor', focus:'#docShell', title:'the doc is the editor', body:'Click a line and write. Press <b>/</b> on an empty line for sixty block types. The ⠿ handle drags, ⋮ opens the block menu — no toolbar screaming at you.' },
-  { view:'editor', focus:'#modeSeg', title:'or break the grid', body:'Flip to <b>free</b> and the same blocks become a canvas: move, resize, rotate, wire. Same save, same page.' },
+  { view:'editor', focus:'#pageWrap', title:'this is the builder', body:'Your page in a phone frame. Add from the left, click a block to edit it in place, drag ⠿ to reorder. Nothing appears just because you clicked empty space.' },
+  { view:'editor', focus:'#editorPill', title:'external, then save', body:'Hit <b>external</b> to load your real live page in the frame, and <b>save</b> when the blocks look right. The doc and free-canvas modes are still in the \u22ee menu.' },
   { view:'pages', focus:'#pagesGrid', title:'not just one page', body:'Every page you add becomes a tab at <b>/you/slug</b>. Reorder them, rename them, delete them. All free, no page tier.' },
   { view:'templates', focus:'#templateGrid', title:'starter, in one click', body:'A tabbed site built from your profile: home, projects, stack, music, links, setup. No Spotify required.' }
 ];
@@ -3435,6 +3612,7 @@ function syncPageChrome(){
   if (dt) dt.innerHTML = esc(t) + '<small>' + esc('/' + currentUser.username + (activePage === 'home' ? '' : '/' + pageSlugOf(activePage))) + '</small>';
   const pc = $('#pageCount'); if (pc) pc.textContent = 1 + pagesList().length;
   const pb = $('#pagesBase'); if (pb) pb.textContent = '/' + currentUser.username;
+  syncPageUrls();
   renderSidePages();
 }
 function openPage(id){
@@ -3863,7 +4041,462 @@ function refreshDocBlock(id){
   const i = layout.findIndex(x => x.id === id);
   el.replaceWith(docBlock(w, i));
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   THE PAGE BUILDER — a botghost-shaped editor over the same blocks.
+   Left: block palette. Middle: the actual page in a phone frame.
+   Right: settings. Clicking a block edits it in place; clicking
+   empty space never creates anything.
+   ═══════════════════════════════════════════════════════════════ */
+let pageTickTimer = null;
+function pagePublicPath(){
+  const base = '/' + (currentUser.username || 'you');
+  const slug = pageSlugOf(activePage);
+  return slug ? base + '/' + slug : base;
+}
+function syncPageUrls(){
+  const path = pagePublicPath();
+  const stage = $('#bgStageUrl'); if (stage) stage.textContent = path;
+  const screen = $('#bgScreenUrl'); if (screen) screen.textContent = path;
+  const link = $('#pageOpenLink'); if (link) link.href = path;
+}
+function setExternal(on){
+  pageExternalOn = !!on;
+  const frame = $('#pageExternal');
+  const preview = $('#pagePreview');
+  const btn = $('#externalBtn');
+  if (!frame) return;
+  if (pageExternalOn) {
+    frame.hidden = false;
+    frame.src = pagePublicPath();
+    if (preview) preview.style.display = 'none';
+  } else {
+    frame.hidden = true;
+    frame.removeAttribute('src');
+    if (preview) preview.style.display = '';
+  }
+  if (btn) { btn.classList.toggle('on', pageExternalOn); btn.textContent = pageExternalOn ? 'editing' : 'external'; }
+  showToast(pageExternalOn ? 'showing the live page \u2014 save to see new blocks' : 'back to editing');
+}
+function syncLayoutMode(){
+  const mode = String(pageSettings.layoutMode || 'stack') === 'free' ? 'free' : 'stack';
+  $$('#layoutSeg [data-layout-mode]').forEach(b => b.classList.toggle('on', b.dataset.layoutMode === mode));
+}
+function setLayoutMode(mode){
+  pageSettings.layoutMode = mode === 'free' ? 'free' : 'stack';
+  syncLayoutMode();
+  markDirty();
+  setSurface(pageSettings.layoutMode === 'free' ? 'free' : 'page');
+  showToast(pageSettings.layoutMode === 'stack' ? 'publishes as a stacked page' : 'legacy free canvas \u2014 save to publish this layout');
+}
+function setDevice(wide){
+  deviceWide = !!wide;
+  const d = $('#pageDevice'); if (d) d.classList.toggle('wide', deviceWide);
+  const a = $('#devicePhone'), b = $('#deviceWide');
+  if (a) a.classList.toggle('on', !deviceWide);
+  if (b) b.classList.toggle('on', deviceWide);
+}
+
+function pageHeader(){
+  const head = document.createElement('div');
+  head.className = 'bg-profile';
+  head.title = 'edit your name, tagline, avatar and socials in profile';
+  const dname = profileData.displayName || currentUser.username;
+  const socials = (profileData.socials || []).filter(x => x && x.url);
+  head.innerHTML = '<div class="bg-avatar">' + (profileData.avatar
+      ? '<img src="' + esc(profileData.avatar) + '" alt="">'
+      : esc(String(dname).charAt(0).toUpperCase() || '?')) + '</div>' +
+    '<div class="bg-pname">' + esc(dname) + '</div>' +
+    '<div class="bg-phandle">@' + esc(profileData.alias || currentUser.username) + '</div>' +
+    (profileData.tagline
+      ? '<div class="bg-ptag">' + esc(profileData.tagline) + '</div>'
+      : '<div class="bg-ptag" style="opacity:.45;">add a tagline in profile</div>') +
+    (socials.length
+      ? '<div class="bg-psocials">' + socials.slice(0, 6).map(so => '<span class="bg-psocial" title="' + esc(so.label || so.url) + '">' +
+          (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(String(so.label || so.url).replace(/^https?:\/\//, '').charAt(0).toUpperCase())) + '</span>').join('') + '</div>'
+      : '');
+  head.onclick = () => { switchView('profile'); showToast('profile \u2192 name, tagline, avatar, socials'); };
+  return head;
+}
+
+function pagePreview(w){
+  const s = w.settings || {};
+  const uname = currentUser.username;
+  const dname = profileData.displayName || uname;
+  const badgeStyle = ensureBadgeStyle();
+  const hiddenOff = !!(profileData.hidden && profileData.hidden.hideBadge);
+  const badges = (userBadges || []).filter(id => !(hiddenOff && id === 'hidden'));
+  const views = parseInt(($('#statViews') || { textContent: '0' }).textContent.replace(/[^0-9]/g, '')) || 0;
+  const domain = u => {
+    const raw = String(u || '').trim();
+    if (!raw) return '';
+    try { return new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw).hostname.replace(/^www\./, ''); }
+    catch (e) { return raw.replace(/^https?:\/\//i, '').split('/')[0]; }
+  };
+  const ed = (field, val, ph, extra) => '<span class="db-inline" contenteditable="true" spellcheck="false" data-field="' + field + '" data-ph="' + esc(ph) + '"' + (extra || '') + '>' + esc(val || '') + '</span>';
+
+  if (DOC_EDIT[w.type]) {
+    const raw = s[DOC_EDIT[w.type]] || '';
+    const isText = w.type === 'text';
+    const fs = isText ? Math.min(Math.max(parseInt(s.fontSize) || 16, 11), 48) : 0;
+    const head = isText && s.heading ? String(s.heading) : '';
+    const cls = w.type === 'gradient-text' ? ' db-grad' : w.type === 'glitch-text' ? ' db-glitch'
+      : head ? ' db-' + head : s.quote ? ' db-quote' : '';
+    const ph = head === 'h1' ? 'heading 1' : head === 'h2' ? 'heading 2' : head === 'h3' ? 'heading 3' : s.quote ? 'quote' : 'write something, or press /';
+    return '<div class="db-text' + cls + '" contenteditable="true" spellcheck="false" data-field="' + DOC_EDIT[w.type] + '" data-ph="' + ph + '"' + (fs ? ' style="font-size:' + fs + 'px;text-align:' + (s.align || 'left') + ';"' : ' style="text-align:' + (s.align || 'left') + ';"') + '>' + esc(raw) + '</div>';
+  }
+
+  switch (w.type) {
+    case 'profile-card': {
+      const slots = String(s.slots || 'avatar,name,badges,tagline,socials').split(',');
+      const socials = (profileData.socials || []).filter(x => x && x.url);
+      const parts = [];
+      if (slots.includes('avatar')) parts.push('<div class="bg-avatar">' + (profileData.avatar ? '<img src="' + esc(profileData.avatar) + '" alt="">' : esc(String(dname).charAt(0).toUpperCase())) + '</div>');
+      if (slots.includes('name')) parts.push('<div class="bg-pname">' + esc(dname) + '</div>');
+      if (slots.includes('badges') && badges.length) parts.push('<div class="dbw-badges">' + badges.slice(0, 6).map(id => badgeSvg(id, 22, badgePaintFor(id, badgeStyle))).join('') + '</div>');
+      if (slots.includes('tagline') && profileData.tagline) parts.push('<div class="bg-ptag">' + esc(profileData.tagline) + '</div>');
+      if (slots.includes('location') && profileData.location) parts.push('<div class="bg-phandle">' + esc(profileData.location) + '</div>');
+      if (slots.includes('socials') && socials.length) parts.push('<div class="bg-psocials">' + socials.slice(0, 5).map(so => '<span class="bg-psocial">' + (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(domain(so.url).charAt(0).toUpperCase())) + '</span>').join('') + '</div>');
+      if (slots.includes('views')) parts.push('<div class="bg-phandle">' + fmt(views) + ' views</div>');
+      return '<div class="bg-profile" style="padding:4px 0;cursor:default;">' + parts.join('') + '</div>';
+    }
+    case 'profile-circle': {
+      const av = s.src || profileData.avatar;
+      return '<div class="bg-profile" style="padding:0;cursor:default;"><div class="bg-avatar" style="width:92px;height:92px;">' +
+        (av ? '<img src="' + esc(av) + '" alt="">' : esc(String(dname).charAt(0))) + '</div></div>';
+    }
+    case 'badges': case 'badges-row': case 'badges-showcase': {
+      const list = w.type === 'badges-showcase' ? badges : (String(s.badges || '').split(',').filter(Boolean).length ? String(s.badges || '').split(',').filter(Boolean) : badges);
+      const size = parseInt(s.size, 10) || (w.type === 'badges-showcase' ? 40 : 26);
+      if (!list.length) return '<div class="dbw-imgph">no badges earned yet \u00b7 they show up here</div>';
+      return '<div class="dbw-badges" style="' + (w.type === 'badges-showcase' ? 'gap:10px;padding:8px 0;' : '') + '">' + list.map(id => badgeSvg(id, size, badgePaintFor(id, badgeStyle))).join('') + '</div>';
+    }
+    case 'level': {
+      const xp = views + badges.length * 50 + layout.length * 25;
+      const level = Math.max(1, Math.floor(Math.sqrt(xp / 10)) + 1);
+      const pct = Math.min(100, Math.round((xp / Math.max(1, Math.pow(level, 2) * 10)) * 100));
+      return '<div style="width:100%;text-align:center;"><div style="font-size:1.5rem;font-weight:800;line-height:1;">' + level + '</div><div class="dbw-stat"><small>level</small></div><div class="dbw-bar" style="margin:6px 0;"><i style="width:' + pct + '%"></i></div><div class="dbw-txt" style="text-align:center;"><small>' + xp + ' xp \u00b7 ' + pct + '% to next</small></div></div>';
+    }
+    case 'image': return s.src ? '<img class="dbw-img" src="' + esc(s.src) + '" alt="' + esc(s.alt || '') + '">' : '<div class="dbw-imgph">image \u00b7 pick one in the panel \u2192</div>';
+    case 'image-carousel': {
+      const imgs = String(s.images || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+      if (!imgs.length) return '<div class="dbw-imgph">carousel \u00b7 add image urls</div>';
+      return '<img class="dbw-img" src="' + esc(imgs[0]) + '" alt=""><div class="dbw-chips" style="margin-top:5px;">' + imgs.slice(1, 6).map(u => '<span class="dbw-chip">' + esc(domain(u)) + '</span>').join('') + '</div>';
+    }
+    case 'video': case 'video-embed':
+      return s.src ? '<video class="dbw-media" src="' + esc(s.src) + '" controls playsinline style="max-height:170px;"></video>' : '<div class="dbw-imgph">video \u00b7 paste a file or url</div>';
+    case 'audio': case 'audio-embed':
+      return '<div style="width:100%;"><div class="dbw-txt"><b>' + ed('title', s.title || 'Track', 'track name') + '</b></div>' + (s.src ? '<audio controls src="' + esc(s.src) + '" style="width:100%;margin-top:6px;"></audio>' : '<div class="dbw-imgph" style="padding:10px;margin-top:6px;">audio \u00b7 add a file</div>') + '</div>';
+    case 'audio-lyric': {
+      return '<div class="dbw-card">' +
+        (s.albumArt ? '<div class="dbw-ic"><img src="' + esc(s.albumArt) + '" alt=""></div>' : '<div class="dbw-ic">\u266a</div>') +
+        '<div class="dbw-txt"><b>' + ed('trackName', s.trackName || 'Track', 'track') + '</b><small>' + ed('artistName', s.artistName || 'Artist', 'artist') + '</small></div>' +
+        '<span class="dbw-arrow">\u25b6</span></div>';
+    }
+    case 'link-list': {
+      const kids = w.children || [];
+      if (!kids.length) return '<div class="dbw-imgph">link list \u00b7 empty</div>';
+      return '<div class="dbw-list" style="gap:6px;">' + kids.map(k => pagePreview(k)).join('') + '</div>';
+    }
+    case 'link-embed': case 'link-row': case 'social-link': {
+      const url = s.url || '';
+      return '<div class="dbw-link"><div class="dbw-ic">' + (s.iconUrl ? '<img src="' + esc(s.iconUrl) + '" alt="">' : esc((domain(url) || 'link').charAt(0).toUpperCase())) + '</div>' +
+        '<div class="dbw-txt"><b>' + ed('label', s.label || 'My Link', 'link label') + '</b><small>' + ed('url', url, 'https://…') + '</small></div><span class="dbw-arrow">\u2197</span></div>';
+    }
+    case 'button': case 'cta-button': {
+      const variant = s.variant === 'outline' ? ' outline' : s.variant === 'ghost' || s.variant === 'dark' ? ' ghost' : '';
+      return '<div class="dbw-btn' + variant + '">' + ed('label', s.label || 'open link', 'button label') + '<span>\u2192</span></div>';
+    }
+    case 'social-row': case 'socials': {
+      const list = String(s.urls || s.items || '').split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
+      if (!list.length) return '<div class="dbw-imgph">socials \u00b7 one url per line</div>';
+      return '<div class="dbw-socials">' + list.slice(0, 10).map(u => '<span class="dbw-social" title="' + esc(domain(u)) + '">' + esc(domain(u).charAt(0).toUpperCase()) + '</span>').join('') + '</div>';
+    }
+    case 'music-links': {
+      const rows = [['spotify', s.spotify], ['apple music', s.apple], ['youtube', s.youtube], ['soundcloud', s.soundcloud]].filter(r => r[1]);
+      if (!rows.length) return '<div class="dbw-imgph">music \u00b7 add a platform link</div>';
+      return '<div class="dbw-chips">' + rows.map(r => '<span class="dbw-chip">\u266b ' + esc(r[0]) + '</span>').join('') + '</div>';
+    }
+    case 'note-card': {
+      return '<div style="width:100%;border-left:3px solid ' + esc(s.accent || 'var(--ink)') + ';border-radius:10px;background:var(--fill-1);padding:10px 13px;text-align:left;">' +
+        (s.title ? '<div style="font-size:.78rem;font-weight:750;">' + ed('title', s.title, 'note title') + '</div>' : '') +
+        '<div style="font-size:.7rem;line-height:1.55;color:var(--muted);margin-top:2px;">' + ed('body', s.body || '', 'note body') + '</div></div>';
+    }
+    case 'faq': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split('|'));
+      if (!rows.length) return '<div class="dbw-imgph">faq \u00b7 question|answer lines</div>';
+      return '<div class="dbw-list">' + rows.map(([q, a]) => '<details class="dbw-row" style="display:block;cursor:pointer;"><summary style="font-weight:650;">' + esc(q || '') + '</summary>' + (a ? '<div style="opacity:.6;font-size:.6rem;padding-top:3px;">' + esc(a) + '</div>' : '') + '</details>').join('') + '</div>';
+    }
+    case 'timeline': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split('|'));
+      if (!rows.length) return '<div class="dbw-imgph">timeline \u00b7 when|title|detail</div>';
+      return '<div class="dbw-list">' + rows.map(([when, title, desc]) => '<div class="dbw-row" style="align-items:flex-start;"><span style="width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none;margin-top:4px;"></span><span><b style="font-size:.66rem;">' + esc((when || '').trim()) + '</b><div style="font-size:.66rem;">' + esc((title || '').trim()) + '</div>' + (desc ? '<small style="margin:0;font-size:.54rem;">' + esc(desc.trim()) + '</small>' : '') + '</span></div>').join('') + '</div>';
+    }
+    case 'contact-card': {
+      const rows = [['email', s.email], ['phone', s.phone], ['where', s.location], ['site', s.website]].filter(r => r[1]);
+      if (!rows.length) return '<div class="dbw-imgph">contact \u00b7 email / phone / site</div>';
+      return '<div class="dbw-list">' + rows.map(r => '<div class="dbw-row"><span class="dbw-chip">' + esc(r[0]) + '</span><b style="font-size:.62rem;">' + esc(String(r[1]).replace(/^https?:\/\//, '')) + '</b></div>').join('') + '</div>';
+    }
+    case 'stat-strip': {
+      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split(':')).slice(0, 4);
+      if (!rows.length) return '<div class="dbw-imgph">stats \u00b7 label:value lines</div>';
+      return '<div class="dbw-stats">' + rows.map(([k, v]) => '<div class="dbw-stat"><b>' + esc((v || '0').trim()) + '</b><small>' + esc((k || '').trim()) + '</small></div>').join('') + '</div>';
+    }
+    case 'spacer': return '<div style="width:100%;height:16px;"></div>';
+    case 'youtube': {
+      const vid = String(s.videoId || '').trim();
+      if (!vid) return '<div class="dbw-thumb"><span class="dbw-play">\u25b6</span></div>';
+      return '<div class="dbw-thumb"><img src="https://img.youtube.com/vi/' + esc(vid) + '/hqdefault.jpg" alt=""><span class="dbw-play">\u25b6</span></div>';
+    }
+    case 'spotify': return '<div class="dbw-card"><div class="dbw-ic">\u266b</div><div class="dbw-txt"><b>Spotify</b><small>' + esc(s.uri || 'add a track id') + '</small></div><span class="dbw-arrow">\u25b6</span></div>';
+    case 'twitch': return '<div class="dbw-thumb"><span class="dbw-play">\u25b6</span><span style="position:absolute;top:8px;left:8px;z-index:1;background:#fff;color:#000;font-size:.5rem;font-weight:800;letter-spacing:.1em;padding:2px 6px;border-radius:4px;">LIVE</span></div><div class="dbw-txt" style="margin-top:5px;text-align:center;"><small>' + esc(s.channel || 'set a channel') + '</small></div>';
+    case 'clock':
+      return '<div class="dbw-clock" data-live="clock" data-h12="' + (s.format === '24h' ? '0' : '1') + '" data-sec="' + (s.showSeconds === false ? '0' : '1') + '">' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</div>';
+    case 'countdown': {
+      const target = s.targetDate ? new Date(s.targetDate).getTime() : 0;
+      return '<div style="width:100%;text-align:center;"><div class="dbw-clock" data-live="countdown" data-target="' + target + '" style="font-size:1.05rem;">' + countdownText(target) + '</div><div class="dbw-txt" style="text-align:center;">' + ed('label', s.label || '', 'what are you counting to') + '</div></div>';
+    }
+    case 'visitor-counter':
+      return '<div class="dbw-stats"><div class="dbw-stat"><b>' + fmt(views) + '</b><small>views</small></div><div class="dbw-stat"><b>' + fmt(badges.length) + '</b><small>badges</small></div><div class="dbw-stat"><b>' + layout.length + '</b><small>blocks</small></div></div>';
+    case 'progress-bar': {
+      const pct = Math.min(100, Math.round(((parseInt(s.value, 10) || 0) / (parseInt(s.max, 10) || 100)) * 100));
+      return '<div style="width:100%;"><div class="dbw-bar"><i style="width:' + pct + '%;background:' + esc(s.color || 'var(--ink)') + ';"></i></div><div class="dbw-txt"><small>' + pct + '%</small></div></div>';
+    }
+    case 'qr-code': return '<img class="dbw-img" style="max-height:130px;object-fit:contain;background:#fff;padding:6px;" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(s.url || profileUrl) + '" alt="qr">';
+    case 'streak-counter': case 'days-counter': {
+      const start = s.startDate ? new Date(s.startDate).getTime() : 0;
+      const days = start ? Math.max(0, Math.floor((Date.now() - start) / 86400000)) : 0;
+      return '<div style="width:100%;text-align:center;"><div class="dbw-clock" style="font-size:1.3rem;" data-live="days" data-start="' + start + '">' + days + 'd</div><div class="dbw-txt" style="text-align:center;"><small>' + esc(s.label || 'Streak') + '</small></div></div>';
+    }
+    case 'discord-presence':
+      return '<div class="dbw-card"><div class="dbw-ic" style="position:relative;">' + esc(String(dname).charAt(0).toUpperCase()) + '<span style="position:absolute;bottom:1px;right:1px;width:8px;height:8px;border-radius:50%;background:' + (profileData.discordId ? 'var(--success)' : 'var(--muted-2)') + ';border:2px solid var(--bg);"></span></div><div class="dbw-txt"><b>' + esc(dname) + '</b><small>' + (profileData.discordId ? 'discord linked \u00b7 presence on' : 'link discord in profile') + '</small></div><span class="dbw-arrow">\u25cf</span></div>';
+    case 'github-stats':
+      return '<div class="dbw-stats"><div class="dbw-stat"><b>@</b><small>' + esc(s.username || 'set username') + '</small></div><div class="dbw-stat"><b>\u2605</b><small>repos + followers</small></div></div>';
+    case 'tech-stack': {
+      const list = String(s.items || 'React,Node,TS').split(',').map(x => x.trim()).filter(Boolean);
+      return '<div class="dbw-chips">' + list.slice(0, 12).map(i => '<span class="dbw-chip">' + esc(i) + '</span>').join('') + '</div>';
+    }
+    case 'game-library': {
+      const list = String(s.games || '').split(',').map(x => x.trim()).filter(Boolean);
+      return '<div class="dbw-chips">' + (list.length ? list : ['add games in the panel']).slice(0, 12).map(g => '<span class="dbw-chip">' + esc(g) + '</span>').join('') + '</div>';
+    }
+    case 'guestbook':
+      return '<div class="dbw-guest"><div style="font-size:.76rem;font-weight:700;">' + ed('title', s.title || 'Leave a message', 'guestbook title') + '</div>' +
+        '<div class="msg"><b>anon</b> \u00b7 love the page</div><div class="msg"><b>chrx</b> \u00b7 this is a real guestbook</div>' +
+        '<input class="dbw-input" placeholder="Name" readonly><textarea class="dbw-input" rows="2" placeholder="Message" readonly></textarea><div class="dbw-btn" style="padding:7px;">send</div></div>';
+    case 'mini-poll': {
+      const opts = String(s.options || '').split(',').map(x => x.trim()).filter(Boolean);
+      return '<div style="width:100%;text-align:center;"><div style="font-size:.76rem;font-weight:700;margin-bottom:6px;">' + esc(s.question || 'Favorite?') + '</div><div class="dbw-chips" style="justify-content:center;">' + (opts.length ? opts : ['yes', 'no']).map(o => '<span class="dbw-chip" style="padding:6px 14px;">' + esc(o) + '</span>').join('') + '</div></div>';
+    }
+    case 'flip-card':
+      return '<div class="dbw-card" style="justify-content:center;cursor:pointer;"><div class="dbw-txt" style="text-align:center;"><b>' + ed('front', s.front || 'Click me', 'front') + '</b><small>flip \u00b7 ' + ed('back', s.back || 'Surprise!', 'back') + '</small></div></div>';
+    case 'virtual-pet':
+      return '<div style="width:100%;text-align:center;"><div style="font-size:1.8rem;line-height:1;">\u25c9\u25e1\u25c9</div><div class="dbw-txt" style="text-align:center;"><small>' + esc(s.name || 'Pet') + '</small></div></div>';
+    case 'divider':
+      return '<hr class="dbw-hr" style="border-top:' + (s.thickness || 2) + 'px ' + esc(s.style || 'solid') + ' ' + esc(s.color || 'var(--border-strong)') + ';">';
+    case 'shape':
+      return '<div style="width:74px;height:74px;margin:0 auto;background:' + esc(s.color || 'var(--ink)') + ';border-radius:' + (s.shape === 'circle' ? '50%' : s.shape === 'square' ? '0' : '14px') + ';"></div>';
+    case 'code': {
+      const html = String(s.html || '');
+      const css = String(s.css || '');
+      const js = String(s.js || '');
+      if (!html && !css && !js) return '<div class="dbw-imgph">code \u00b7 empty</div>';
+      const doc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;color:#fff;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}</style>' + (css ? '<style>' + css + '</style>' : '') + '</head><body>' + html + (js ? '<script>' + js + '<\/script>' : '') + '</body></html>';
+      return '<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;height:110px;border:1px solid var(--border);border-radius:10px;background:#0a0a0c;" srcdoc="' + esc(doc) + '"></iframe>';
+    }
+    case 'sparkle-button': case 'confetti-button':
+      return '<div class="dbw-btn">' + ed('label', s.label || 'Sparkle!', 'button label') + '<span>\u2726</span></div>';
+    case 'matrix-rain':
+      return '<div style="width:100%;padding:14px;border-radius:10px;background:#050508;border:1px solid var(--border);color:' + esc(s.color || '#c8c8d2') + ';font-family:monospace;font-size:.62rem;line-height:1.5;letter-spacing:.28em;opacity:.75;overflow:hidden;text-align:center;">01001<br>10110</div>';
+    default:
+      return '<div class="dbw-imgph">' + esc(blockName(w.type)) + '</div>';
+  }
+}
+
+function countdownText(target){
+  const d = target - Date.now();
+  if (!target) return 'set a date';
+  if (d <= 0) return 'passed';
+  const D = Math.floor(d / 86400000), H = Math.floor((d % 86400000) / 3600000), M = Math.floor((d % 3600000) / 60000), S = Math.floor((d % 60000) / 1000);
+  return D + 'd ' + H + 'h ' + M + 'm ' + S + 's';
+}
+function tickPageLive(){
+  document.querySelectorAll('#pagePreview [data-live="clock"]').forEach(el => {
+    el.textContent = new Date().toLocaleTimeString('en-US', {
+      hour12: el.dataset.h12 !== '0', hour: '2-digit', minute: '2-digit',
+      ...(el.dataset.sec === '1' ? { second: '2-digit' } : {})
+    });
+  });
+  document.querySelectorAll('#pagePreview [data-live="countdown"]').forEach(el => {
+    el.textContent = countdownText(parseInt(el.dataset.target, 10) || 0);
+  });
+  document.querySelectorAll('#pagePreview [data-live="days"]').forEach(el => {
+    const start = parseInt(el.dataset.start, 10) || 0;
+    el.textContent = (start ? Math.max(0, Math.floor((Date.now() - start) / 86400000)) : 0) + 'd';
+  });
+}
+
+function bindPageEdits(el, body, w, i){
+  el.addEventListener('click', e => {
+    if (e.target.closest('.bg-tools, a[href], input, select, textarea, audio, video, iframe')) return;
+    if (w.id !== selectedId) selectWidget(w.id);
+    if (e.target.closest('[contenteditable]')) return;
+    const edit = body.querySelector('[contenteditable]');
+    if (!edit) return;
+    edit.focus();
+    try {
+      const range = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      if (range && edit.contains(range.startContainer)) sel.addRange(range);
+      else { const r = document.createRange(); r.selectNodeContents(edit); r.collapse(false); sel.addRange(r); }
+    } catch (err) {}
+  });
+  body.querySelectorAll('[contenteditable]').forEach(edit => {
+    const field = edit.dataset.field;
+    if (!field) return;
+    const docLine = !!DOC_EDIT[w.type] && field === DOC_EDIT[w.type];
+    edit.addEventListener('input', () => { w.settings[field] = edit.innerText; markDirty(); updateDocStats(); });
+    edit.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { edit.blur(); return; }
+      if (e.key === ' ' && docLine && w.type === 'text') {
+        const typed = edit.innerText.replace(/\u00a0/g, ' ').trim();
+        const rule = /^(#{1,3}|>|---)$/.exec(typed);
+        if (rule) {
+          e.preventDefault();
+          const k = rule[1];
+          if (k === '---') { removeWidget(w.id); addWidget('divider', i); markDirty(); return; }
+          setQuickKind(w, k === '#' ? 'h1' : k === '##' ? 'h2' : k === '###' ? 'h3' : 'quote');
+          w.settings.content = '';
+          markDirty();
+          renderCanvas();
+          setTimeout(() => focusBlock(w.id), 20);
+          return;
+        }
+      }
+      if (e.key === 'Enter' && !e.shiftKey && docLine) { e.preventDefault(); insertQuick('text', i + 1); return; }
+      if (e.key === '/' && docLine && edit.innerText.trim() === '') { e.preventDefault(); openInsertMenu(el, i + 1); }
+      if (e.key === '@' && docLine) { e.preventDefault(); openAtMenu(el, text => insertIntoEditor(edit, w, field, text)); }
+      if (e.key === 'Backspace' && docLine && edit.innerText.trim() === '' && layout.length > 1) {
+        e.preventDefault();
+        selectedId = w.id;
+        deleteSelected();
+      }
+    });
+  });
+}
+
+function pageCard(w, i){
+  const el = document.createElement('div');
+  el.className = 'bg-card' + (w.id === selectedId ? ' selected' : '');
+  el.dataset.id = w.id;
+  el.dataset.index = i;
+  el.innerHTML = '<span class="bg-kind">' + esc(blockName(w.type)) + '</span>' +
+    '<div class="bg-tools">' +
+      '<button class="bg-grip" type="button" draggable="true" title="drag to reorder">\u283f</button>' +
+      '<button type="button" data-act="up" title="move up">\u25b2</button>' +
+      '<button type="button" data-act="down" title="move down">\u25bc</button>' +
+      '<button type="button" data-act="dup" title="duplicate">\u29c9</button>' +
+      '<button class="bg-del" type="button" data-act="del" title="delete">\u2715</button>' +
+    '</div>' +
+    '<div class="bg-body" style="' + buildWidgetStyle(w) + '">' + pagePreview(w) + '</div>';
+  const body = el.querySelector('.bg-body');
+  bindPageEdits(el, body, w, i);
+
+  el.querySelector('[data-act="up"]').onclick = e => { e.stopPropagation(); nudge(w.id, -1); };
+  el.querySelector('[data-act="down"]').onclick = e => { e.stopPropagation(); nudge(w.id, 1); };
+  el.querySelector('[data-act="dup"]').onclick = e => { e.stopPropagation(); selectWidget(w.id); duplicateSelected(); };
+  el.querySelector('[data-act="del"]').onclick = e => { e.stopPropagation(); selectWidget(w.id); deleteSelected(); };
+
+  const grip = el.querySelector('.bg-grip');
+  grip.addEventListener('dragstart', e => {
+    docDragId = w.id;
+    window._dragType = null;
+    el.classList.add('dragging');
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', w.id); } catch (err) {}
+  });
+  grip.addEventListener('dragend', () => {
+    docDragId = null;
+    el.classList.remove('dragging');
+    $$('.bg-card').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  });
+  el.addEventListener('dragover', e => {
+    if (!docDragId && !window._dragType) return;
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    $$('.bg-card').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    el.classList.add(after ? 'drop-after' : 'drop-before');
+    docDropAt = { id: w.id, after: after };
+  });
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    const at = docDropAt || { id: w.id, after: false };
+    const type = window._dragType;
+    window._dragType = null;
+    $$('.bg-card').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    if (type) {
+      const target = layout.findIndex(z => z.id === at.id);
+      if (target >= 0) addWidget(type, at.after ? target + 1 : target);
+      return;
+    }
+    const moved = docDragId;
+    docDragId = null;
+    if (moved) moveInOrder(moved, at.id, at.after);
+  });
+  return el;
+}
+
+function renderPage(){
+  const host = $('#pagePreview');
+  if (!host) return;
+  host.innerHTML = '';
+  /* the profile block doubles as the header; only show the chrome header when it is absent */
+  if (!layout.some(w => w.type === 'profile-card')) host.appendChild(pageHeader());
+  if (!layout.length) {
+    host.insertAdjacentHTML('beforeend', '<div class="bg-empty"><b style="display:block;color:var(--text);font-size:.8rem;margin-bottom:4px;">blank page</b>add a block on the left.<br>links, text, images, music \u2014 stacked like your page.</div>');
+  } else {
+    layout.forEach((w, i) => host.appendChild(pageCard(w, i)));
+  }
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'bg-add';
+  add.textContent = '+ add block';
+  add.onclick = () => openInsertMenu(add, layout.length);
+  host.appendChild(add);
+  const cc = $('#canvasCount');
+  if (cc) cc.textContent = layout.length + ' block' + (layout.length === 1 ? '' : 's');
+  syncPageUrls();
+  syncPageChrome();
+  syncPageUrls();
+  syncLayoutMode();
+  updateDocStats();
+  if (pageExternalOn) { const f = $('#pageExternal'); if (f) f.src = pagePublicPath(); }
+  if (!pageTickTimer) pageTickTimer = setInterval(tickPageLive, 1000);
+  host.ondragover = e => { if (window._dragType) { e.preventDefault(); host.classList.add('drop-hot'); } };
+  host.ondragleave = () => host.classList.remove('drop-hot');
+  host.ondrop = e => {
+    if (!window._dragType) return;
+    e.preventDefault();
+    host.classList.remove('drop-hot');
+    const type = window._dragType;
+    window._dragType = null;
+    addWidget(type, layout.length);
+  };
+}
+
+function refreshPageBlock(id){
+  const host = $('#pagePreview');
+  if (!host) return;
+  const el = host.querySelector('.bg-card[data-id="' + id + '"]');
+  const w = findWidget(id);
+  if (!el || !w) return;
+  const i = layout.findIndex(x => x.id === id);
+  el.replaceWith(pageCard(w, i));
+}
+
 function renderCanvas(){
+  if (surface === 'page') return renderPage();
   if (surface === 'doc') return renderDoc();
   return renderFreeCanvas();
 }
@@ -3871,8 +4504,10 @@ function setSurface(name){
   surface = name;
   const shell = $('#docShell');
   const free = $('#freeWrap');
+  const page = $('#pageWrap');
   if (shell) shell.style.display = name === 'doc' ? 'block' : 'none';
   if (free) free.style.display = name === 'free' ? 'block' : 'none';
+  if (page) page.style.display = name === 'page' ? 'block' : 'none';
   $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.surface === name));
   renderCanvas();
   paintFreeType();
@@ -4195,17 +4830,7 @@ if (freeTypeBtn) freeTypeBtn.onclick = () => {
   showToast(freeTypeOn ? 'click anywhere on the canvas to type \u00b7 / for blocks' : 'canvas typing off');
 };
 paintFreeType();
-['docCanvas', 'docTop', 'docBottom'].forEach(id => {
-  const host = document.getElementById(id);
-  if (!host) return;
-  host.addEventListener('click', e => {
-    if (e.target !== host && !e.target.closest('.doc-empty')) return;
-    if (document.querySelector('.slash-menu')) return;
-    const view = document.getElementById('view-editor');
-    if (!view || !view.classList.contains('active')) return;
-    insertQuick('text', layout.length);
-  });
-});
+/* clicking empty doc space does nothing \u2014 use + / or the palette to add a block */
 const sideAddPage = $('#sideAddPage'); if (sideAddPage) sideAddPage.onclick = () => { switchView('pages'); setTimeout(() => { const i = $('#newPageTitle'); if (i) i.focus(); }, 260); };
 const pageChip = $('#pageChip'); if (pageChip) pageChip.onclick = e => { e.stopPropagation(); openPageMenu(e.currentTarget); };
 
@@ -4406,6 +5031,21 @@ $('#refreshBtn').onclick = () => loadEverything(true);
     if (el && menu) { el.classList.add('toolbar-btn'); menu.appendChild(el); }
   });
 
+  if (menu) {
+    const freeBtn = document.createElement('button');
+    freeBtn.type = 'button';
+    freeBtn.className = 'toolbar-btn';
+    freeBtn.textContent = 'free canvas (legacy)';
+    freeBtn.onclick = () => { setSurface('free'); showToast('free canvas \u2014 drag, resize, rotate'); };
+    menu.appendChild(freeBtn);
+    const docBtn = document.createElement('button');
+    docBtn.type = 'button';
+    docBtn.className = 'toolbar-btn';
+    docBtn.textContent = 'doc view (legacy)';
+    docBtn.onclick = () => { setSurface('doc'); showToast('doc view \u2014 type a line, / for blocks'); };
+    menu.appendChild(docBtn);
+  }
+
   await loadBadges();
   await loadLayout();
   loadProfile();
@@ -4414,7 +5054,21 @@ $('#refreshBtn').onclick = () => loadEverything(true);
   renderTemplates();
   renderPages();
   syncPageChrome();
-  setSurface('doc');
+  syncLayoutMode();
+  setSurface(String(pageSettings.layoutMode || 'stack') === 'free' ? 'free' : 'page');
+  const externalBtn = $('#externalBtn');
+  if (externalBtn) externalBtn.onclick = () => setExternal(!pageExternalOn);
+  $$('#layoutSeg [data-layout-mode]').forEach(b => b.onclick = () => setLayoutMode(b.dataset.layoutMode));
+  const phoneBtn = $('#devicePhone');
+  if (phoneBtn) phoneBtn.onclick = () => setDevice(false);
+  const wideBtn = $('#deviceWide');
+  if (wideBtn) wideBtn.onclick = () => setDevice(true);
+  const reloadBtn = $('#bgReload');
+  if (reloadBtn) reloadBtn.onclick = () => {
+    if (pageExternalOn) { const f = $('#pageExternal'); if (f) f.src = pagePublicPath(); }
+    else renderPage();
+    showToast('preview reloaded');
+  };
   await loadEverything();
   renderBadges();
 
