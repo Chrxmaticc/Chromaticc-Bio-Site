@@ -290,6 +290,12 @@ input,select,textarea{font-family:inherit;}
 .canvas-widget:hover{border-color:var(--border-strong);box-shadow:0 0 18px var(--hair);}
 .canvas-widget.selected{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 0 30px var(--glow-ink);z-index:10;}
 .canvas-widget .widget-label{padding:4px 8px;white-space:nowrap;pointer-events:none;overflow:hidden;text-overflow:ellipsis;max-width:100%;position:relative;z-index:2;}
+/* free canvas renders the same real previews as the page builder — no label chip, no legacy card chrome */
+.canvas-widget.rendered{background:transparent;backdrop-filter:none;border:1px solid transparent;border-radius:12px;padding:6px 8px;font-family:inherit;font-size:inherit;font-weight:400;color:var(--text);text-align:left;align-items:stretch;justify-content:flex-start;overflow:hidden;}
+.canvas-widget.rendered:hover{background:var(--fill-1);border-color:var(--border);box-shadow:none;}
+.canvas-widget.rendered.selected{background:var(--fill-2);border-color:var(--ink);}
+.canvas-widget.rendered .canvas-widget-body{height:auto;display:block;overflow:visible;}
+.canvas-wrap .doc-head{margin-bottom:0;padding-bottom:10px;}
 .canvas-widget .handle{position:absolute;width:14px;height:14px;background:var(--ink);border-radius:4px;border:2px solid var(--on-ink);display:none;box-shadow:0 2px 8px rgba(0,0,0,0.6);z-index:20;}
 .canvas-widget.selected .handle{display:block;}
 .canvas-widget .handle.nw{top:-7px;left:-7px;cursor:nw-resize;}
@@ -1121,6 +1127,13 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         </div>
       </div>
     <div class="canvas-wrap" id="freeWrap" style="display:none">
+      <div class="doc-head">
+        <div class="doc-title">free canvas<small id="freeSub">/you</small></div>
+        <div class="doc-head-right">
+          <div class="doc-stats" id="freeStats"><span><b>0</b> blocks</span><span><b>0</b> words</span><span><b>~1 min</b> read</span></div>
+          <span class="doc-hint">drag to place · resize from the corners · free blocks keep their saved positions</span>
+        </div>
+      </div>
       <div class="canvas-toolbar">
         <button class="toolbar-btn active" data-mode="position" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/></svg>move</button>
         <button class="toolbar-btn" data-mode="resize" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 3L3 21"/><polyline points="21 9 21 3 15 3"/><polyline points="3 15 3 21 9 21"/></svg>resize</button>
@@ -1714,6 +1727,9 @@ let editMode = 'position';
 let history = [];
 let historyIndex = -1;
 let pageSettings = {};
+/* true once a page has a layoutMode of its own (loaded, imported or picked) —
+   saving must never invent one and flip somebody's free canvas to stack */
+let layoutModeStored = false;
 let profileData = {};
 let userBadges = [];
 let wireMode = false;
@@ -1793,6 +1809,7 @@ async function loadLayout(){
     activePage = 'home';
     layout = homeLayout;
     pageSettings = data.settings || {};
+    layoutModeStored = !!pageSettings.layoutMode;
     if (!Array.isArray(pageSettings.pages)) pageSettings.pages = [];
     profileData = data.profile || {};
     if (data.createdAt && !currentUser.createdAt) {
@@ -1807,16 +1824,16 @@ async function loadLayout(){
 
 async function saveLayout(){
   stashActive();
-  if (!pageSettings.layoutMode) pageSettings.layoutMode = 'stack';
-  if (surface === 'free') pageSettings.layoutMode = 'free';
-  else pageSettings.layoutMode = 'stack';
+  /* only an explicit stack/free pick writes layoutMode, so a page that already
+     publishes one way keeps it — nothing switches on its own at save time */
+  if (!layoutModeStored && !pageSettings.layoutMode) pageSettings.layoutMode = 'stack';
   syncLayoutMode();
   try {
     const res = await apiFetch('/api/save-layout', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({layout: homeLayout, settings:pageSettings, profile:profileData})
     });
-    if (res.ok) { showToast('layout saved'); markSaved(); }
+    if (res.ok) { layoutModeStored = !!pageSettings.layoutMode; showToast('layout saved'); markSaved(); }
     else showToast('save failed: ' + res.status);
   } catch(e) { showToast('error: ' + e.message); }
 }
@@ -1905,9 +1922,8 @@ function renderFreeCanvas(){
     el.style.transform = `rotate(${w.rotation || 0}deg)`;
     el.style.cssText += buildWidgetStyle(w);
     if (w.children && w.children.length) el.classList.add('is-container');
-    const def = widgetTypes.find(t => t.type === w.type);
-    el.innerHTML = `<span class="widget-label">${esc(def ? def.name : w.type)}</span>` +
-      `<div class="canvas-widget-body">${docPreview(w)}</div>`;
+    el.classList.add('rendered');
+    el.innerHTML = '<div class="canvas-widget-body">' + docPreview(w) + '</div>';
     el.querySelectorAll('[contenteditable]').forEach(edit => bindFreeEdit(edit, w, el));
     ['nw','ne','sw','se'].forEach(pos => {
       const h = document.createElement('div');
@@ -1937,6 +1953,7 @@ function renderFreeCanvas(){
     if (!wireMode) attachInteract(el, w);
   });
   $('#canvasCount').textContent = layout.length + ' widget' + (layout.length !== 1 ? 's' : '');
+  updateDocStats();
   const svg = $('#wireSvg');
   const overlay = $('#wireOverlay');
   if (svg) svg.innerHTML = '';
@@ -2617,7 +2634,7 @@ async function loadEverything(showMsg){
       data.widgets = (d.layout || []).length;
       data.views = d.views || 0;
       if (d.createdAt) data.createdAt = d.createdAt;
-      if (d.settings) pageSettings = d.settings;
+      if (d.settings) { pageSettings = d.settings; layoutModeStored = !!pageSettings.layoutMode; }
       if (d.profile) profileData = d.profile;
       if (!selectedId && activePage === 'home') { homeLayout = d.layout || []; layout = homeLayout; renderCanvas(); }
     }
@@ -3450,6 +3467,7 @@ $('#importCodeBtn').onclick = () => {
     if (!confirm('replace current layout with this one?')) return;
     layout = data.layout || [];
     pageSettings = { ...pageSettings, ...(data.settings || {}) };
+    layoutModeStored = layoutModeStored || !!pageSettings.layoutMode;
     delete store[code];
     localStorage.setItem('chromaticc_sharecodes', JSON.stringify(store));
     pushHistory();
@@ -3763,98 +3781,9 @@ function blockName(t){
   return d ? d.name : String(t || 'block').replace(/-/g, ' ');
 }
 function docPreview(w){
-  const s = w.settings || {};
-  const uname = currentUser.username;
-  const dname = profileData.displayName || uname;
-  if (DOC_EDIT[w.type]) {
-    const raw = s[DOC_EDIT[w.type]] || '';
-    const isText = w.type === 'text';
-    const fs = isText ? Math.min(Math.max(parseInt(s.fontSize) || 16, 11), 48) : 0;
-    const head = isText && s.heading ? String(s.heading) : '';
-    const cls = w.type === 'gradient-text' ? ' db-grad' : w.type === 'glitch-text' ? ' db-glitch'
-      : head ? ' db-' + head : s.quote ? ' db-quote' : '';
-    const ph = head === 'h1' ? 'heading 1' : head === 'h2' ? 'heading 2' : head === 'h3' ? 'heading 3' : s.quote ? 'quote' : 'write something, or press /';
-    return '<div class="db-text' + cls + '" contenteditable="true" spellcheck="false" data-field="' + DOC_EDIT[w.type] + '" data-ph="' + ph + '"' + (fs ? ' style="font-size:' + fs + 'px"' : '') + '>' + esc(raw) + '</div>';
-  }
-  switch (w.type) {
-    case 'profile-card': {
-      const av = profileData.avatar;
-      const initial = esc(String(dname).charAt(0).toUpperCase() || '?');
-      return '<div class="db-card"><div class="dba">' + (av ? '<img src="' + esc(av) + '" alt="">' : initial) + '</div><div><b>' + esc(dname) + '</b><small>' + esc(profileData.tagline || 'no tagline yet \u2014 set it in profile') + '</small></div></div>';
-    }
-    case 'profile-circle': {
-      const av = s.src || profileData.avatar;
-      return '<div class="db-card" style="max-width:220px;"><div class="dba" style="border-radius:50%;">' + (av ? '<img src="' + esc(av) + '" alt="">' : esc(String(dname).charAt(0))) + '</div><div><b>' + esc(dname) + '</b><small>' + (s.showPresence === false ? 'circle' : 'presence on') + '</small></div></div>';
-    }
-    case 'badges-showcase': case 'badges': case 'badges-row': {
-      const ids = (userBadges || []).slice(0, 8);
-      return ids.length
-        ? '<div class="db-chips">' + ids.map(b => '<span class="db-chip">' + esc(b) + '</span>').join('') + '</div>'
-        : '<div class="db-ph">badges \u00b7 none earned yet</div>';
-    }
-    case 'image': return s.src ? '<img class="db-img" src="' + esc(s.src) + '" alt="">' : '<div class="db-ph">image \u00b7 set a source in the panel \u2192</div>';
-    case 'video': return '<div class="db-embed"><b>video</b><span>' + esc(s.src || 'no source') + '</span></div>';
-    case 'divider': return '<hr class="db-hr">';
-    case 'link-embed': return '<div class="db-link"><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="link label">' + esc(s.label || '') + '</span><small class="db-inline" contenteditable="true" spellcheck="false" data-field="url" data-ph="https://…">' + esc(s.url || '') + '</small></div>';
-    case 'link-list': {
-      const kids = w.children || [];
-      return '<div class="db-link"><span>link list</span><small>' + kids.length + ' link' + (kids.length === 1 ? '' : 's') + '</small></div>';
-    }
-    case 'youtube': return '<div class="db-embed"><b>youtube</b><span>' + esc(s.videoId || 'no video id') + '</span></div>';
-    case 'spotify': return '<div class="db-embed"><b>spotify</b><span>' + esc(s.uri || 'no uri') + '</span></div>';
-    case 'twitch': return '<div class="db-embed"><b>twitch</b><span>' + esc(s.channel || 'no channel') + '</span></div>';
-    case 'github-stats': return '<div class="db-embed"><b>github</b><span>' + esc(s.username || 'set a username') + ' \u00b7 repos + followers</span></div>';
-    case 'tech-stack': {
-      const items = String(s.items || 'React,Node,TS').split(',').filter(Boolean).slice(0, 10);
-      return '<div class="db-chips">' + items.map(i => '<span class="db-chip">' + esc(i.trim()) + '</span>').join('') + '</div>';
-    }
-    case 'discord-presence': return '<div class="db-embed"><b>discord</b><span>' + (profileData.discordId ? 'presence live' : 'link discord in profile') + '</span></div>';
-    case 'guestbook': return '<div class="db-embed"><b>guestbook</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="title" data-ph="leave a message">' + esc(s.title || '') + '</span></div>';
-    case 'audio': case 'audio-lyric': {
-      const af = w.type === 'audio' ? 'title' : 'trackName';
-      return '<div class="db-embed"><b>' + esc(w.type === 'audio' ? 'audio' : 'audio + lyrics') + '</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="' + af + '" data-ph="track name">' + esc(s[af] || '') + '</span></div>';
-    }
-    case 'clock': return '<div class="db-embed"><b>clock</b><span>' + new Date().toLocaleTimeString() + '</span></div>';
-    case 'countdown': return '<div class="db-embed"><b>countdown</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="what are you counting to">' + esc(s.label || '') + '</span></div>';
-    case 'visitor-counter': return '<div class="db-embed"><b>views</b><span>' + fmt($('#statViews') ? parseInt($('#statViews').textContent.replace(/[^0-9]/g, '')) || 0 : 0) + '</span></div>';
-    case 'progress-bar': {
-      const v = Math.max(0, Math.min(100, parseInt(s.value) || 0));
-      return '<div style="max-width:320px;"><div style="height:8px;border-radius:99px;background:var(--fill-3);overflow:hidden;"><div style="height:100%;width:' + v + '%;background:var(--ink);"></div></div><small style="font-size:.58rem;color:var(--muted-2);font-family:JetBrains Mono,monospace;">' + v + '%</small></div>';
-    }
-    case 'code': return '<div class="db-embed"><b>code</b><span>custom html \u00b7 ' + String(s.html || '').length + ' chars \u00b7 sandboxed</span></div>';
-    case 'button': return '<div class="db-embed"><b>button</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="label" data-ph="button label">' + esc(s.label || '') + '</span></div>';
-    case 'note-card': return '<div class="db-embed"><b>note</b><span class="db-inline" contenteditable="true" spellcheck="false" data-field="body" data-ph="note body">' + esc(s.body || '') + '</span></div>';
-    case 'faq': {
-      const n = String(s.items || '').split('\n').filter(l => l.trim()).length;
-      return '<div class="db-embed"><b>faq</b><span>' + n + ' question' + (n === 1 ? '' : 's') + '</span></div>';
-    }
-    case 'timeline': {
-      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean);
-      return '<div class="db-embed"><b>timeline</b><span>' + rows.length + ' entr' + (rows.length === 1 ? 'y' : 'ies') + '</span></div>';
-    }
-    case 'contact-card': {
-      const parts = [s.email, s.phone, s.location, s.website].filter(Boolean);
-      return '<div class="db-embed"><b>contact</b><span>' + (parts.length ? esc(parts.join(' \u00b7 ')) : 'set email / phone / location') + '</span></div>';
-    }
-    case 'social-row': case 'socials': {
-      const n = String(s.urls || s.items || '').split(/[\n,]+/).filter(l => l.trim()).length;
-      return '<div class="db-embed"><b>socials</b><span>' + n + ' icon' + (n === 1 ? '' : 's') + '</span></div>';
-    }
-    case 'stat-strip': {
-      const rows = String(s.items || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 4);
-      return rows.length
-        ? '<div class="db-chips">' + rows.map(r => { const [k, v] = r.split(':'); return '<span class="db-chip">' + esc((v || '0').trim()) + ' ' + esc((k || '').trim()) + '</span>'; }).join('') + '</div>'
-        : '<div class="db-ph">stat strip \u00b7 label:value lines</div>';
-    }
-    case 'music-links': {
-      const names = ['spotify', 'apple', 'youtube', 'soundcloud'].filter(k => s[k]);
-      return '<div class="db-chips">' + (names.length ? names.map(n => '<span class="db-chip">' + esc(n) + '</span>').join('') : '<span class="db-chip">no links yet</span>') + '</div>';
-    }
-    case 'spacer': return '<div class="db-ph">spacer \u00b7 empty space</div>';
-    case 'shape': return '<div style="width:80px;height:80px;border-radius:' + (s.shape === 'circle' ? '50%' : '12px') + ';background:var(--fill-3);border:1px solid var(--border-strong);"></div>';
-    case 'flip-card': return '<div class="db-embed"><b>flip card</b><span>' + esc(s.front || '') + ' \u2192 ' + esc(s.back || '') + '</span></div>';
-    default: return '<div class="db-ph">' + esc(blockName(w.type)) + ' block \u00b7 edit it in the panel \u2192</div>';
-  }
+  /* doc and free canvas both render the real widget previews the page builder
+     uses, so a block looks the same wherever you edit it */
+  return pagePreview(w);
 }
 function docBlock(w, i){
   const el = document.createElement('div');
@@ -4008,8 +3937,8 @@ function renderDoc(){
   updateDocStats();
 }
 function updateDocStats(){
-  const box = $('#docStats');
-  if (!box) return;
+  const boxes = [$('#docStats'), $('#freeStats')].filter(Boolean);
+  if (!boxes.length) return;
   let blocks = 0, words = 0, chars = 0;
   const count = v => {
     if (typeof v !== 'string') return;
@@ -4026,10 +3955,11 @@ function updateDocStats(){
   });
   walk(layout);
   const mins = Math.max(1, Math.round(words / 220));
-  box.innerHTML = '<span><b>' + blocks + '</b> block' + (blocks === 1 ? '' : 's') + '</span>' +
+  const html = '<span><b>' + blocks + '</b> block' + (blocks === 1 ? '' : 's') + '</span>' +
     '<span><b>' + fmt(words) + '</b> words</span>' +
     '<span><b>' + chars + '</b> chars</span>' +
     '<span><b>~' + mins + ' min</b> read</span>';
+  boxes.forEach(box => { box.innerHTML = html; });
 }
 function bindDocSelection(){}
 function refreshDocBlock(id){
@@ -4058,6 +3988,7 @@ function syncPageUrls(){
   const path = pagePublicPath();
   const stage = $('#bgStageUrl'); if (stage) stage.textContent = path;
   const screen = $('#bgScreenUrl'); if (screen) screen.textContent = path;
+  const freeSub = $('#freeSub'); if (freeSub) freeSub.textContent = path;
   const link = $('#pageOpenLink'); if (link) link.href = path;
 }
 function setExternal(on){
@@ -4084,10 +4015,11 @@ function syncLayoutMode(){
 }
 function setLayoutMode(mode){
   pageSettings.layoutMode = mode === 'free' ? 'free' : 'stack';
+  layoutModeStored = true;
   syncLayoutMode();
   markDirty();
   setSurface(pageSettings.layoutMode === 'free' ? 'free' : 'page');
-  showToast(pageSettings.layoutMode === 'stack' ? 'publishes as a stacked page' : 'legacy free canvas \u2014 save to publish this layout');
+  showToast(pageSettings.layoutMode === 'stack' ? 'publishes as a stacked page' : 'free canvas \u2014 blocks keep their saved positions');
 }
 function setDevice(wide){
   deviceWide = !!wide;
@@ -4321,16 +4253,16 @@ function countdownText(target){
   return D + 'd ' + H + 'h ' + M + 'm ' + S + 's';
 }
 function tickPageLive(){
-  document.querySelectorAll('#pagePreview [data-live="clock"]').forEach(el => {
+  document.querySelectorAll('#pagePreview [data-live="clock"], #docCanvas [data-live="clock"], #canvas [data-live="clock"]').forEach(el => {
     el.textContent = new Date().toLocaleTimeString('en-US', {
       hour12: el.dataset.h12 !== '0', hour: '2-digit', minute: '2-digit',
       ...(el.dataset.sec === '1' ? { second: '2-digit' } : {})
     });
   });
-  document.querySelectorAll('#pagePreview [data-live="countdown"]').forEach(el => {
+  document.querySelectorAll('#pagePreview [data-live="countdown"], #docCanvas [data-live="countdown"], #canvas [data-live="countdown"]').forEach(el => {
     el.textContent = countdownText(parseInt(el.dataset.target, 10) || 0);
   });
-  document.querySelectorAll('#pagePreview [data-live="days"]').forEach(el => {
+  document.querySelectorAll('#pagePreview [data-live="days"], #docCanvas [data-live="days"], #canvas [data-live="days"]').forEach(el => {
     const start = parseInt(el.dataset.start, 10) || 0;
     el.textContent = (start ? Math.max(0, Math.floor((Date.now() - start) / 86400000)) : 0) + 'd';
   });
