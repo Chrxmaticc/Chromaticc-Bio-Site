@@ -41,38 +41,100 @@ function timeAgoServer(date) {
 }
 
 /* ═════════ BADGES CATALOG ═════════ */
+/* badge art is inline SVG on a 24px grid — nothing to download, nothing to lose */
+const BADGE_ART = {
+  'bot': '<rect x="4.6" y="8.4" width="14.8" height="11" rx="3.6"/><path d="M12 8.2V4.8"/><circle cx="12" cy="3.5" r="1.3"/><path d="M9.4 12.6v1.6M14.6 12.6v1.6"/><path d="M9.8 16.6h4.4"/>',
+  'verified': '<path d="M12 2.9l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.7 1 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.1l-2.3-1.6-2.8.2-.9-2.7-2.3-1.6 1-2.7-1-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M8.7 12.2l2.2 2.2 4.5-4.4"/>',
+  'discord-member': '<path d="M8.2 6.6h7.6l3 10.6-4.2-1.5-2.4 1.5-2.4-1.5-4.2 1.5z"/><circle cx="9.8" cy="11.8" r=".95"/><circle cx="14.2" cy="11.8" r=".95"/>',
+  'coder': '<path d="M8.4 8.2L3.8 12l4.6 3.8M15.6 8.2L20.2 12l-4.6 3.8"/><path d="M13.4 6.4l-2.8 11.2"/>',
+  'developer': '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.6"/><path d="M3.2 8.6h17.6M8.3 12.2l-1.8 1.9 1.8 1.9"/><path d="M12.2 12l4.2 4"/><circle cx="6" cy="6.6" r=".6" fill="currentColor" stroke="none"/>',
+  'bug-hunter': '<rect x="7" y="7.6" width="10" height="11.2" rx="5"/><path d="M9.4 7.2L8.2 4.9M14.6 7.2L15.8 4.9M7 11.2H3.6M17 11.2h3.4M7 15.4H3.9M17 15.4h3.1M12 7.6v11.4"/>',
+  'ppa': '<path d="M12 2.8l7.4 4.3v9.8L12 21.2l-7.4-4.3V7.1z"/><path d="M8.7 15.7V8.5h2.9a2.4 2.4 0 010 4.8H8.7"/>',
+  'staff': '<path d="M14.4 3.3a5.7 5.7 0 00-5 7.6L3.6 16.7v3.7h3.7l5.8-5.8a5.7 5.7 0 007.6-7.3l-3 3-2.7-.7-.7-2.7z"/>',
+  'owner': '<path d="M3.6 8.2l4 3.4 4.4-6 4.4 6 4-3.4-1.8 10.4H5.4z"/><path d="M6.4 21h11.2"/>',
+  'hidden': '<path d="M2.4 12S6.2 5.8 12 5.8 21.6 12 21.6 12 17.8 18.2 12 18.2 2.4 12 2.4 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4.4 20L19.6 4"/>',
+  'banned': '<circle cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
+  'terminated': '<path d="M8.2 2.9h7.6l5.3 5.3v7.6l-5.3 5.3H8.2l-5.3-5.3V8.2z"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>'
+};
 const BADGES = {
-  'bot':            { name: 'Bot',            file: 'Bot.png',                rarity: 'special' },
-  'verified':       { name: 'Verified',       file: 'Verified.png',           rarity: 'uncommon' },
-  'discord-member': { name: 'Discord Member', file: 'Discord-member.png',     rarity: 'common' },
-  'coder':          { name: 'Coder',          file: 'Coder.png',              rarity: 'uncommon' },
-  'developer':      { name: 'Developer',      file: 'Developer.png',          rarity: 'uncommon' },
-  'bug-hunter':     { name: 'Bug Hunter',     file: 'Blurple-Bug-Hunter.png', rarity: 'rare' },
-  'ppa':            { name: 'PPA',            file: 'PPA.png',                rarity: 'epic' },
-  'staff':          { name: 'Staff',          file: 'Staff.png',              rarity: 'epic' },
-  'owner':          { name: 'Owner',          file: 'Owner.png',              rarity: 'mythic' },
-  'hidden':         { name: 'Hidden',         file: 'Hidden.png',             rarity: 'special' },
-  'banned':         { name: 'Banned',         file: 'Banned.png',             rarity: 'special' },
-  'terminated':     { name: 'Terminated',     file: 'Terminated.png',         rarity: 'special' },
+  'bot':            { name: 'Bot',            rarity: 'special' },
+  'verified':       { name: 'Verified',       rarity: 'uncommon' },
+  'discord-member': { name: 'Discord Member', rarity: 'common' },
+  'coder':          { name: 'Coder',          rarity: 'uncommon' },
+  'developer':      { name: 'Developer',      rarity: 'uncommon' },
+  'bug-hunter':     { name: 'Bug Hunter',     rarity: 'rare' },
+  'ppa':            { name: 'PPA',            rarity: 'epic' },
+  'staff':          { name: 'Staff',          rarity: 'epic' },
+  'owner':          { name: 'Owner',          rarity: 'mythic' },
+  'hidden':         { name: 'Hidden',         rarity: 'special' },
+  'banned':         { name: 'Banned',         rarity: 'special' },
+  'terminated':     { name: 'Terminated',     rarity: 'special' },
 };
-const RARITY_GLOW = {
-  common: '0 0 10px rgba(192,192,192,0.5)',
-  uncommon: '0 0 12px rgba(125,211,252,0.55)',
-  rare: '0 0 14px rgba(192,132,252,0.6)',
-  epic: '0 0 16px rgba(251,191,36,0.65)',
-  mythic: '0 0 20px rgba(255,100,180,0.75)',
-  special: '0 0 8px rgba(120,120,120,0.4)',
-};
-function renderBadges(badgeIds, size) {
+
+/* ═════════ BADGE PAINT — white by default, solid or gradient when asked ═════════ */
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+function badgeColor(v, fallback) {
+  const s = String(v || '').trim();
+  return HEX_COLOR.test(s) ? s.toLowerCase() : fallback;
+}
+function badgePaint(id, style) {
+  const st = (style && typeof style === 'object') ? style : {};
+  const per = (st.per && typeof st.per === 'object') ? st.per : {};
+  const own = per[id];
+  const cfg = own && typeof own === 'object' ? own : (typeof own === 'string' ? { mode: 'solid', color: own } : st);
+  let mode = (cfg.mode === 'solid' || cfg.mode === 'gradient') ? cfg.mode : 'white';
+  const from = badgeColor(cfg.color || cfg.from, '#ffffff');
+  const to = badgeColor(cfg.to, from);
+  const angle = Math.max(0, Math.min(360, parseInt(cfg.angle, 10) || 135));
+  if (mode === 'gradient' && from === to) mode = 'solid';
+  return { mode, from, to, angle };
+}
+let badgePaintSeq = 0;
+function renderBadges(badgeIds, size, style) {
   if (!badgeIds || !badgeIds.length) return '';
-  const px = size || 22;
+  const px = Math.round(size || 22);
   const order = ['mythic', 'epic', 'rare', 'uncommon', 'common', 'special'];
-  return [...badgeIds]
+  return [...new Set(badgeIds)]
     .map(id => ({ id, ...BADGES[id] }))
-    .filter(b => b.file)
+    .filter(b => b.name && BADGE_ART[b.id])
     .sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity))
-    .map(b => `<img src="${b.file}" alt="${esc(b.name)}" title="${esc(b.name)}" style="width:${px}px;height:${px}px;object-fit:contain;border-radius:6px;filter:drop-shadow(${RARITY_GLOW[b.rarity]});" />`)
+    .map(b => {
+      const paint = badgePaint(b.id, style);
+      const gid = 'badge-grad-' + (++badgePaintSeq);
+      const defs = paint.mode === 'gradient'
+        ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(${paint.angle - 45} .5 .5)"><stop offset="0" stop-color="${paint.from}"/><stop offset="1" stop-color="${paint.to}"/></linearGradient></defs>`
+        : '';
+      const stroke = paint.mode === 'gradient' ? `url(#${gid})` : paint.mode === 'solid' ? paint.from : '#ffffff';
+      const glow = paint.mode === 'gradient' ? paint.from : stroke;
+      return `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(b.name)}" style="width:${px}px;height:${px}px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px ${glow}66);" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>${esc(b.name)}</title>${defs}${BADGE_ART[b.id]}</svg>`;
+    })
     .join('');
+}
+
+/* ═════════ HIDDEN MODE — the alias a hidden page is allowed to show ═════════ */
+const HIDDEN_ALIAS_STYLES = ['auto', 'sequential', 'random', 'custom', 'invite'];
+function cleanAlias(v) {
+  return String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').replace(/^[-_]+|[-_]+$/g, '').slice(0, 32);
+}
+function aliasSeed(userRow) {
+  const raw = String(userRow && userRow.id != null ? userRow.id : '') + '|' + String((userRow && userRow.username) || '');
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+function hiddenAliasFor(userRow, hidden) {
+  const h = hidden || {};
+  const style = HIDDEN_ALIAS_STYLES.includes(h.aliasStyle) ? h.aliasStyle : 'auto';
+  const custom = cleanAlias(h.customAlias);
+  if (style === 'custom') return custom;
+  const seed = aliasSeed(userRow);
+  if (style === 'sequential') {
+    const n = Number(userRow && userRow.id);
+    return 'anon-' + String(Number.isFinite(n) && n > 0 ? n : (seed % 9999) + 1).padStart(4, '0');
+  }
+  if (style === 'invite') return 'invite-' + String(seed % 100000).padStart(5, '0');
+  /* random and auto both stay stable for one account */
+  return 'ghost-' + String((seed % 9000) + 1000);
 }
 
 /* ═════════ AUTO BADGES ═════════ */
@@ -239,8 +301,8 @@ const GLOBAL_WIDGET_CSS = `<style>
   /* badge showcase */
   .bs-wrap { display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:center; width:100%; height:100%; padding:8px; }
   .bs-badge { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; }
-  .bs-badge img { object-fit:contain; transition:transform 0.2s ease; }
-  .bs-badge:hover img { transform:scale(1.12); }
+  .bs-badge svg { transition:scale 0.2s ease; }
+  .bs-badge:hover svg { scale:1.12; }
   .bs-badge span { font-size:0.58rem; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:0.08em; }
 
   /* level widget */
@@ -528,7 +590,7 @@ function renderWidgetInner(widget, s, ctx) {
         parts.push(`<div style="font-size:clamp(18px,5.4vw,27px);font-weight:800;letter-spacing:-0.5px;line-height:1.15;text-align:center;margin-bottom:8px;color:#fff;">${esc(displayName)}</div>`);
       }
       if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
-        parts.push(`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges)}</div>`);
+        parts.push(`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges, 22, ctx.badgeStyle)}</div>`);
       }
       if (slots.includes('tagline') && tagline) {
         parts.push(`<div style="font-size:clamp(11px,2.9vw,15px);color:rgba(255,255,255,0.72);text-align:center;line-height:1.5;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
@@ -554,7 +616,7 @@ function renderWidgetInner(widget, s, ctx) {
     case 'badges-row': {
       const list = toArr(s.badges);
       const ids = s.autoFromAccount ? (ctx.badges || []) : list;
-      return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;height:100%;">${renderBadges(ids)}</div>`;
+      return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;height:100%;">${renderBadges(ids, parseInt(s.size, 10) || 22, ctx.badgeStyle)}</div>`;
     }
 
     case 'badges-showcase': {
@@ -569,8 +631,8 @@ function renderWidgetInner(widget, s, ctx) {
         const b = BADGES[id];
         if (!b) return '';
         const owned = ids.includes(id);
-        return `<div class="bs-badge" title="${esc(b.name)}">
-          <img src="${b.file}" alt="${esc(b.name)}" style="width:${size}px;height:${size}px;opacity:${owned ? 1 : 0.25};filter:drop-shadow(${RARITY_GLOW[b.rarity]});">
+        return `<div class="bs-badge" title="${esc(b.name)}" style="opacity:${owned ? 1 : 0.25}">
+          ${renderBadges([id], size, ctx.badgeStyle)}
           <span>${esc(b.name)}</span>
         </div>`;
       }).join('');
@@ -1015,12 +1077,14 @@ export default async function handler(req, res) {
   const wildcardBases = String(process.env.PROFILE_WILDCARD_DOMAINS || 'chromati.cc.cd')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   const reservedSubs = new Set(['www', 'api', 'app', 'admin', 'dashboard', 'mail', 'cdn', 'assets', 'static', 'report', 'account', 'accounts']);
-  let subdomainUser = '';
+      let subdomainUser = '';
+  let wildcardBase = wildcardBases[0] || '';
   for (const base of wildcardBases) {
     if (!hostname.endsWith('.' + base)) continue;
     const sub = hostname.slice(0, hostname.length - base.length - 1);
     if (!sub || sub.includes('.') || reservedSubs.has(sub)) continue;
     subdomainUser = sub;
+    wildcardBase = base;
     break;
   }
   const onSubdomain = !!subdomainUser;
@@ -1066,11 +1130,19 @@ export default async function handler(req, res) {
     }
 
     const hidden = profileData.hidden || {};
+    const hiddenOn = hidden.enabled === true;
     const isRealUsername = slug === userRow.username.toLowerCase();
-    const isAlias = userRow.alias && slug === userRow.alias.toLowerCase();
-    if (hidden.enabled && isRealUsername && hidden['404RealUsername'] && !isAlias) {
+    const isAlias = !!userRow.alias && slug === userRow.alias.toLowerCase();
+    /* hidden mode hides the real handle unless the owner turns the 404 off */
+    if (hiddenOn && hidden['404RealUsername'] !== false && isRealUsername && !isAlias) {
       res.statusCode = 404; return res.end();
     }
+    /* the alias is the public identity: name and, once saved, the url */
+    const storedAlias = cleanAlias(userRow.alias);
+    const generatedAlias = hiddenOn ? hiddenAliasFor(userRow, hidden) : '';
+    const shownAlias = hiddenOn ? (storedAlias || generatedAlias) : '';
+    const publicSlug = (hiddenOn && storedAlias) ? storedAlias : userRow.username;
+    const publicName = shownAlias || profileData.displayName || userRow.username;
 
     const isBanned = userRow.banned_permanent
       || (userRow.banned_until && new Date(userRow.banned_until).getTime() > Date.now());
@@ -1087,6 +1159,15 @@ export default async function handler(req, res) {
     const settings = layoutData.settings || {};
     settings.background = settings.background || {};
     settings.aurora = settings.aurora || { enabled: false };
+
+    /* wildcard subdomains are opt-out: owners can keep their page off <name>.<base> */
+    if (onSubdomain && settings.wildcard === false) {
+      const target = `https://${wildcardBase}/${encodeURIComponent(publicSlug)}${pageSlug ? '/' + encodeURIComponent(pageSlug) : ''}`;
+      res.statusCode = 302;
+      res.setHeader('Location', target);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end();
+    }
 
     /* ── extra pages: /username/slug ── */
     const sitePages = Array.isArray(settings.pages)
@@ -1115,6 +1196,9 @@ export default async function handler(req, res) {
     // Banned always adds banned badge
     if (isBanned && !badges.includes('banned')) badges.push('banned');
 
+    // hidden mode can keep its own badge off the page
+    if (hiddenOn && hidden.hideBadge === true) badges = badges.filter(b => b !== 'hidden');
+
     pool.query(`UPDATE profiles SET view_count = COALESCE(view_count, 0) + 1 WHERE user_id = $1`, [userRow.id]).catch(() => {});
     // Fetch updated view count for widget rendering
     let currentViews = 0;
@@ -1124,7 +1208,7 @@ export default async function handler(req, res) {
     } catch (e) {}
 
     const avatar = profileData.avatar
-      || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(userRow.username)}&backgroundColor=1a1a1a&textColor=ffffff`;
+      || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(publicSlug)}&backgroundColor=1a1a1a&textColor=ffffff`;
 
     /* ── Discord presence fetch ── */
     let discordPresence = null;
@@ -1150,14 +1234,14 @@ export default async function handler(req, res) {
     const ctx = {
       host: req.headers.host || 'localhost',
       user: {
-        username: userRow.username,
-        displayName: profileData.displayName || userRow.username,
+        username: publicSlug,
+        displayName: publicName,
         avatar,
         views: currentViews,
         createdAt: userRow.created_at,
       },
       profile: {
-        displayName: profileData.displayName || userRow.username,
+        displayName: publicName,
         tagline: profileData.tagline || '',
         bio: profileData.bio || '',
         location: profileData.location || '',
@@ -1169,12 +1253,13 @@ export default async function handler(req, res) {
       discord: discordPresence || {},
       stats: { views: currentViews, widgets: widgets.length },
       badges,
+      badgeStyle: (profileData.badgeStyle && typeof profileData.badgeStyle === 'object') ? profileData.badgeStyle : {},
     };
 
     const widgetsHTML = widgets.map(w => renderWidget(w, ctx)).join('\n');
 
     /* ── pages: every page lives on one deck you can scroll, swipe or arrow through ── */
-    const basePath = onSubdomain ? '' : '/' + encodeURIComponent(userRow.username);
+    const basePath = onSubdomain ? '' : '/' + encodeURIComponent(publicSlug);
     const deckDirection = ['up', 'down', 'left', 'right'].includes(String(settings.deckDirection)) ? String(settings.deckDirection) : 'down';
     const deckGlyph = { down: '&#8595;', up: '&#8593;', left: '&#8592;', right: '&#8594;' }[deckDirection];
     const deckEntries = [{ slug: '', title: settings.homeTitle || 'home', widgets: Array.isArray(layoutData.layout) ? layoutData.layout : [] }]
@@ -1187,7 +1272,7 @@ export default async function handler(req, res) {
     const deckMode = sitePages.length > 0;
     const pageNavHTML = sitePages.length && settings.pageNav !== 'off'
       ? `<nav class="pnav" aria-label="Pages">
-          <a class="pnav-brand" href="${basePath || '/'}">${esc(profileData.displayName || userRow.username)}</a>
+          <a class="pnav-brand" href="${basePath || '/'}">${esc(publicName)}</a>
           <div class="pnav-tabs">
             <a class="pnav-tab${activePage ? '' : ' on'}" data-deck="0" href="${basePath || '/'}">home</a>
             ${sitePages.map((p, i) => `<a class="pnav-tab${activePage === p ? ' on' : ''}" data-deck="${i + 1}" href="${basePath}/${esc(String(p.slug).toLowerCase())}">${esc(p.title || p.slug)}</a>`).join('')}
@@ -1299,17 +1384,15 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
     if (settings.promo && settings.promo.enabled === true) {
       promoHTML = `<div id="chromaPromo" style="position:fixed;bottom:16px;right:16px;z-index:9997;background:rgba(0,0,0,0.94);border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:12px 16px;font-family:Inter,sans-serif;font-size:0.75rem;color:#fff;max-width:280px;backdrop-filter:blur(20px);display:flex;align-items:center;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
         <div style="flex:1;line-height:1.4;">Made with <b>Chromaticc</b>! Join users today and make your own link in bio page!</div>
-        <button onclick="this.parentElement.remove();try{localStorage.setItem('chromaPromoDismissed_${esc(userRow.username)}','1')}catch(e){}" style="background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:1.1rem;padding:0 4px;flex-shrink:0;">×</button>
+        <button onclick="this.parentElement.remove();try{localStorage.setItem('chromaPromoDismissed_${esc(publicSlug)}','1')}catch(e){}" style="background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:1.1rem;padding:0 4px;flex-shrink:0;">×</button>
       </div>
-      <script>try{if(localStorage.getItem('chromaPromoDismissed_${esc(userRow.username)}')){document.getElementById('chromaPromo').remove();}}catch(e){}<\/script>`;
+      <script>try{if(localStorage.getItem('chromaPromoDismissed_${esc(publicSlug)}')){document.getElementById('chromaPromo').remove();}}catch(e){}<\/script>`;
     }
 
     /* ── SEO ── */
     const seo = profileData.seo || {};
-    const pageTitle = (seo.title || (profileData.displayName
-      ? `${profileData.displayName} — Chromaticc`
-      : `${userRow.username} — Chromaticc`)) + (activePage ? ` · ${activePage.title || activePage.slug}` : '');
-    const pageDesc = seo.description || profileData.tagline || `Check out ${userRow.username}'s profile on Chromaticc`;
+    const pageTitle = (seo.title || `${publicName} — Chromaticc`) + (activePage ? ` · ${activePage.title || activePage.slug}` : '');
+    const pageDesc = seo.description || profileData.tagline || `Check out ${publicName}'s profile on Chromaticc`;
     const ogImage = seo.ogImage || profileData.avatar || '';
     const themeColor = seo.themeColor || '#000001';
     const isIndexable = seo.indexable !== false;
@@ -1503,7 +1586,7 @@ ${auroraCSS}
     sync();
   })();
   <\/script>
-  <a href="/report.html?u=${encodeURIComponent(ctx.user.username)}" rel="nofollow"
+  <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"
      style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;font:600 9.5px/1 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.34);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">report</a>
 </body>
 </html>`;

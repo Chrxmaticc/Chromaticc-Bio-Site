@@ -31,3 +31,25 @@ normal `/username` and `/username/page` lookup.
 
 No code change is needed per user — a new account is live on its subdomain as soon as the
 record exists. Renaming a username frees the old subdomain for whoever takes it.
+
+## The per-page switch
+
+Pages → **wildcard subdomain** turns it off for one account. It is stored as
+`settings.wildcard` in the layout and defaults to on. While it is off, a request to
+`username.<base>` answers `302` to `https://<base>/username` (or `/username/page`), so links
+never break — the page just stops owning the subdomain. `/username` keeps working either way.
+
+## Aliases and hidden mode
+
+A hidden profile publishes an alias instead of the account handle:
+
+- `sequential` → `anon-0001` style, from the account id
+- `random` / `auto` → a stable `ghost-1234` handle
+- `invite` → `invite-48213`
+- `custom` → whatever the owner picked, lowercased to `[a-z0-9_-]`
+
+Saving hidden mode writes the alias to `users.alias`, so `alias.<base>` and `/alias` both
+resolve. Aliases are checked against every username and alias first; a name someone else
+already holds is refused with a suggestion instead of being taken over. Turning hidden mode
+off leaves the alias in place, so the page does not silently move.
+

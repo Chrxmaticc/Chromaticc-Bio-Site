@@ -233,7 +233,11 @@ input,select,textarea{font-family:inherit;}
 .badge-card:hover{border-color:var(--border-strong);transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,0.5);}
 .badge-card.locked{opacity:0.35;filter:grayscale(1);}
 .badge-card .badge-visual{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;}
-.badge-card img{width:56px;height:56px;object-fit:contain;margin:0 auto 10px;display:block;filter:drop-shadow(0 0 10px rgba(255,255,255,0.25));}
+.badge-card img,.badge-card svg{width:56px;height:56px;object-fit:contain;margin:0 auto 10px;display:block;filter:drop-shadow(0 0 10px rgba(255,255,255,0.25));}
+.badge-tools{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;}
+.badge-tools input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border);border-radius:5px;background:transparent;cursor:pointer;}
+.badge-tools button{width:20px;height:20px;line-height:1;border-radius:5px;border:1px solid var(--border);background:var(--fill-1);color:var(--muted);cursor:pointer;font-size:11px;}
+.badge-tools button:hover{color:var(--text);border-color:var(--border-strong);}
 .badge-card b{display:block;font-size:0.78rem;margin-bottom:4px;}
 .badge-card small{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;font-family:'JetBrains Mono',monospace;}
 .badge-card .rarity-dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor;}
@@ -1020,6 +1024,8 @@ body.focus-mode .main{padding-top:16px}
         <button type="button" data-dir="left">← left</button>
       </div>
       <p class="page-note" id="wildcardNote"></p>
+      <div class="field-row" style="margin-top:10px;"><span>wildcard subdomain (name.chromati.cc.cd)</span><div class="switch" id="swWildcard" data-toggle></div></div>
+      <p class="page-note">on: your page answers on your own subdomain. off: it only answers at /yourname.</p>
     </div>
     <div class="pages-grid" id="pagesGrid"></div>
     <div class="page-new">
@@ -1133,6 +1139,17 @@ body.focus-mode .main{padding-top:16px}
 <section class="view" id="view-badges">
   <div class="page-header"><div><h1>Badges</h1><p>// earned and locked.</p></div></div>
   <div class="panel"><div class="panel-head"><div class="panel-title">Your badges</div></div><div id="earnedBadges" class="badge-grid-dash"></div></div>
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Badge colour</div><div class="panel-sub">// white until you paint them — one badge or all of them</div></div><button class="btn btn-outline btn-sm" id="badgePaintSaveBtn" type="button">save colours</button></div>
+    <div class="field"><label>paint</label><select id="badgePaintMode"><option value="white">white (default)</option><option value="solid">solid colour</option><option value="gradient">gradient</option></select></div>
+    <div class="field-row" id="badgeSolidRow"><span>colour</span><input type="color" id="badgeSolidColor" value="#ffffff" style="width:44px;height:26px;padding:0;"></div>
+    <div id="badgeGradRow" style="display:none;">
+      <div class="field-row"><span>from</span><input type="color" id="badgeGradFrom" value="#ffffff" style="width:44px;height:26px;padding:0;"></div>
+      <div class="field-row"><span>to</span><input type="color" id="badgeGradTo" value="#8ab4ff" style="width:44px;height:26px;padding:0;"></div>
+      <div class="field"><label>angle <span id="badgeGradAngleLabel">135°</span></label><input type="range" id="badgeGradAngle" min="0" max="360" step="15" value="135"></div>
+    </div>
+    <p class="page-note">every earned badge has its own colour picker. the × puts one back to the default.</p>
+  </div>
   <div class="panel"><div class="panel-head"><div class="panel-title">All badges</div></div><div id="allBadges" class="badge-grid-dash"></div></div>
 </section>
 
@@ -1212,9 +1229,11 @@ body.focus-mode .main{padding-top:16px}
       <div class="panel-head"><div><div class="panel-title">Hidden mode</div><div class="panel-sub">// alias your identity</div></div></div>
       <div class="field-row"><span>enable hidden</span><div class="switch" id="swHidden" data-toggle></div></div>
       <div id="hiddenOptions" style="display:none;">
-        <div class="field"><label>alias style</label><select id="hiddenAliasStyle"><option value="auto">auto</option><option value="sequential">sequential</option><option value="custom">custom</option><option value="invite">invite</option></select></div>
-        <div class="field" id="hiddenCustomRow" style="display:none;"><label>custom alias</label><input type="text" id="hiddenCustomAlias" placeholder="ghost"></div>
-        <div class="field-row"><span>404 real username</span><div class="switch" id="sw404Real" data-toggle></div></div>
+        <div class="field"><label>alias style</label><select id="hiddenAliasStyle"><option value="auto">auto (random, stable)</option><option value="random">random handle</option><option value="sequential">sequential (anon-0001)</option><option value="custom">custom</option><option value="invite">invite</option></select></div>
+        <div class="field" id="hiddenCustomRow" style="display:none;"><label>custom alias</label><input type="text" id="hiddenCustomAlias" placeholder="ghost" maxlength="32" autocomplete="off"><p class="page-note" id="hiddenAliasNote"></p></div>
+        <p class="page-note" id="hiddenAliasPreview"></p>
+        <div class="field-row"><span>hide the hidden badge</span><div class="switch" id="swHideHiddenBadge" data-toggle></div></div>
+        <div class="field-row"><span>404 the real username</span><div class="switch" id="sw404Real" data-toggle></div></div>
       </div>
     </div>
     <div class="panel">
@@ -1409,6 +1428,42 @@ async function apiFetch(url, opts = {}){
     throw new Error('Session expired');
   }
   return res;
+}
+
+/* profile saves also publish the hidden alias, so a taken name has to be shown, not swallowed */
+function postProfile(){
+  return apiFetch('/api/save-profile', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ profile: profileData })
+  });
+}
+async function handleAliasConflict(res){
+  if (!res || res.status !== 409) return false;
+  let d = {};
+  try { d = await res.json(); } catch(e) {}
+  const msg = (d.message || 'that alias is taken') + (d.suggestion ? ' i recommend ' + d.suggestion : '');
+  showToast(msg);
+  const note = $('#hiddenAliasNote');
+  if (note) { note.textContent = msg; note.style.color = 'var(--danger, #ff6b6b)'; }
+  if (d.suggestion) {
+    $('#hiddenCustomAlias').value = d.suggestion;
+    $('#hiddenAliasStyle').value = 'custom';
+    if (profileData.hidden) {
+      profileData.hidden.customAlias = d.suggestion;
+      profileData.hidden.aliasStyle = 'custom';
+    }
+    toggleHiddenOptions();
+  }
+  return true;
+}
+async function handleSaveProblem(res){
+  if (!res) { showToast('save failed'); return true; }
+  if (res.ok) return false;
+  if (await handleAliasConflict(res)) return true;
+  let d = {};
+  try { d = await res.json(); } catch(e) {}
+  showToast(d.message || 'save failed');
+  return true;
 }
 
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -2391,7 +2446,7 @@ async function loadEverything(showMsg){
     }
   } catch(e){}
   try {
-    const res = await apiFetch('/api/save-profile?badges=1');
+    const res = await apiFetch('/api/get-badges');
     if (res.ok) {
       const d = await res.json();
       userBadges = d.badges || [];
@@ -2633,12 +2688,9 @@ $('#saveProfileBtn').onclick = async () => {
     if (url) { profileData.avatar = url; $('#pfAvatar').value = url; }
   }
   try {
-    const res = await apiFetch('/api/save-profile', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ profile: profileData })
-    });
-    if (res.ok) { showToast('profile saved'); markSaved(); }
-    else showToast('save failed');
+    const res = await postProfile();
+    if (await handleSaveProblem(res)) return;
+    showToast('profile saved'); markSaved();
   } catch(e) { showToast('error'); }
   loadProfile();
 };
@@ -2681,39 +2733,157 @@ async function loadGuests(){
   } catch(e) { list.innerHTML = '<div class="empty">// error loading</div>'; }
 }
 
+/* badge art lives here as SVG — no image files, so it can be any colour */
+const BADGE_ART = {
+  'bot': '<rect x="4.6" y="8.4" width="14.8" height="11" rx="3.6"/><path d="M12 8.2V4.8"/><circle cx="12" cy="3.5" r="1.3"/><path d="M9.4 12.6v1.6M14.6 12.6v1.6"/><path d="M9.8 16.6h4.4"/>',
+  'verified': '<path d="M12 2.9l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.7 1 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.1l-2.3-1.6-2.8.2-.9-2.7-2.3-1.6 1-2.7-1-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M8.7 12.2l2.2 2.2 4.5-4.4"/>',
+  'discord-member': '<path d="M8.2 6.6h7.6l3 10.6-4.2-1.5-2.4 1.5-2.4-1.5-4.2 1.5z"/><circle cx="9.8" cy="11.8" r=".95"/><circle cx="14.2" cy="11.8" r=".95"/>',
+  'coder': '<path d="M8.4 8.2L3.8 12l4.6 3.8M15.6 8.2L20.2 12l-4.6 3.8"/><path d="M13.4 6.4l-2.8 11.2"/>',
+  'developer': '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.6"/><path d="M3.2 8.6h17.6M8.3 12.2l-1.8 1.9 1.8 1.9"/><path d="M12.2 12l4.2 4"/><circle cx="6" cy="6.6" r=".6" fill="currentColor" stroke="none"/>',
+  'bug-hunter': '<rect x="7" y="7.6" width="10" height="11.2" rx="5"/><path d="M9.4 7.2L8.2 4.9M14.6 7.2L15.8 4.9M7 11.2H3.6M17 11.2h3.4M7 15.4H3.9M17 15.4h3.1M12 7.6v11.4"/>',
+  'ppa': '<path d="M12 2.8l7.4 4.3v9.8L12 21.2l-7.4-4.3V7.1z"/><path d="M8.7 15.7V8.5h2.9a2.4 2.4 0 010 4.8H8.7"/>',
+  'staff': '<path d="M14.4 3.3a5.7 5.7 0 00-5 7.6L3.6 16.7v3.7h3.7l5.8-5.8a5.7 5.7 0 007.6-7.3l-3 3-2.7-.7-.7-2.7z"/>',
+  'owner': '<path d="M3.6 8.2l4 3.4 4.4-6 4.4 6 4-3.4-1.8 10.4H5.4z"/><path d="M6.4 21h11.2"/>',
+  'hidden': '<path d="M2.4 12S6.2 5.8 12 5.8 21.6 12 21.6 12 17.8 18.2 12 18.2 2.4 12 2.4 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4.4 20L19.6 4"/>',
+  'banned': '<circle cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
+  'terminated': '<path d="M8.2 2.9h7.6l5.3 5.3v7.6l-5.3 5.3H8.2l-5.3-5.3V8.2z"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>'
+};
 const BADGES = [
-  { id:'bot', name:'Bot', file:'Bot.png', rarity:'special' },
-  { id:'verified', name:'Verified', file:'Verified.png', rarity:'uncommon' },
-  { id:'discord-member', name:'Discord Member', file:'Discord-Member.png', rarity:'common' },
-  { id:'coder', name:'Coder', file:'Coder.png', rarity:'uncommon' },
-  { id:'developer', name:'Developer', file:'Developer.png', rarity:'uncommon' },
-  { id:'bug-hunter', name:'Bug Hunter', file:'Blurple-Bug-Hunter.png', rarity:'rare' },
-  { id:'ppa', name:'PPA', file:'PPA.png', rarity:'epic' },
-  { id:'staff', name:'Staff', file:'Staff.png', rarity:'epic' },
-  { id:'owner', name:'Owner', file:'Owner.png', rarity:'mythic' },
-  { id:'hidden', name:'Hidden', file:'Hidden.png', rarity:'special' },
-  { id:'banned', name:'Banned', file:'Banned.png', rarity:'special' },
-  { id:'terminated', name:'Terminated', file:'Terminated.png', rarity:'special' }
+  { id:'bot', name:'Bot', rarity:'special' },
+  { id:'verified', name:'Verified', rarity:'uncommon' },
+  { id:'discord-member', name:'Discord Member', rarity:'common' },
+  { id:'coder', name:'Coder', rarity:'uncommon' },
+  { id:'developer', name:'Developer', rarity:'uncommon' },
+  { id:'bug-hunter', name:'Bug Hunter', rarity:'rare' },
+  { id:'ppa', name:'PPA', rarity:'epic' },
+  { id:'staff', name:'Staff', rarity:'epic' },
+  { id:'owner', name:'Owner', rarity:'mythic' },
+  { id:'hidden', name:'Hidden', rarity:'special' },
+  { id:'banned', name:'Banned', rarity:'special' },
+  { id:'terminated', name:'Terminated', rarity:'special' }
 ];
+
+function ensureBadgeStyle(){
+  const bs = (profileData.badgeStyle && typeof profileData.badgeStyle === 'object') ? profileData.badgeStyle : {};
+  if (!bs.per || typeof bs.per !== 'object') bs.per = {};
+  if (!['white', 'solid', 'gradient'].includes(bs.mode)) bs.mode = 'white';
+  profileData.badgeStyle = bs;
+  return bs;
+}
+function badgeHex(v, fallback){
+  const s = String(v || '').trim();
+  return /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : fallback;
+}
+function badgePaintFor(id, bs){
+  const own = bs.per ? bs.per[id] : null;
+  const cfg = own && typeof own === 'object' ? own : (typeof own === 'string' ? { mode:'solid', color: own } : bs);
+  let mode = (cfg.mode === 'solid' || cfg.mode === 'gradient') ? cfg.mode : 'white';
+  const from = badgeHex(cfg.color, badgeHex(cfg.from, '#ffffff'));
+  const to = badgeHex(cfg.to, from);
+  const angle = Math.max(0, Math.min(360, parseInt(cfg.angle, 10) || 135));
+  if (mode === 'gradient' && from === to) mode = 'solid';
+  return { mode, from, to, angle };
+}
+let badgeSvgSeq = 0;
+function badgeSvg(id, size, paint){
+  const art = BADGE_ART[id];
+  if (!art) return '';
+  const px = Math.round(size || 56);
+  const gid = 'dbadge-' + (++badgeSvgSeq);
+  const defs = paint.mode === 'gradient'
+    ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(${paint.angle - 45} .5 .5)"><stop offset="0" stop-color="${paint.from}"/><stop offset="1" stop-color="${paint.to}"/></linearGradient></defs>`
+    : '';
+  const stroke = paint.mode === 'gradient' ? `url(#${gid})` : paint.mode === 'solid' ? paint.from : '#ffffff';
+  return `<svg viewBox="0 0 24 24" role="img" aria-label="${esc(id)}" style="width:${px}px;height:${px}px;flex:none;overflow:visible;stroke:${stroke};" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${defs}${art}</svg>`;
+}
 
 async function loadBadges(){
   try {
-    const res = await apiFetch('/api/save-profile?badges=1');
+    const res = await apiFetch('/api/get-badges');
     if (res.ok) { const d = await res.json(); userBadges = d.badges || []; }
   } catch(e) { userBadges = []; }
   $('#badgeCount').textContent = userBadges.length;
 }
 
 function renderBadges(){
-  const earned = BADGES.filter(b => userBadges.includes(b.id));
+  const bs = ensureBadgeStyle();
+  const hiddenOff = !!(profileData.hidden && profileData.hidden.hideBadge);
+  const earned = BADGES.filter(b => userBadges.includes(b.id) && !(hiddenOff && b.id === 'hidden'));
   const earnedEl = $('#earnedBadges');
   if (!earned.length) earnedEl.innerHTML = '<div class="empty" style="grid-column:1/-1;">// no badges yet</div>';
-  else earnedEl.innerHTML = earned.map(b => `<div class="badge-card"><span class="rarity-dot rarity-${b.rarity}"></span><img src="${b.file}" alt="${esc(b.name)}"><b>${esc(b.name)}</b><small>${b.rarity}</small></div>`).join('');
-  $('#allBadges').innerHTML = BADGES.map(b => {
-    const has = userBadges.includes(b.id);
-    return `<div class="badge-card ${has?'':'locked'}"><span class="rarity-dot rarity-${b.rarity}"></span><img src="${b.file}" alt="${esc(b.name)}"><b>${esc(b.name)}</b><small>${has?'earned':b.rarity}</small></div>`;
+  else earnedEl.innerHTML = earned.map(b => {
+    const paint = badgePaintFor(b.id, bs);
+    return `<div class="badge-card"><span class="rarity-dot rarity-${b.rarity}"></span>${badgeSvg(b.id, 56, paint)}<b>${esc(b.name)}</b><small>${b.rarity}</small>
+      <div class="badge-tools"><input type="color" data-badge-tint="${b.id}" value="${paint.from}" title="colour this badge"><button type="button" data-badge-reset="${b.id}" title="default colour">×</button></div>
+    </div>`;
   }).join('');
+  if (earnedEl.querySelector('[data-badge-tint]')) {
+    earnedEl.querySelectorAll('[data-badge-tint]').forEach(inp => {
+      inp.onchange = () => {
+        const bs2 = ensureBadgeStyle();
+        bs2.per[inp.dataset.badgeTint] = { mode:'solid', color: badgeHex(inp.value, '#ffffff') };
+        markDirty(); renderBadges();
+      };
+    });
+    earnedEl.querySelectorAll('[data-badge-reset]').forEach(btn => {
+      btn.onclick = () => {
+        const bs2 = ensureBadgeStyle();
+        delete bs2.per[btn.dataset.badgeReset];
+        markDirty(); renderBadges();
+      };
+    });
+  }
+  $('#allBadges').innerHTML = BADGES.map(b => {
+    const has = userBadges.includes(b.id) && !(hiddenOff && b.id === 'hidden');
+    return `<div class="badge-card ${has?'':'locked'}"><span class="rarity-dot rarity-${b.rarity}"></span>${badgeSvg(b.id, 56, badgePaintFor(b.id, bs))}<b>${esc(b.name)}</b><small>${has?'earned':b.rarity}</small></div>`;
+  }).join('');
+  syncBadgePaintControls();
 }
+
+function syncBadgePaintControls(){
+  const bs = ensureBadgeStyle();
+  const modeEl = $('#badgePaintMode');
+  if (!modeEl) return;
+  modeEl.value = bs.mode;
+  $('#badgeSolidColor').value = badgeHex(bs.color, '#ffffff');
+  $('#badgeGradFrom').value = badgeHex(bs.from, '#ffffff');
+  $('#badgeGradTo').value = badgeHex(bs.to, '#8ab4ff');
+  $('#badgeGradAngle').value = bs.angle || 135;
+  $('#badgeGradAngleLabel').textContent = (bs.angle || 135) + '°';
+  $('#badgeSolidRow').style.display = bs.mode === 'solid' ? 'flex' : 'none';
+  $('#badgeGradRow').style.display = bs.mode === 'gradient' ? 'block' : 'none';
+}
+$('#badgePaintMode').onchange = function(){
+  const bs = ensureBadgeStyle();
+  bs.mode = this.value;
+  markDirty(); renderBadges();
+};
+$('#badgeSolidColor').oninput = function(){
+  const bs = ensureBadgeStyle();
+  bs.mode = 'solid'; bs.color = badgeHex(this.value, '#ffffff');
+  markDirty(); renderBadges();
+};
+$('#badgeGradFrom').oninput = function(){
+  const bs = ensureBadgeStyle();
+  bs.mode = 'gradient'; bs.from = badgeHex(this.value, '#ffffff');
+  markDirty(); renderBadges();
+};
+$('#badgeGradTo').oninput = function(){
+  const bs = ensureBadgeStyle();
+  bs.mode = 'gradient'; bs.to = badgeHex(this.value, '#8ab4ff');
+  markDirty(); renderBadges();
+};
+$('#badgeGradAngle').oninput = function(){
+  const bs = ensureBadgeStyle();
+  bs.mode = 'gradient'; bs.angle = parseInt(this.value, 10) || 0;
+  $('#badgeGradAngleLabel').textContent = bs.angle + '°';
+  markDirty(); renderBadges();
+};
+$('#badgePaintSaveBtn').onclick = async () => {
+  const res = await postProfile();
+  if (await handleSaveProblem(res)) return;
+  showToast('badge colours saved'); markSaved();
+};
 
 const templates = {
   minimal: { title: 'Minimal', desc: '1 profile card, centered', layout: [{ type:'profile-card', x:15, y:25, w:70, h:50, settings:{preset:'minimal', slots:'avatar,name,badges,tagline,views'} }] },
@@ -2917,22 +3087,58 @@ function loadSettings(){
   $('#swHidden').classList.toggle('on', !!h.enabled);
   $('#hiddenAliasStyle').value = h.aliasStyle || 'auto';
   $('#hiddenCustomAlias').value = h.customAlias || '';
-  $('#sw404Real').classList.toggle('on', !!h['404RealUsername']);
+  $('#swHideHiddenBadge').classList.toggle('on', !!h.hideBadge);
+  $('#sw404Real').classList.toggle('on', h['404RealUsername'] !== false);
+  const aliasNote = $('#hiddenAliasNote');
+  aliasNote.textContent = h.alias ? 'published as @' + h.alias : '';
+  aliasNote.style.color = '';
+  $('#swWildcard').classList.toggle('on', s.wildcard !== false);
   toggleHiddenOptions();
   $('#swPromo').classList.toggle('on', s.promo?.enabled === true);
+  renderBadges();
 }
 $('#simpDarken').addEventListener('input', e => {
   $('#simpDarkenLabel').textContent = e.target.value + '%';
   markDirty();
 });
+function aliasSeedLocal(){
+  const raw = String(currentUser.id ?? '') + '|' + String(currentUser.username || '');
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+function previewAlias(){
+  const style = $('#hiddenAliasStyle').value;
+  if (style === 'custom') {
+    return ($('#hiddenCustomAlias').value || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').replace(/^[-_]+|[-_]+$/g, '').slice(0, 32);
+  }
+  const seed = aliasSeedLocal();
+  if (style === 'sequential') {
+    const n = Number(currentUser.id);
+    return 'anon-' + String(Number.isFinite(n) && n > 0 ? n : (seed % 9999) + 1).padStart(4, '0');
+  }
+  if (style === 'invite') return 'invite-' + String(seed % 100000).padStart(5, '0');
+  return 'ghost-' + String((seed % 9000) + 1000);
+}
+function updateAliasPreview(){
+  const el = $('#hiddenAliasPreview');
+  if (!el) return;
+  if (!$('#swHidden').classList.contains('on')) { el.textContent = ''; return; }
+  const alias = previewAlias();
+  if (!alias) { el.textContent = 'pick a custom alias before saving.'; return; }
+  el.innerHTML = 'public alias: <b>@' + esc(alias) + '</b> · page: <b>/' + esc(alias) + '</b>';
+}
 function toggleHiddenOptions(){
   const on = $('#swHidden').classList.contains('on');
   $('#hiddenOptions').style.display = on ? 'block' : 'none';
   const style = $('#hiddenAliasStyle').value;
   $('#hiddenCustomRow').style.display = (on && style === 'custom') ? 'block' : 'none';
+  updateAliasPreview();
 }
 $('#swHidden').addEventListener('click', toggleHiddenOptions);
 $('#hiddenAliasStyle').addEventListener('change', toggleHiddenOptions);
+$('#hiddenCustomAlias').addEventListener('input', updateAliasPreview);
+$('#swWildcard').addEventListener('click', () => { markDirty(); syncDeckDir(); });
 $('#simpClickAudioFile').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -2974,10 +3180,12 @@ $('#saveSettingsBtn').onclick = async () => {
     shimmer: $('#swShimmer').classList.contains('on')
   };
   pageSettings.promo = { enabled: $('#swPromo').classList.contains('on') };
+  pageSettings.wildcard = $('#swWildcard').classList.contains('on');
   profileData.hidden = {
     enabled: $('#swHidden').classList.contains('on'),
     aliasStyle: $('#hiddenAliasStyle').value,
     customAlias: $('#hiddenCustomAlias').value,
+    hideBadge: $('#swHideHiddenBadge').classList.contains('on'),
     '404RealUsername': $('#sw404Real').classList.contains('on')
   };
   try {
@@ -2985,10 +3193,16 @@ $('#saveSettingsBtn').onclick = async () => {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({layout, settings:pageSettings, profile:profileData})
     });
-    await apiFetch('/api/save-profile', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ profile: profileData })
-    });
+    const res = await postProfile();
+    if (await handleSaveProblem(res)) return;
+    const d = await res.json().catch(() => ({}));
+    if (d.alias) {
+      profileData.hidden.alias = d.alias;
+      const note = $('#hiddenAliasNote');
+      note.textContent = 'published as @' + d.alias;
+      note.style.color = '';
+    }
+    renderBadges();
     showToast('settings saved');
     markSaved();
   } catch(e) { showToast('error'); }
@@ -3332,7 +3546,10 @@ function syncDeckDir(){
   const note = $('#wildcardNote');
   if (note) {
     const u = (currentUser && currentUser.username) || 'you';
-    note.innerHTML = 'motion: <b>' + esc(cur) + '</b> \u00b7 wildcard: <b>https://' + esc(u) + '.chromati.cc.cd</b> \u2014 add <b>*.chromati.cc.cd</b> in your domain settings';
+    const wildcardOn = !$('#swWildcard') || $('#swWildcard').classList.contains('on');
+    note.innerHTML = 'motion: <b>' + esc(cur) + '</b> \u00b7 wildcard: ' + (wildcardOn
+      ? '<b>on</b> \u2014 https://' + esc(u) + '.chromati.cc.cd'
+      : '<b>off</b> \u2014 only /' + esc(u));
   }
 }
 $$('#deckDirSeg [data-dir]').forEach(b => b.onclick = () => {

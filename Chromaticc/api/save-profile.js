@@ -31,6 +31,55 @@ async function audit(action, targetUserId, details) {
 }
 
 /* ═══════════════════════════════════════════════════════
+   HIDDEN ALIASES — one handle, one owner, no takeover
+   ═══════════════════════════════════════════════════════ */
+const RESERVED_ALIASES = new Set([
+  'www', 'api', 'app', 'admin', 'dashboard', 'mail', 'cdn', 'assets', 'static', 'report',
+  'account', 'accounts', 'login', 'signup', 'register', 'profile', 'help', 'support',
+  'status', 'docs', 'blog', 'about', 'terms', 'privacy', 'settings', 'me', 'you'
+]);
+const ALIAS_TAKEN_MESSAGE = 'unfortunately ion want you to steal the user so nah, someone has this.';
+const ALIAS_MAX = 32;
+
+function cleanAlias(v) {
+  return String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').replace(/^[-_]+|[-_]+$/g, '').slice(0, ALIAS_MAX);
+}
+function aliasSeed(user) {
+  const raw = String((user && user.id) != null ? user.id : '') + '|' + String((user && user.username) || '');
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+/* the same shapes profile.js renders, so what the dashboard saves is what the page shows */
+function aliasForUser(user, hidden) {
+  const h = hidden || {};
+  const style = ['auto', 'sequential', 'random', 'custom', 'invite'].includes(h.aliasStyle) ? h.aliasStyle : 'auto';
+  if (style === 'custom') return cleanAlias(h.customAlias);
+  const seed = aliasSeed(user);
+  if (style === 'sequential') {
+    const n = Number(user && user.id);
+    return 'anon-' + String(Number.isFinite(n) && n > 0 ? n : (seed % 9999) + 1).padStart(4, '0');
+  }
+  if (style === 'invite') return 'invite-' + String(seed % 100000).padStart(5, '0');
+  return 'ghost-' + String((seed % 9000) + 1000);
+}
+async function aliasOwner(alias) {
+  const r = await pool.query(
+    `SELECT id FROM users WHERE LOWER(username) = $1 OR LOWER(alias) = $1 LIMIT 1`,
+    [alias]
+  );
+  return r.rows[0] || null;
+}
+async function suggestAlias(base) {
+  const stem = (cleanAlias(base) || 'ghost').slice(0, ALIAS_MAX - 5);
+  for (let i = 0; i < 6; i++) {
+    const candidate = stem + '-' + (Math.floor(Math.random() * 9000) + 1000);
+    if (!(await aliasOwner(candidate))) return candidate;
+  }
+  return stem + '-' + crypto.randomBytes(2).toString('hex');
+}
+
+/* ═══════════════════════════════════════════════════════
    NORMAL PROFILE SAVE
    ═══════════════════════════════════════════════════════ */
 async function handleSaveProfile(req, res) {
@@ -43,11 +92,42 @@ async function handleSaveProfile(req, res) {
   }
 
   try {
+    const hidden = (profile.hidden && typeof profile.hidden === 'object') ? profile.hidden : null;
+    let savedAlias = '';
+
+    if (hidden && hidden.enabled === true) {
+      const wanted = aliasForUser(session.user, hidden);
+      if (!wanted) return res.status(400).json({ message: 'pick an alias for hidden mode' });
+
+      const owner = RESERVED_ALIASES.has(wanted) ? { id: -1 } : await aliasOwner(wanted);
+      if (owner && owner.id !== session.user.id) {
+        const suggestion = await suggestAlias(wanted);
+        return res.status(409).json({
+          message: ALIAS_TAKEN_MESSAGE,
+          suggestion,
+          alias: wanted
+        });
+      }
+
+      /* free, or already ours — one statement so two saves cannot both win */
+      await pool.query(
+        `UPDATE users SET alias = $1 WHERE id = $2
+           AND NOT EXISTS (
+             SELECT 1 FROM users u2
+             WHERE u2.id <> $2 AND (LOWER(u2.username) = $1 OR LOWER(u2.alias) = $1)
+           )`,
+        [wanted, session.user.id]
+      );
+      profile.hidden.customAlias = hidden.aliasStyle === 'custom' ? wanted : (hidden.customAlias || '');
+      profile.hidden.alias = wanted;
+      savedAlias = wanted;
+    }
+
     await pool.query(
       `UPDATE users SET profile_data = $1 WHERE id = $2`,
       [JSON.stringify(profile), session.user.id]
     );
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, alias: savedAlias });
   } catch (err) {
     console.error('[save-profile]', err.message);
     return res.status(500).json({ message: err.message });
@@ -270,11 +350,22 @@ async function handleAdmin(req, res) {
       /* ─── SET ALIAS ─── */
       case 'set-alias': {
         const id = parseInt(body.id);
-        const alias = String(body.alias || '').slice(0, 32);
+        const alias = cleanAlias(String(body.alias || '').slice(0, ALIAS_MAX));
         if (!id) return res.status(400).json({ error: 'missing id' });
+        if (alias) {
+          const owner = RESERVED_ALIASES.has(alias) ? { id: -1 } : await aliasOwner(alias);
+          if (owner && owner.id !== id) {
+            const suggestion = await suggestAlias(alias);
+            return res.status(409).json({
+              error: ALIAS_TAKEN_MESSAGE + ' i recommend ' + suggestion,
+              message: ALIAS_TAKEN_MESSAGE,
+              suggestion
+            });
+          }
+        }
         await pool.query('UPDATE users SET alias = $1 WHERE id = $2', [alias || null, id]);
         await audit('set-alias', id, { alias });
-        return res.status(200).json({ ok: true });
+        return res.status(200).json({ ok: true, alias });
       }
 
       /* ─── SET DISCORD ID ─── */

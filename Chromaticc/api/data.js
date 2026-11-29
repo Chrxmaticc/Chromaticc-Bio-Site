@@ -92,6 +92,8 @@ async function saveLayout(req, res) {
     delete clean.customFont;
   }
   if (clean.fontFamily) clean.fontFamily = String(clean.fontFamily).replace(/[^a-zA-Z0-9 \-]/g, '').slice(0, 60);
+  /* the wildcard subdomain is a switch, not a string */
+  if ('wildcard' in clean) clean.wildcard = clean.wildcard !== false;
 
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)
@@ -201,7 +203,7 @@ async function guestbook(req, res) {
         `SELECT g.author, g.text, g.created_at AS "createdAt"
          FROM guestbook g
          JOIN users u ON u.id = g.user_id
-         WHERE LOWER(u.username) = LOWER($1)
+         WHERE LOWER(u.username) = LOWER($1) OR LOWER(u.alias) = LOWER($1)
          ORDER BY g.created_at DESC
          LIMIT 200`,
         [username]
@@ -223,7 +225,7 @@ async function guestbook(req, res) {
 
     try {
       const owner = await pool.query(
-        'SELECT id FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1',
+        'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1) LIMIT 1',
         [username]
       );
       if (!owner.rows.length) return res.status(404).json({ message: 'No such user' });
