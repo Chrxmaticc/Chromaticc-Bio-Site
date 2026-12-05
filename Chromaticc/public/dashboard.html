@@ -2152,10 +2152,10 @@ function selectWidget(id, keepTab){
   html += `<div class="widget-tab-panel ${activeTab==='content'?'active':''}" data-panel="content">`;
   if (w.type === 'code') {
     html += `<div style="font-family:'JetBrains Mono',monospace;font-size:.66rem;line-height:1.55;color:var(--muted);background:var(--fill-1);border:1px solid var(--border);border-radius:9px;padding:9px 10px;margin-bottom:12px;">` +
-      `// media in here has to be hosted by this site. images, video, fonts and iframes` +
-      ` from other domains are blocked, so an external &lt;img&gt; or a Google font will just look broken.` +
-      ` upload the file with the image widget (or below), then paste its <b>blob</b> url (the one that` +
-      ` starts with <code>https://</code> and contains <code>blob.vercel-storage.com</code>).</div>`;
+      `// media in here is sandboxed. images and video must be files you uploaded to this site —` +
+      ` an external &lt;img&gt; just won't load. upload it with the image widget, then paste the url that` +
+      ` contains <code>blob.vercel-storage.com</code>. web fonts and iframes can't load at all` +
+      ` (use a system font stack like <code>system-ui, sans-serif</code>).</div>`;
   }
   for (const key in def.defaults) {
     const val = s[key] ?? def.defaults[key];
