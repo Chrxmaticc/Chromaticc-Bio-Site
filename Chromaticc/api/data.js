@@ -8,7 +8,7 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken } from './_lib.js';
+import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany } from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -223,6 +223,16 @@ async function guestbook(req, res) {
 
     if (!username || !text) return res.status(400).json({ message: 'Missing fields' });
 
+    /* an unsigned visitor can write here, so keep the write path small:
+       one message every couple of minutes per guestbook, and a ceiling per IP
+       so one address can't walk a list of pages. */
+    const ip = clientIp(req);
+    const perPage = throttle('guestbook', ip + '|' + username.toLowerCase(), 5, 10 * 60_000);
+    if (!perPage.ok) return tooMany(res, perPage, 'That guestbook has had enough of you for now.');
+    const perIp = throttle('guestbook-ip', ip, 12, 10 * 60_000);
+    if (!perIp.ok) return tooMany(res, perIp, 'Too many messages from here. Try again later.');
+    res.setHeader('X-RateLimit-Remaining', String(Math.min(perPage.remaining, perIp.remaining)));
+
     try {
       const owner = await pool.query(
         'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1) LIMIT 1',
@@ -361,13 +371,189 @@ async function pages(req, res) {
   return res.status(200).json({ hour: bucket, rotatesAt, count: out.length, pages: out });
 }
 
+/* ───────── live profile enrichment ───────── */
+//
+// Public profile data, resolved on the server and cached.
+//
+// Why this exists: the GitHub, Discord and weather widgets used to call their
+// upstream from every visitor's browser. GitHub allows 60 unauthenticated
+// requests per hour *per IP*, so a page posted in a Discord server started
+// showing "N/A" for everybody, and wttr.in is slow enough that widgets timed
+// out. One cached server lookup per id fixes both, and lets the site use a
+// server-side GITHUB_TOKEN (5000/hr) that the browser never sees.
+//
+// Only these three fixed upstreams are reachable. `id` is validated against a
+// pattern per kind, so this can never be pointed at an arbitrary URL.
+
+const ENRICH = {
+  github: { ttl: 5 * 60_000, id: /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i },
+  lanyard: { ttl: 15_000, id: /^\d{17,20}$/ },
+  weather: { ttl: 10 * 60_000, id: /^[\p{L}\p{N}][\p{L}\p{N} .,'\u2019-]{0,59}$/u }
+};
+
+const enrichCache = new Map();
+
+async function getUpstreamJson(url, headers, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms || 6000);
+  try {
+    const r = await fetch(url, {
+      headers: Object.assign({ Accept: 'application/json', 'User-Agent': 'Chromaticc/1.0' }, headers || {}),
+      signal: controller.signal
+    });
+    if (!r.ok) throw new Error('upstream ' + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchGithub(user) {
+  const d = await getUpstreamJson('https://api.github.com/users/' + encodeURIComponent(user), {
+    Accept: 'application/vnd.github+json',
+    // optional: a token lifts the anonymous 60/hour ceiling to 5000/hour
+    ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {})
+  });
+  if (!d || !d.login) throw new Error('not found');
+  return {
+    username: d.login,
+    name: d.name || d.login,
+    avatar: d.avatar_url || '',
+    bio: d.bio || '',
+    location: d.location || '',
+    company: d.company || '',
+    blog: d.blog || '',
+    url: d.html_url || '',
+    followers: Number(d.followers) || 0,
+    following: Number(d.following) || 0,
+    public_repos: Number(d.public_repos) || 0,
+    repos: Number(d.public_repos) || 0,
+    createdAt: d.created_at || null
+  };
+}
+
+async function fetchLanyard(id) {
+  const d = await getUpstreamJson('https://api.lanyard.rest/v1/users/' + encodeURIComponent(id));
+  if (!d || !d.success || !d.data) throw new Error('not found');
+  const u = d.data;
+  const du = u.discord_user || {};
+  return {
+    success: true,
+    data: {
+      discord_status: u.discord_status || 'offline',
+      activities: (Array.isArray(u.activities) ? u.activities : []).slice(0, 4).map(a => ({
+        name: String(a.name || ''),
+        details: a.details ? String(a.details).slice(0, 120) : null,
+        state: a.state ? String(a.state).slice(0, 120) : null
+      })),
+      spotify: u.spotify ? {
+        song: String(u.spotify.song || ''),
+        artist: String(u.spotify.artist || ''),
+        album: String(u.spotify.album || '')
+      } : null,
+      discord_user: {
+        id: du.id || id,
+        username: du.username || '',
+        global_name: du.global_name || null,
+        avatar: du.avatar || null
+      }
+    }
+  };
+}
+
+async function fetchWeather(city) {
+  const d = await getUpstreamJson('https://wttr.in/' + encodeURIComponent(city) + '?format=j1', {}, 8000);
+  const c = (d && Array.isArray(d.current_condition) && d.current_condition[0]) || {};
+  const tempC = Number(c.temp_C);
+  const tempF = Number(c.temp_F);
+  if (!Number.isFinite(tempC)) throw new Error('no reading');
+  return {
+    city: (d.nearest_area && d.nearest_area[0] && d.nearest_area[0].areaName && d.nearest_area[0].areaName[0] && d.nearest_area[0].areaName[0].value) || city,
+    tempC,
+    tempF: Number.isFinite(tempF) ? tempF : Math.round(tempC * 9 / 5 + 32),
+    desc: (c.weatherDesc && c.weatherDesc[0] && c.weatherDesc[0].value) || '',
+    humidity: Number(c.humidity) || null
+  };
+}
+
+function pruneEnrichCache(now) {
+  if (enrichCache.size < 500) return;
+  for (const [k, v] of enrichCache) if (now - v.at > v.ttl) enrichCache.delete(k);
+  // still full: drop the oldest entries, insertion order is oldest-first
+  while (enrichCache.size > 400) enrichCache.delete(enrichCache.keys().next().value);
+}
+
+async function enrich(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'GET only' });
+
+  const kind = String((req.query && req.query.kind) || '').toLowerCase();
+  const id = String((req.query && req.query.id) || '').trim();
+  const spec = ENRICH[kind];
+  if (!spec) return res.status(400).json({ ok: false, error: 'unknown kind' });
+  if (!id || !spec.id.test(id)) return res.status(400).json({ ok: false, error: 'invalid id' });
+
+  const cdnTtl = Math.round(spec.ttl / 1000);
+  res.setHeader('Cache-Control', `public, max-age=30, s-maxage=${cdnTtl}, stale-while-revalidate=600`);
+
+  const key = kind + ':' + id.toLowerCase();
+  const now = Date.now();
+  const hit = enrichCache.get(key);
+  if (hit && now - hit.at < hit.ttl) return res.status(200).json(hit.body);
+
+  // one lookup per client per minute; the shared cache above is what actually
+  // keeps the upstream happy, this only stops a loop of cold ids
+  const gate = throttle('enrich', clientIp(req), 60, 60_000);
+  if (!gate.ok) return tooMany(res, gate, 'Too many lookups, give it a minute.');
+
+  let body;
+  try {
+    if (kind === 'github') body = { ok: true, kind, id, ...(await fetchGithub(id)) };
+    else if (kind === 'lanyard') body = { ok: true, kind, id, ...(await fetchLanyard(id)) };
+    else body = { ok: true, kind, id, ...(await fetchWeather(id)) };
+  } catch (err) {
+    // a stale copy beats an error card on someone's page
+    if (hit) return res.status(200).json(hit.body);
+    // short negative cache so a bad username isn't retried on every pageview
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+    return res.status(200).json({ ok: false, kind, id, reason: 'upstream' });
+  }
+
+  pruneEnrichCache(now);
+  enrichCache.set(key, { at: now, ttl: spec.ttl, body });
+  return res.status(200).json(body);
+}
+
 /* ───────── router ───────── */
+
+/* The session is a cookie, so a cross-origin site must never get credentials
+   reflected back at it. Only our own hosts (and local dev) are answered. */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function allowedOrigin(origin) {
+  if (!origin) return null;
+  try {
+    const u = new URL(origin);
+    const h = u.hostname.toLowerCase();
+    if (LOCAL_HOSTS.has(h)) return origin;
+    if (h === 'creepers.lol' || h.endsWith('.creepers.lol')) return origin;
+    if (h === 'chromaticc.vercel.app' || (h.startsWith('chromaticc') && h.endsWith('.vercel.app'))) return origin;
+    if (h === 'chromaticc.xyz' || h.endsWith('.chromaticc.xyz')) return origin;
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Vary', 'Origin');
+  const origin = allowedOrigin(req.headers.origin);
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  }
 
   if (req.method === 'OPTIONS') return res.status(204).end();
 
@@ -381,6 +567,7 @@ export default async function handler(req, res) {
       case 'view': return await viewCount(req, res);
       case 'guestbook': return await guestbook(req, res);
       case 'pages': return await pages(req, res);
+      case 'enrich': return await enrich(req, res);
       default: return res.status(404).json({ message: 'Unknown data operation' });
     }
   } catch (err) {

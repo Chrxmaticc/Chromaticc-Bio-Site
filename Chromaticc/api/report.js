@@ -6,7 +6,7 @@
 // reporter's description.
 
 import crypto from 'crypto';
-import { pool, alert } from './_lib.js';
+import { pool, alert, clientIp, throttle, tooMany } from './_lib.js';
 
 const REASONS = new Set([
   'csam',
@@ -21,20 +21,6 @@ const REASONS = new Set([
 
 const CRITICAL = new Set(['csam']);
 
-// Very small in-process throttle. Serverless instances are short-lived, so this
-// is a speed bump, not a real rate limiter.
-const seen = new Map();
-
-function throttled(key) {
-  const now = Date.now();
-  const last = seen.get(key) || 0;
-  seen.set(key, now);
-  if (seen.size > 500) {
-    for (const [k, t] of seen) if (now - t > 60_000) seen.delete(k);
-  }
-  return now - last < 4000;
-}
-
 function clean(value, max) {
   return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
@@ -47,12 +33,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
+  const ip = clientIp(req);
   const reporterHash = crypto.createHash('sha256').update(ip + '|' + (process.env.REPORT_SALT || 'chromaticc')).digest('hex').slice(0, 16);
 
-  if (throttled(reporterHash)) {
-    return res.status(429).json({ error: 'One report at a time, please.' });
-  }
+  // one every four seconds, and a hard ceiling per reporter per hour, so a
+  // grudge can't be turned into a flood of reports against one page
+  const burst = throttle('report-burst', reporterHash, 1, 4000);
+  if (!burst.ok) return tooMany(res, burst, 'One report at a time, please.');
+  const hourly = throttle('report-hour', reporterHash, 20, 3_600_000);
+  if (!hourly.ok) return tooMany(res, hourly, 'That is a lot of reports. Try again later.');
+  const perPage = throttle('report-page', reporterHash + '|' + clean((req.body || {}).username || (req.body || {}).page, 40).toLowerCase(), 3, 3_600_000);
+  if (!perPage.ok) return tooMany(res, perPage, 'You already reported that page.');
 
   const body = req.body || {};
   const page = clean(body.username || body.page, 40).toLowerCase().replace(/^@/, '');

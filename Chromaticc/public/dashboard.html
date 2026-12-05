@@ -1231,6 +1231,14 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
       <div class="field"><label>bio</label><textarea id="pfBio" placeholder="longer description…"></textarea></div>
       <div class="field"><label>location</label><input type="text" id="pfLocation" placeholder="city, country"></div>
       <div class="field"><label>pronouns</label><input type="text" id="pfPronouns" placeholder="they/them"></div>
+      <div class="field">
+        <label>import from github</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="pfGithubImport" placeholder="github username" autocomplete="off">
+          <button class="btn btn-outline btn-sm" id="pfGithubImportBtn" type="button" style="flex:0 0 auto;">import</button>
+        </div>
+        <p style="font-size:.68rem;color:var(--muted);margin-top:6px;font-family:'JetBrains Mono',monospace;">// fills name, bio, location, avatar and a GitHub link from your public profile</p>
+      </div>
     </div>
     <div class="panel">
       <div class="panel-head"><div class="panel-title">Avatar</div></div>
@@ -2946,6 +2954,43 @@ $('#saveProfileBtn').onclick = async () => {
     showToast('profile saved'); markSaved();
   } catch(e) { showToast('error'); }
   loadProfile();
+};
+
+$('#pfGithubImportBtn').onclick = async () => {
+  const input = $('#pfGithubImport');
+  const user = (input.value || '').trim().replace(/^@/, '');
+  if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(user)) return showToast('that is not a github username');
+  const btn = $('#pfGithubImportBtn');
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'importing…';
+  try {
+    const r = await fetch('/api/data?op=enrich&kind=github&id=' + encodeURIComponent(user));
+    const d = await r.json();
+    if (!r.ok || !d || d.ok === false) throw new Error('lookup failed');
+    if (d.name) $('#pfDisplayName').value = d.name;
+    if (d.bio) $('#pfBio').value = d.bio;
+    if (d.location && !$('#pfLocation').value.trim()) $('#pfLocation').value = d.location;
+    if (d.avatar) {
+      $('#pfAvatar').value = d.avatar;
+      $('#pfAvatarPreview').innerHTML = '<img src="' + esc(d.avatar) + '" alt="">';
+    }
+    profileData.socials = profileData.socials || [];
+    const ghUrl = 'https://github.com/' + encodeURIComponent(user);
+    if (!profileData.socials.some(s => s && /github\.com/i.test(s.url || ''))) {
+      profileData.socials.push({ label: 'GitHub', url: ghUrl, iconUrl: '' });
+      renderSocials();
+    }
+    profileData.displayName = $('#pfDisplayName').value.trim();
+    profileData.bio = $('#pfBio').value.trim();
+    profileData.location = $('#pfLocation').value.trim();
+    profileData.avatar = $('#pfAvatar').value.trim();
+    markDirty();
+    showToast('imported from github — press save profile');
+  } catch (e) {
+    showToast('could not import that profile');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
 };
 
 $('#saveDiscordBtn').onclick = async () => {

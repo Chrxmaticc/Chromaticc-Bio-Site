@@ -10,8 +10,57 @@ import { Pool } from 'pg';
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
+  ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false },
+  // Serverless scales by instance, so every instance must stay small. Without a
+  // cap a burst of traffic opens one connection per request and the database
+  // refuses them all, which is how a traffic spike turns into an outage.
+  max: 3,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
+  query_timeout: 8_000
 });
+
+/* ═════════ THROTTLING ═════════ */
+//
+// A speed bump, honestly labelled. Serverless instances are short-lived and
+// there can be several of them, so this stops one client hammering one warm
+// instance; it is not a distributed rate limiter. The real limits belong in
+// front of the app (Cloudflare / Vercel firewall).
+
+const buckets = new Map();
+
+export function clientIp(req) {
+  const fwd = req.headers && req.headers['x-forwarded-for'];
+  const ip = (Array.isArray(fwd) ? fwd[0] : String(fwd || '')).split(',')[0].trim()
+    || (req.headers && req.headers['x-real-ip'])
+    || (req.socket && req.socket.remoteAddress)
+    || 'unknown';
+  return ip.slice(0, 64);
+}
+
+export function throttle(bucket, key, limit, windowMs) {
+  const now = Date.now();
+  const id = bucket + ':' + String(key || 'unknown');
+  let b = buckets.get(id);
+  if (!b || now - b.start >= windowMs) {
+    b = { start: now, count: 0 };
+    buckets.set(id, b);
+  }
+  b.count++;
+
+  // keep a runaway key space from being its own memory leak
+  if (buckets.size > 2000) {
+    for (const [k, v] of buckets) if (now - v.start > 3_600_000) buckets.delete(k);
+  }
+
+  const retryAfter = Math.max(1, Math.ceil((b.start + windowMs - now) / 1000));
+  return { ok: b.count <= limit, retryAfter, remaining: Math.max(0, limit - b.count) };
+}
+
+export function tooMany(res, gate, message) {
+  res.setHeader('Retry-After', String(gate.retryAfter));
+  return res.status(429).json({ error: message || 'Too many requests, slow down.' });
+}
 
 /* The session lives in an httpOnly cookie, so page script can never read it.
    The Authorization header is still accepted for API clients that hold a token themselves. */
