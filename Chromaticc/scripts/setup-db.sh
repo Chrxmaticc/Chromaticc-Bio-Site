@@ -84,6 +84,17 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE INDEX IF NOT EXISTS reports_open_idx
   ON reports (severity DESC, created_at DESC)
   WHERE status = 'open';
+
+-- Soft delete: the users row stays after an account is deleted, so the account
+-- can still be found. deleted_username keeps the name even after it is reused.
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_username text;
+
+CREATE INDEX IF NOT EXISTS users_deleted_idx
+  ON users (deleted_at);
+CREATE INDEX IF NOT EXISTS users_live_username_idx
+  ON users (LOWER(username))
+  WHERE deleted_at IS NULL;
 SQL
 
 echo "→ tables present:"

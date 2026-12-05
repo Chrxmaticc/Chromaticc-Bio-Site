@@ -8,7 +8,7 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia } from './_lib.js';
+import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia, ensureUserSchema } from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -26,7 +26,7 @@ async function userFromToken(req) {
     console.error('[auth] session lookup failed:', err.message);
   }
   const userRes = await pool.query(
-    'SELECT id, username, profile_data, created_at FROM users WHERE token = $1 LIMIT 1',
+    'SELECT id, username, profile_data, created_at FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1',
     [token]
   );
   return userRes.rows[0] || null;
@@ -329,7 +329,7 @@ async function guestbook(req, res) {
 
     try {
       const owner = await pool.query(
-        'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1) LIMIT 1',
+        'SELECT id FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1)) AND deleted_at IS NULL LIMIT 1',
         [username]
       );
       if (!owner.rows.length) return res.status(404).json({ message: 'No such user' });
@@ -396,7 +396,8 @@ async function pages(req, res) {
        LEFT JOIN LATERAL (
          SELECT array_agg(badge_id) AS badges FROM user_badges WHERE user_id = u.id
        ) b ON TRUE
-       WHERE COALESCE(u.terminated, false) = false
+       WHERE u.deleted_at IS NULL
+         AND COALESCE(u.terminated, false) = false
          AND COALESCE(u.banned_permanent, false) = false
          AND (u.banned_until IS NULL OR u.banned_until < NOW())
        ORDER BY md5(u.id::text || $1::text)
@@ -411,6 +412,7 @@ async function pages(req, res) {
       const r = await pool.query(
         `SELECT u.id, u.username, u.profile_data, p.view_count, p.layout_data
          FROM users u LEFT JOIN profiles p ON p.user_id = u.id
+         WHERE u.deleted_at IS NULL
          ORDER BY md5(u.id::text || $1::text) LIMIT 120`,
         [bucket]
       );
@@ -650,6 +652,8 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'OPTIONS') return res.status(204).end();
+
+  await ensureUserSchema();
 
   const op = String((req.query && req.query.op) || '').toLowerCase();
 

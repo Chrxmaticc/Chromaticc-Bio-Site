@@ -480,11 +480,13 @@ async function loadUsers(q){
       const flags = [];
       if (isBanned) flags.push('<span class="flag flag-ban">BAN</span>');
       if (u.terminated) flags.push('<span class="flag flag-term">TERM</span>');
+      if (u.deleted_at) flags.push('<span class="flag flag-term">DELETED</span>');
       if (u.badge_count >= 5) flags.push('<span class="flag flag-staff">BADGES</span>');
+      const handle = u.deleted_username || u.username;
       return `<div class="user-row" data-id="${u.id}">
-        <div class="user-row-avatar">${(u.username || '?').charAt(0).toUpperCase()}</div>
+        <div class="user-row-avatar">${(handle || '?').charAt(0).toUpperCase()}</div>
         <div class="user-row-info">
-          <b>@${esc(u.username || '?')}</b>
+          <b>@${esc(handle || '?')}</b>
           <small>${esc(u.email || '')} · ${u.badge_count || 0}b · ${u.view_count || 0}v</small>
         </div>
         <div class="user-row-flags">${flags.join('')}</div>
@@ -531,12 +533,13 @@ async function loadUserDetail(id){
         <div class="detail-head">
           <div class="detail-avatar">${profile.avatar ? `<img src="${esc(profile.avatar)}" onerror="this.parentElement.textContent='${(u.username||'?').charAt(0).toUpperCase()}'">` : (u.username || '?').charAt(0).toUpperCase()}</div>
           <div class="detail-info">
-            <h2>@${esc(u.username || '?')}</h2>
+            <h2>@${esc(u.deleted_username || u.username || '?')}</h2>
             <p>${esc(u.email || '')}</p>
             <p>id #${u.id} · joined ${new Date(u.created_at).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}</p>
             <div class="detail-meta">
               ${isBanned ? `<span class="meta-pill warn">BANNED${u.banned_permanent ? ' · PERMANENT' : ''}</span>` : ''}
               ${u.terminated ? `<span class="meta-pill danger">TERMINATED</span>` : ''}
+              ${u.deleted_at ? `<span class="meta-pill danger">DELETED ${new Date(u.deleted_at).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}</span>` : ''}
               ${u.alias ? `<span class="meta-pill">alias: ${esc(u.alias)}</span>` : ''}
               ${u.discord_id ? `<span class="meta-pill info">discord: ${esc(u.discord_id)}</span>` : ''}
               <span class="meta-pill">${p.viewCount || 0} views</span>
@@ -772,7 +775,7 @@ async function loadUserDetail(id){
     };
 
     $('#deleteBtn').onclick = async () => {
-      const ok = await modal({ title: 'Delete @' + u.username, body: 'This is permanent. All data will be gone. You will need to type the username to confirm.', confirmText: 'continue', danger: true });
+      const ok = await modal({ title: 'Delete @' + (u.deleted_username || u.username), body: 'The page, guestbook and sessions go, and the username frees up. The account record (id, username, email) is kept and stays searchable here.', confirmText: 'continue', danger: true });
       if (!ok) return;
       const typed = prompt('Type "' + u.username + '" to confirm deletion:');
       if (typed !== u.username) return toast('cancelled', 'err');

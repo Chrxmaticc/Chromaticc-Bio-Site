@@ -10,7 +10,7 @@
 //   /api/delete-account  → /api/auth?op=delete-account
 
 import crypto from 'crypto';
-import { pool, getSession, readRawToken, requireAuth } from './_lib.js';
+import { pool, getSession, readRawToken, requireAuth, ensureUserSchema } from './_lib.js';
 
 const COOKIE_MAX_AGE = 2592000; // 30 days
 
@@ -69,7 +69,7 @@ async function login(req, res) {
 
   try {
     const result = await pool.query(
-      'SELECT id, username, password_hash FROM users WHERE username = $1 OR email = $1',
+      'SELECT id, username, password_hash FROM users WHERE (username = $1 OR email = $1) AND deleted_at IS NULL',
       [username]
     );
     const user = result.rows[0];
@@ -131,12 +131,30 @@ async function signup(req, res) {
   }
 
   try {
+    /* A deleted account still owns its row, so it still owns its email address.
+       Its username is free: the old row is renamed to a tombstone first and the
+       name it had stays in deleted_username, so the record is still findable. */
     const existing = await pool.query(
-      'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2)',
+      `SELECT id, username, email, deleted_at FROM users
+        WHERE (LOWER(username) = LOWER($1) AND deleted_at IS NULL)
+           OR LOWER(email) = LOWER($2)
+        LIMIT 1`,
       [username, email]
     );
-    if (existing.rows.length) {
-      return res.status(409).json({ message: 'Username or email already taken' });
+    const taken = existing.rows[0];
+    if (taken) {
+      const holderIsDeleted = !!taken.deleted_at;
+      const sameName = String(taken.username || '').toLowerCase() === username.toLowerCase();
+      const sameEmail = String(taken.email || '').toLowerCase() === email.toLowerCase();
+
+      if (!holderIsDeleted || sameEmail || !sameName) {
+        return res.status(409).json({ message: 'Username or email already taken' });
+      }
+
+      await pool.query(
+        'UPDATE users SET username = $1 WHERE id = $2 AND deleted_at IS NOT NULL',
+        [('deleted-' + taken.id + '-' + username.slice(0, 12)).slice(0, 32), taken.id]
+      ).catch(() => {});
     }
 
     const password_hash = await hashPassword(password);
@@ -264,12 +282,21 @@ async function deleteAccount(req, res) {
   const id = session.user.id;
 
   try {
-    // Optional tables are best-effort, the same way admin delete-user does it.
+    // Externally this is a delete: the page, the badges and the guestbook go,
+    // the session goes, and the username becomes reusable. The users row itself
+    // stays, marked, so the account can still be found after it is gone.
+    await pool.query(
+      `UPDATE users
+          SET deleted_at = COALESCE(deleted_at, NOW()),
+              deleted_username = COALESCE(deleted_username, username),
+              token = NULL
+        WHERE id = $1`,
+      [id]
+    );
     await pool.query('DELETE FROM sessions WHERE user_id = $1', [id]).catch(() => {});
     await pool.query('DELETE FROM user_badges WHERE user_id = $1', [id]).catch(() => {});
     await pool.query('DELETE FROM guestbook WHERE user_id = $1', [id]).catch(() => {});
     await pool.query('DELETE FROM profiles WHERE user_id = $1', [id]).catch(() => {});
-    await pool.query('DELETE FROM users WHERE id = $1', [id]);
   } catch (err) {
     console.error('[delete-account] error:', err.message);
     return res.status(500).json({ message: 'Internal server error' });
@@ -288,6 +315,8 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
+
+  await ensureUserSchema();
 
   const op = String((req.query && req.query.op) || '').toLowerCase();
 

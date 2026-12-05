@@ -74,9 +74,28 @@ function readToken(req) {
   return null;
 }
 
+/* Soft delete keeps the users row, so it needs two columns. setup-db.sh adds
+   them for new installs; this covers a deploy that lands before the script is
+   run. Idempotent, and only one round trip per process. */
+let userSchema = null;
+export function ensureUserSchema() {
+  if (!userSchema) {
+    userSchema = Promise.resolve()
+      .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at timestamptz'))
+      .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_username text'))
+      .catch((err) => {
+        userSchema = null; // let the next request try again
+        console.error('[schema] users soft-delete columns:', err.message);
+      });
+  }
+  return userSchema;
+}
+
 export async function getSession(req) {
   const token = readToken(req);
   if (!token) return null;
+
+  await ensureUserSchema();
 
   // Primary: sessions table
   try {
@@ -84,7 +103,7 @@ export async function getSession(req) {
       `SELECT u.id, u.username, u.email, u.created_at, s.token, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
-       WHERE s.token = $1 AND s.expires_at > NOW()
+       WHERE s.token = $1 AND s.expires_at > NOW() AND u.deleted_at IS NULL
        LIMIT 1`,
       [token]
     );
@@ -96,7 +115,7 @@ export async function getSession(req) {
   // Fallback: users.token column
   try {
     const r = await pool.query(
-      'SELECT id, username, email, created_at, token FROM users WHERE token = $1 LIMIT 1',
+      'SELECT id, username, email, created_at, token FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1',
       [token]
     );
     if (r.rows.length) {

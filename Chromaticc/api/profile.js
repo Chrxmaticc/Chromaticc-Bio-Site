@@ -6,6 +6,14 @@ const pool = new Pool({
   ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
 });
 
+/* Soft-deleted accounts keep their row. This file has its own pool rather than
+   importing _lib.js, so it ensures the two columns itself — setup-db.sh adds
+   them as well; this only covers a deploy that lands first. */
+const userSchema = Promise.resolve()
+  .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at timestamptz'))
+  .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_username text'))
+  .catch((err) => console.error('[schema] users soft-delete columns:', err.message));
+
 /* ═════════ HELPERS ═════════ */
 function esc(str) {
   return String(str ?? '')
@@ -1283,6 +1291,8 @@ function renderWidgetInner(widget, s, ctx) {
 
 /* ═════════ MAIN HANDLER ═════════ */
 export default async function handler(req, res) {
+  await userSchema;
+
   /* ── wildcard usernames: chrx.chromati.cc.cd → /chrx ── */
   const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
   const hostname = hostHeader.split(':')[0].toLowerCase();
@@ -1321,13 +1331,13 @@ export default async function handler(req, res) {
       const r = await pool.query(
         `SELECT id, username, alias, created_at, banned_until, banned_permanent,
                 ban_reason, ban_keep_profile, terminated, profile_data, discord_id
-         FROM users WHERE LOWER(username) = $1 OR LOWER(alias) = $1 LIMIT 1`,
+         FROM users WHERE (LOWER(username) = $1 OR LOWER(alias) = $1) AND deleted_at IS NULL LIMIT 1`,
         [slug]
       );
       userRow = r.rows[0];
     } catch (e) {
       console.warn('[profile] full user query failed:', e.message);
-      const r = await pool.query(`SELECT id, username, created_at FROM users WHERE LOWER(username) = $1 LIMIT 1`, [slug]);
+      const r = await pool.query(`SELECT id, username, created_at FROM users WHERE LOWER(username) = $1 AND deleted_at IS NULL LIMIT 1`, [slug]);
       userRow = r.rows[0];
     }
 

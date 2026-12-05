@@ -1,7 +1,7 @@
 // api/save-profile.js
 import { Pool } from 'pg';
 import crypto from 'crypto';
-import { requireAuth, screenMedia } from './_lib.js';
+import { requireAuth, screenMedia, ensureUserSchema } from './_lib.js';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -73,7 +73,7 @@ function aliasForUser(user, hidden) {
 }
 async function aliasOwner(alias) {
   const r = await pool.query(
-    `SELECT id FROM users WHERE LOWER(username) = $1 OR LOWER(alias) = $1 LIMIT 1`,
+    `SELECT id FROM users WHERE (LOWER(username) = $1 OR LOWER(alias) = $1) AND deleted_at IS NULL LIMIT 1`,
     [alias]
   );
   return r.rows[0] || null;
@@ -164,7 +164,8 @@ async function handleSaveProfile(req, res) {
         `UPDATE users SET alias = $1 WHERE id = $2
            AND NOT EXISTS (
              SELECT 1 FROM users u2
-             WHERE u2.id <> $2 AND (LOWER(u2.username) = $1 OR LOWER(u2.alias) = $1)
+             WHERE u2.id <> $2 AND u2.deleted_at IS NULL
+               AND (LOWER(u2.username) = $1 OR LOWER(u2.alias) = $1)
            )`,
         [wanted, session.user.id]
       );
@@ -193,6 +194,8 @@ async function handleAdmin(req, res) {
     return res.status(401).json({ error: 'unauthorized' });
   }
 
+  await ensureUserSchema();
+
   const action = req.query.action;
   const body = req.body || {};
 
@@ -205,7 +208,9 @@ async function handleAdmin(req, res) {
         const limit = Math.min(parseInt(req.query.limit) || 50, 200);
         const offset = parseInt(req.query.offset) || 0;
 
+        /* deleted accounts are listed too: the row is what makes them findable */
         let sql = `SELECT u.id, u.username, u.email, u.created_at,
+                          u.deleted_at, u.deleted_username,
                           u.banned_until, u.banned_permanent, u.ban_reason, u.ban_keep_profile,
                           u.terminated, u.terminated_reason, u.terminated_at,
                           p.view_count,
@@ -214,7 +219,8 @@ async function handleAdmin(req, res) {
                    LEFT JOIN profiles p ON p.user_id = u.id`;
         const params = [];
         if (q) {
-          sql += ` WHERE LOWER(u.username) LIKE $1 OR LOWER(u.email) LIKE $1`;
+          sql += ` WHERE LOWER(u.username) LIKE $1 OR LOWER(u.email) LIKE $1
+                      OR LOWER(COALESCE(u.deleted_username, '')) LIKE $1`;
           params.push('%' + q.toLowerCase() + '%');
         }
         sql += ` ORDER BY u.created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
@@ -225,7 +231,8 @@ async function handleAdmin(req, res) {
         let totalSql = `SELECT COUNT(*)::int AS n FROM users u`;
         const totalParams = [];
         if (q) {
-          totalSql += ` WHERE LOWER(u.username) LIKE $1 OR LOWER(u.email) LIKE $1`;
+          totalSql += ` WHERE LOWER(u.username) LIKE $1 OR LOWER(u.email) LIKE $1
+                          OR LOWER(COALESCE(u.deleted_username, '')) LIKE $1`;
           totalParams.push('%' + q.toLowerCase() + '%');
         }
         const totalR = await pool.query(totalSql, totalParams);
@@ -240,6 +247,7 @@ async function handleAdmin(req, res) {
 
         const userR = await pool.query(
           `SELECT id, username, email, alias, discord_id, created_at,
+                  deleted_at, deleted_username,
                   banned_until, banned_permanent, ban_reason, ban_keep_profile,
                   terminated, terminated_reason, terminated_at, profile_data
            FROM users WHERE id = $1`, [id]
@@ -445,11 +453,25 @@ async function handleAdmin(req, res) {
         const id = parseInt(body.id);
         if (!id) return res.status(400).json({ error: 'missing id' });
         if (body.confirm !== 'DELETE') return res.status(400).json({ error: 'confirmation required' });
+
+        /* Same trade as a self-delete: everything visible goes, the row stays.
+           Hard-deleting the row is what made the last account untraceable. */
+        const before = await pool.query('SELECT username, deleted_at FROM users WHERE id = $1', [id]);
+        if (!before.rows.length) return res.status(404).json({ error: 'user not found' });
+
+        await pool.query(
+          `UPDATE users
+              SET deleted_at = COALESCE(deleted_at, NOW()),
+                  deleted_username = COALESCE(deleted_username, username),
+                  token = NULL
+            WHERE id = $1`,
+          [id]
+        );
         await pool.query('DELETE FROM sessions WHERE user_id = $1', [id]).catch(() => {});
         await pool.query('DELETE FROM user_badges WHERE user_id = $1', [id]).catch(() => {});
+        await pool.query('DELETE FROM guestbook WHERE user_id = $1', [id]).catch(() => {});
         await pool.query('DELETE FROM profiles WHERE user_id = $1', [id]).catch(() => {});
-        await pool.query('DELETE FROM users WHERE id = $1', [id]);
-        await audit('delete-user', id, {});
+        await audit('delete-user', id, { username: before.rows[0].username, soft: true });
         return res.status(200).json({ ok: true });
       }
 
@@ -457,13 +479,13 @@ async function handleAdmin(req, res) {
       case 'stats': {
         const r = await pool.query(`
           SELECT
-            (SELECT COUNT(*)::int FROM users) AS total_users,
+            (SELECT COUNT(*)::int FROM users WHERE deleted_at IS NULL) AS total_users,
             (SELECT COUNT(*)::int FROM users WHERE banned_permanent OR (banned_until IS NOT NULL AND banned_until > NOW())) AS banned,
             (SELECT COUNT(*)::int FROM users WHERE terminated) AS terminated,
             (SELECT COUNT(*)::int FROM user_badges) AS total_badges,
             (SELECT COALESCE(SUM(view_count),0)::int FROM profiles) AS total_views,
             (SELECT COUNT(*)::int FROM sessions WHERE expires_at > NOW()) AS active_sessions,
-            (SELECT COUNT(*)::int FROM users WHERE created_at > NOW() - INTERVAL '24 hours') AS new_today
+            (SELECT COUNT(*)::int FROM users WHERE deleted_at IS NULL AND created_at > NOW() - INTERVAL '24 hours') AS new_today
         `);
         return res.status(200).json(r.rows[0]);
       }
