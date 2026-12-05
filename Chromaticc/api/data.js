@@ -59,18 +59,41 @@ async function getLayout(req, res) {
 // Page backgrounds and image/video widgets can be pasted URLs. Nothing used to
 // look at them, so a page could display media the classifier never saw. Collect
 // them (bounded), keep the ones we host out of it, and scan the rest.
+function parseStored(value) {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) || {}; } catch (e) { return {}; }
+  }
+  return value;
+}
+
+function findBlock(blocks, id, depth = 0) {
+  if (!Array.isArray(blocks) || depth > 3) return null;
+  for (const b of blocks) {
+    if (!b) continue;
+    if (b.id === id) return b;
+    const hit = findBlock(b.children, id, depth + 1);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// Each entry can read the value that is already stored (`previous`) and put it
+// back (`apply`), so a URL that cannot be checked in time never blanks a page.
 function layoutMedia(settings, layout) {
   const seen = new Set();
   const out = [];
-  const push = (field, url, clear) => {
+  const push = (field, url, previous, apply) => {
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
     if (seen.has(url) || out.length >= 8) return;
     seen.add(url);
-    out.push({ field, url, clear });
+    out.push({ field, url, previous, apply });
   };
 
   if (settings.background && settings.background.type === 'image') {
-    push('background', settings.background.value, () => { settings.background.value = ''; });
+    push('background', settings.background.value,
+      old => (old.settings && old.settings.background && old.settings.background.value) || '',
+      value => { settings.background = { type: 'image', value }; });
   }
 
   const walk = (blocks, depth) => {
@@ -78,8 +101,18 @@ function layoutMedia(settings, layout) {
     for (const b of blocks) {
       if (!b || !b.settings || typeof b.settings !== 'object') continue;
       const label = 'widget:' + (b.id || b.type || '?');
-      push(label, b.settings.src, () => { b.settings.src = ''; });
-      if (typeof b.settings.background === 'string') push(label, b.settings.background, () => { b.settings.background = ''; });
+      const id = b.id;
+      push(label, b.settings.src,
+        old => { const was = findBlock(old.layout, id); return (was && was.settings && was.settings.src) || ''; },
+        value => { b.settings.src = value; });
+      if (typeof b.settings.background === 'string') {
+        push(label, b.settings.background,
+          old => {
+            const was = findBlock(old.layout, id);
+            return (was && was.settings && typeof was.settings.background === 'string' && was.settings.background) || '';
+          },
+          value => { b.settings.background = value; });
+      }
       if (Array.isArray(b.children)) walk(b.children, depth + 1);
     }
   };
@@ -135,9 +168,26 @@ async function saveLayout(req, res) {
       code: 'rejected'
     });
   }
-  // Couldn't be checked in time: drop it from the save rather than store a page
-  // pointing at media nobody looked at. Saving still succeeds.
-  for (const entry of screen.unverified) if (entry.clear) entry.clear();
+  // Couldn't be checked in time: keep what was already stored rather than
+  // blanking the page, and report each one so the dashboard can say so.
+  const kept = [];
+  if (screen.unverified.length) {
+    let old = {};
+    try {
+      const r = await pool.query('SELECT layout_data FROM profiles WHERE user_id = $1 LIMIT 1', [user.id]);
+      old = parseStored(r.rows[0] && r.rows[0].layout_data);
+    } catch (err) {
+      console.error('[data:save-layout] previous layout lookup failed:', err.message);
+    }
+    old.settings = old.settings || {};
+    old.layout = Array.isArray(old.layout) ? old.layout : [];
+
+    for (const entry of screen.unverified) {
+      const was = String(entry.previous(old) || '');
+      entry.apply(was);
+      kept.push({ field: entry.field, attempted: entry.url, previous: was });
+    }
+  }
 
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)
@@ -145,10 +195,7 @@ async function saveLayout(req, res) {
     [user.id, JSON.stringify({ layout, settings: clean })]
   );
 
-  return res.status(200).json({
-    success: true,
-    cleared: screen.unverified.map(e => e.field)
-  });
+  return res.status(200).json({ success: true, kept });
 }
 
 /* ───────── GET earned badges ───────── */

@@ -1598,6 +1598,36 @@ window.showToast = function(msg){
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
 };
 
+/* When a new media URL is too slow to check, the server keeps the value that
+   was already saved and sends it back in `kept`. Put it back in the editor too,
+   otherwise the next autosave would just send the unverified URL again. */
+function applyKept(kept){
+  if (!Array.isArray(kept) || !kept.length) return '';
+  const names = [];
+  kept.forEach(k => {
+    const field = String((k && k.field) || '');
+    const was = (k && k.previous) || '';
+    if (field === 'avatar') {
+      profileData.avatar = was;
+      const inp = $('#pfAvatar');
+      if (inp) inp.value = was;
+    } else if (field === 'seo.ogImage') {
+      profileData.seo = profileData.seo || {};
+      profileData.seo.ogImage = was;
+      const inp = $('#seoOgImage');
+      if (inp) inp.value = was;
+    } else if (field === 'background') {
+      if (pageSettings.background) pageSettings.background.value = was;
+    } else if (field.indexOf('widget:') === 0) {
+      const w = findWidget(field.slice(7));
+      if (w && w.settings) w.settings.src = was;
+    }
+    names.push(field === 'seo.ogImage' ? 'og:image' : field.replace('widget:', 'block '));
+  });
+  if (typeof renderCanvas === 'function') renderCanvas();
+  return 'kept the old ' + names.join(', ') + ' — that URL was too slow to check. save again to retry.';
+}
+
 let isDirty = false;
 function markDirty(){ isDirty = true; const s = $('#saveStatus'); s.textContent = 'unsaved'; s.classList.add('dirty'); }
 function markSaved(){ isDirty = false; const s = $('#saveStatus'); s.textContent = 'saved'; s.classList.remove('dirty'); }
@@ -1877,8 +1907,13 @@ async function saveLayout(){
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({layout: homeLayout, settings:pageSettings, profile:profileData})
     });
-    if (res.ok) { layoutModeStored = !!pageSettings.layoutMode; showToast('layout saved'); markSaved(); }
-    else showToast('save failed: ' + res.status);
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      const keptMsg = applyKept(d.kept);
+      layoutModeStored = !!pageSettings.layoutMode;
+      showToast(keptMsg || 'layout saved');
+      markSaved();
+    } else showToast('save failed: ' + res.status);
   } catch(e) { showToast('error: ' + e.message); }
 }
 
@@ -2115,6 +2150,13 @@ function selectWidget(id, keepTab){
   </div>`;
 
   html += `<div class="widget-tab-panel ${activeTab==='content'?'active':''}" data-panel="content">`;
+  if (w.type === 'code') {
+    html += `<div style="font-family:'JetBrains Mono',monospace;font-size:.66rem;line-height:1.55;color:var(--muted);background:var(--fill-1);border:1px solid var(--border);border-radius:9px;padding:9px 10px;margin-bottom:12px;">` +
+      `// media in here has to be hosted by this site. images, video, fonts and iframes` +
+      ` from other domains are blocked, so an external &lt;img&gt; or a Google font will just look broken.` +
+      ` upload the file with the image widget (or below), then paste its <b>blob</b> url (the one that` +
+      ` starts with <code>https://</code> and contains <code>blob.vercel-storage.com</code>).</div>`;
+  }
   for (const key in def.defaults) {
     const val = s[key] ?? def.defaults[key];
     if (key === 'iconSize') {
@@ -2969,7 +3011,10 @@ $('#saveProfileBtn').onclick = async () => {
   try {
     const res = await postProfile();
     if (await handleSaveProblem(res)) return;
-    showToast('profile saved'); markSaved();
+    const saved = await res.json().catch(() => ({}));
+    const keptMsg = applyKept(saved.kept);
+    showToast(keptMsg || 'profile saved');
+    markSaved();
   } catch(e) { showToast('error'); }
   loadProfile();
 };
@@ -3346,7 +3391,12 @@ $('#saveSEOBtn').onclick = async () => {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ profile: profileData })
     });
-    if (res.ok) { showToast('seo saved'); markSaved(); }
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      const keptMsg = applyKept(d.kept);
+      showToast(keptMsg || 'seo saved');
+      markSaved();
+    }
   } catch(e) { showToast('error'); }
 };
 
@@ -3502,13 +3552,15 @@ $('#saveSettingsBtn').onclick = async () => {
     '404RealUsername': $('#sw404Real').classList.contains('on')
   };
   try {
-    await apiFetch('/api/save-layout', {
+    const layoutRes = await apiFetch('/api/save-layout', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({layout, settings:pageSettings, profile:profileData})
     });
+    const layoutSaved = await layoutRes.json().catch(() => ({}));
     const res = await postProfile();
     if (await handleSaveProblem(res)) return;
     const d = await res.json().catch(() => ({}));
+    const keptMsg = applyKept([...(layoutSaved.kept || []), ...(d.kept || [])]);
     if (d.alias) {
       profileData.hidden.alias = d.alias;
       const note = $('#hiddenAliasNote');
@@ -3516,7 +3568,7 @@ $('#saveSettingsBtn').onclick = async () => {
       note.style.color = '';
     }
     renderBadges();
-    showToast('settings saved');
+    showToast(keptMsg || 'settings saved');
     markSaved();
   } catch(e) { showToast('error'); }
 };

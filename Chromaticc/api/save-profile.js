@@ -9,6 +9,14 @@ const pool = new Pool({
 });
 
 const OWNER_PASS = process.env.owner_password;
+
+function parseProfile(value) {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) || {}; } catch (e) { return {}; }
+  }
+  return value;
+}
 const VALID_BADGES = ['bot','verified','discord-member','coder','developer','bug-hunter','ppa','staff','owner','hidden','banned','terminated'];
 
 function hashPassword(password) {
@@ -100,12 +108,8 @@ async function handleSaveProfile(req, res) {
 
   try {
     const screen = await screenMedia([
-      { field: 'avatar', url: profile.avatar, clear: () => { profile.avatar = ''; } },
-      {
-        field: 'seo.ogImage',
-        url: profile.seo && profile.seo.ogImage,
-        clear: () => { if (profile.seo) profile.seo.ogImage = ''; }
-      }
+      { field: 'avatar', url: profile.avatar },
+      { field: 'seo.ogImage', url: profile.seo && profile.seo.ogImage }
     ], { userId: session.user.id, page: session.user.username });
 
     if (screen.blocked) {
@@ -115,10 +119,28 @@ async function handleSaveProfile(req, res) {
         code: 'rejected'
       });
     }
-    // Not checked in time: keep the save, drop the URL. Nothing unscanned is
-    // ever written, and the request never waits longer than the scan deadline.
-    for (const entry of screen.unverified) if (entry.clear) entry.clear();
-    const cleared = screen.unverified.map(e => e.field);
+    // Not checked in time: keep whatever was stored before instead of blanking
+    // the field, and say so. A slow CDN must not cost someone their avatar.
+    const kept = [];
+    if (screen.unverified.length) {
+      const current = await pool.query('SELECT profile_data FROM users WHERE id = $1', [session.user.id]);
+      const previous = parseProfile(current.rows[0] && current.rows[0].profile_data);
+
+      for (const entry of screen.unverified) {
+        if (entry.field === 'avatar') {
+          const was = previous.avatar || '';
+          profile.avatar = was;
+          kept.push({ field: 'avatar', attempted: entry.url, previous: was });
+        } else if (entry.field === 'seo.ogImage') {
+          const was = (previous.seo && previous.seo.ogImage) || '';
+          profile.seo = profile.seo || {};
+          profile.seo.ogImage = was;
+          kept.push({ field: 'seo.ogImage', attempted: entry.url, previous: was });
+        } else {
+          kept.push({ field: entry.field, attempted: entry.url, previous: '' });
+        }
+      }
+    }
 
     const hidden = (profile.hidden && typeof profile.hidden === 'object') ? profile.hidden : null;
     let savedAlias = '';
@@ -155,7 +177,7 @@ async function handleSaveProfile(req, res) {
       `UPDATE users SET profile_data = $1 WHERE id = $2`,
       [JSON.stringify(profile), session.user.id]
     );
-    return res.status(200).json({ ok: true, alias: savedAlias, cleared });
+    return res.status(200).json({ ok: true, alias: savedAlias, kept });
   } catch (err) {
     console.error('[save-profile]', err.message);
     return res.status(500).json({ message: err.message });
