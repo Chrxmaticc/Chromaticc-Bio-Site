@@ -1,7 +1,7 @@
 // api/save-profile.js
 import { Pool } from 'pg';
 import crypto from 'crypto';
-import { requireAuth } from './_lib.js';
+import { requireAuth, scanRemoteMedia, isOwnBlobUrl } from './_lib.js';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -80,6 +80,24 @@ async function suggestAlias(base) {
 }
 
 /* ═══════════════════════════════════════════════════════
+   HOTLINKED IMAGES
+   ═══════════════════════════════════════════════════════ */
+// An avatar can be a pasted URL instead of an upload. Those never went through
+// /api/upload, so the classifier never saw them, even though the page (and the
+// Discord unfurl) displays them. Anything hosted on our own blob already went
+// through the upload gate, so it is skipped; everything else is fetched and
+// scanned before the profile is written.
+async function rejectedMedia(fields, userId, page) {
+  for (const [field, value] of fields) {
+    if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) continue;
+    if (isOwnBlobUrl(value)) continue;
+    const verdict = await scanRemoteMedia(value, { userId, page });
+    if (verdict && verdict.blocked) return field;
+  }
+  return null;
+}
+
+/* ═══════════════════════════════════════════════════════
    NORMAL PROFILE SAVE
    ═══════════════════════════════════════════════════════ */
 async function handleSaveProfile(req, res) {
@@ -92,6 +110,18 @@ async function handleSaveProfile(req, res) {
   }
 
   try {
+    const bad = await rejectedMedia([
+      ['avatar', profile.avatar],
+      ['seo.ogImage', profile.seo && profile.seo.ogImage]
+    ], session.user.id, session.user.username);
+    if (bad) {
+      return res.status(422).json({
+        message: 'That image was refused by automated moderation.',
+        field: bad,
+        code: 'rejected'
+      });
+    }
+
     const hidden = (profile.hidden && typeof profile.hidden === 'object') ? profile.hidden : null;
     let savedAlias = '';
 

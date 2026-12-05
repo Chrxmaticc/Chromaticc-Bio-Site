@@ -1823,7 +1823,10 @@ async function uploadAnyFile(file){
     const res = await apiFetch('/api/upload', { method:'POST', body: form });
     const data = await res.json();
     if (data.url) return data.url;
-  } catch(e) { console.error(e); }
+    // A refusal has a reason worth showing: too large to scan, wrong type,
+    // uploads paused, signed out, or caught by moderation.
+    if (data && data.error) showToast(data.error);
+  } catch(e) { console.error(e); showToast('upload failed'); }
   return null;
 }
 

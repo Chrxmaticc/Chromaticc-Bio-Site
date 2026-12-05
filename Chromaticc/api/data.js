@@ -8,7 +8,7 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany } from './_lib.js';
+import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, scanRemoteMedia, isOwnBlobUrl } from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -55,6 +55,49 @@ async function getLayout(req, res) {
   });
 }
 
+/* ───────── media embedded in a layout ───────── */
+// Page backgrounds and image/video widgets can be pasted URLs. Nothing used to
+// look at them, so a page could display media the classifier never saw. Collect
+// them (bounded), keep the ones we host out of it, and scan the rest.
+function layoutMedia(settings, layout) {
+  const seen = new Set();
+  const out = [];
+  const push = (field, value) => {
+    if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return;
+    if (seen.has(value) || out.length >= 8) return;
+    seen.add(value);
+    out.push([field, value]);
+  };
+
+  if (settings.background && settings.background.type === 'image') push('background', settings.background.value);
+
+  const walk = (blocks, depth) => {
+    if (!Array.isArray(blocks) || depth > 3) return;
+    for (const b of blocks) {
+      if (b && b.settings && typeof b.settings === 'object') {
+        push('widget:' + (b.id || b.type || '?'), b.settings.src);
+        if (typeof b.settings.background === 'string') push('widget:' + (b.id || b.type || '?'), b.settings.background);
+      }
+      if (b && Array.isArray(b.children)) walk(b.children, depth + 1);
+    }
+  };
+  walk(layout, 0);
+  return out;
+}
+
+async function rejectedMedia(fields, userId, page, budgetMs = 18_000) {
+  const deadline = Date.now() + budgetMs;
+  for (const [field, value] of fields) {
+    if (isOwnBlobUrl(value)) continue;
+    // Out of time: refuse rather than write a layout whose media was never
+    // looked at. The next save finds the already-scanned URLs in the cache.
+    if (Date.now() > deadline) return field;
+    const verdict = await scanRemoteMedia(value, { userId, page });
+    if (verdict && verdict.blocked) return field;
+  }
+  return null;
+}
+
 /* ───────── POST the editor layout ───────── */
 async function saveLayout(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
@@ -94,6 +137,15 @@ async function saveLayout(req, res) {
   if (clean.fontFamily) clean.fontFamily = String(clean.fontFamily).replace(/[^a-zA-Z0-9 \-]/g, '').slice(0, 60);
   /* the wildcard subdomain is a switch, not a string */
   if ('wildcard' in clean) clean.wildcard = clean.wildcard !== false;
+
+  const bad = await rejectedMedia(layoutMedia(clean, layout), user.id, user.username);
+  if (bad) {
+    return res.status(422).json({
+      message: 'That media was refused by automated moderation.',
+      field: bad,
+      code: 'rejected'
+    });
+  }
 
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)

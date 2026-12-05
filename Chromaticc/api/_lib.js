@@ -157,6 +157,13 @@ const SE_USER = process.env.SIGHTENGINE_USER || '';
 const SE_SECRET = process.env.SIGHTENGINE_SECRET || '';
 const SE_MODELS = process.env.MODERATION_MODELS || 'nudity-2.1,offensive-2.0,gore-2.0';
 
+// Documented provider ceilings. A file above these is NOT "probably fine":
+// check.json caps images at 12 MB and the synchronous video endpoint at 50 MB,
+// so anything bigger comes back as an error. Sending it anyway and storing the
+// result is how an unscanned file reaches a live page.
+export const IMAGE_SCAN_LIMIT = 12 * 1024 * 1024;
+export const VIDEO_SCAN_LIMIT = 50 * 1024 * 1024;
+
 const GORE_T = Number(process.env.MODERATION_GORE_THRESHOLD || 0.6);
 const NSFW_T = Number(process.env.MODERATION_NSFW_THRESHOLD || 0.65);
 const SUGGESTIVE_T = Number(process.env.MODERATION_SUGGESTIVE_THRESHOLD || 0.9);
@@ -190,17 +197,26 @@ function maxValue(obj) {
 /* ── Sightengine ─────────────────────────────────────────── */
 
 async function checkWithSightengine(buffer, mimetype, filename) {
+  // check.json is image-only; video has its own synchronous endpoint. Posting a
+  // video to check.json just returns an error, which used to be logged as
+  // "review" and stored anyway.
+  const isVideo = /^video\//i.test(String(mimetype || ''));
+  const endpoint = isVideo
+    ? 'https://api.sightengine.com/1.0/video/check-sync.json'
+    : 'https://api.sightengine.com/1.0/check.json';
+
   const form = new FormData();
   form.append('api_user', SE_USER);
   form.append('api_secret', SE_SECRET);
   form.append('models', SE_MODELS);
+  if (isVideo) form.append('interval', '1');
   form.append('media', new Blob([buffer], { type: mimetype || 'application/octet-stream' }), filename || 'upload');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9000);
+  const timer = setTimeout(() => controller.abort(), isVideo ? 12_000 : 9000);
 
   try {
-    const res = await fetch('https://api.sightengine.com/1.0/check.json', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       body: form,
       signal: controller.signal
@@ -312,6 +328,99 @@ export async function alert(message, fields) {
     });
   } catch (err) {
     console.error('[moderation] webhook failed:', err.message);
+  }
+}
+
+/* ── remote media: the images people paste as a URL ─────── */
+//
+// A profile avatar, page background or image widget can be a hotlinked URL.
+// Those never touch /api/upload, so nothing scanned them. This fetches the URL
+// server-side and runs the same pipeline, with the obvious SSRF guards: https
+// only, no IP literals or internal names, no redirects, media content-type only
+// and a hard byte cap. A URL that cannot be fetched is not blocked (a dead link
+// is not a crime), but a URL that scans bad is.
+
+const REMOTE_CACHE = new Map();
+const REMOTE_TTL = 10 * 60_000;
+
+function isInternalHost(hostname) {
+  const h = String(hostname || '').toLowerCase();
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.localhost')) return true;
+  if (h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.home.arpa')) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return true;      // IPv4 literal
+  if (h.includes(':') || h.startsWith('[')) return true;     // IPv6 literal
+  if (!h.includes('.')) return true;
+  return false;
+}
+
+export function isOwnBlobUrl(url) {
+  try {
+    const h = new URL(String(url)).hostname.toLowerCase();
+    return h === 'blob.vercel-storage.com' || h.endsWith('.blob.vercel-storage.com');
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function scanRemoteMedia(url, { userId, page } = {}) {
+  const raw = String(url || '').trim();
+  if (!/^https:\/\//i.test(raw)) return { skipped: 'not-https' };
+
+  let parsed;
+  try { parsed = new URL(raw); } catch (e) { return { skipped: 'bad-url' }; }
+  if (isInternalHost(parsed.hostname)) {
+    return { blocked: true, verdict: BLOCK, reason: 'internal-host', provider: 'guard' };
+  }
+
+  const cached = REMOTE_CACHE.get(raw);
+  if (cached && Date.now() - cached.at < REMOTE_TTL) return cached.result;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const r = await fetch(parsed.toString(), {
+      redirect: 'manual',
+      signal: controller.signal,
+      headers: { Accept: 'image/*,video/*', 'User-Agent': 'Chromaticc/1.0' }
+    });
+    if (r.status >= 300 && r.status < 400) return { skipped: 'redirect' };
+    if (!r.ok) return { skipped: 'fetch-' + r.status };
+
+    const type = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!/^(image|video)\//.test(type)) return { skipped: 'not-media' };
+
+    const claimed = Number(r.headers.get('content-length') || 0);
+    const limit = type.startsWith('video/') ? VIDEO_SCAN_LIMIT : IMAGE_SCAN_LIMIT;
+    if (claimed && claimed > limit) {
+      const result = { blocked: true, verdict: BLOCK, reason: 'too-large-to-scan', provider: 'size' };
+      REMOTE_CACHE.set(raw, { at: Date.now(), result });
+      return result;
+    }
+
+    const buffer = Buffer.from(await r.arrayBuffer());
+    if (buffer.length > limit) {
+      const result = { blocked: true, verdict: BLOCK, reason: 'too-large-to-scan', provider: 'size' };
+      REMOTE_CACHE.set(raw, { at: Date.now(), result });
+      return result;
+    }
+
+    const scanned = await scanUpload({ buffer, mimetype: type, filename: parsed.pathname.split('/').pop() || 'remote', userId, page });
+    const result = {
+      verdict: scanned.verdict,
+      reason: scanned.reason,
+      provider: scanned.provider,
+      blocked: scanned.verdict === BLOCK
+    };
+
+    if (REMOTE_CACHE.size > 300) REMOTE_CACHE.clear();
+    REMOTE_CACHE.set(raw, { at: Date.now(), result });
+    return result;
+  } catch (err) {
+    return { skipped: 'error' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

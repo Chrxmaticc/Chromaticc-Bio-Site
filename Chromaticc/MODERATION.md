@@ -26,6 +26,51 @@ So the pipeline here is three separate things:
 
 That is the honest version. Anything claiming more is selling you something.
 
+## What is actually scanned
+
+Every file and every hotlinked image that can appear on a page, one path each:
+
+| Surface | Goes through the scanner? | How |
+|---|---|---|
+| Avatar upload | yes | `/api/upload` |
+| Page background (uploaded file) | yes | `/api/upload` |
+| Widget image / video / audio (uploaded file) | yes | `/api/upload`, same handler for every widget |
+| Cursor, favicon, OG image (uploaded file) | yes | `/api/upload` |
+| Avatar pasted as a URL | yes | fetched and scanned on profile save |
+| `seo.ogImage` pasted as a URL | yes | fetched and scanned on profile save |
+| Background / image widget pasted as a URL | yes | fetched and scanned on layout save |
+| Audio | logged, not classified | sound cannot carry an image |
+| Raw HTML/CSS/JS in the `code` widget | **no** | it is markup, not a file — see below |
+
+Hard limits, because a scan that cannot run must never end in storage:
+
+- Images above **12 MB** are refused. That is Sightengine's documented image
+  ceiling (`check.json`); past it the API errors, and an error used to be logged
+  as `review` while the file was still written to blob storage.
+- Videos above **50 MB** are refused, and go to `video/check-sync.json`, not
+  `check.json`. `check.json` is image-only, so every video previously came back
+  as a provider error and was stored unscanned.
+- A media file whose scan *fails* (provider 5xx, timeout) is refused, not
+  stored. `review` is only for a real low-confidence verdict.
+- Only `image/*`, `video/*` and `audio/*` are accepted. SVG is refused because
+  an SVG can carry script.
+- Uploading needs a signed-in session. It used to be anonymous, which let anyone
+  push files into this project's blob storage without an account.
+
+### The `code` widget
+
+The code widget renders author-written HTML/CSS/JS on the page. It can contain
+`<img src="…">` pointing anywhere, so no file-level scanner can cover it. The
+only real controls are the report queue, the ban tools and removing the widget.
+If that is not acceptable, drop `code` from the widget list — but do not claim
+the scanner covers it.
+
+### Kill switch
+
+`UPLOADS_DISABLED=1` in Vercel → Settings → Environment Variables stops every
+upload immediately, with no deploy. Existing pages keep rendering. Use it the
+moment someone threatens to upload something, then investigate.
+
 ## What is wired up
 
 - `api/_lib.js` — shared server helpers: the pool, session lookup, hash
