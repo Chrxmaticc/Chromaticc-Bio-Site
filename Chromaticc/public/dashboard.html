@@ -312,13 +312,18 @@ input,select,textarea{font-family:inherit;}
 .canvas-widget .doc-kind{right:30px;top:8px;background:var(--float);padding:2px 6px;border-radius:5px}
 .canvas-widget:hover .doc-kind,.canvas-widget.selected .doc-kind{opacity:.9}
 .canvas-wrap .doc-head{margin-bottom:0;padding-bottom:10px;}
-.canvas-widget .handle{position:absolute;width:14px;height:14px;background:var(--ink);border-radius:4px;border:2px solid var(--on-ink);display:none;box-shadow:0 2px 8px rgba(0,0,0,0.6);z-index:20;}
+/* bigger targets, eight of them, and every one works without first picking a mode */
+.canvas-widget .handle{position:absolute;width:18px;height:18px;background:var(--ink);border-radius:5px;border:2px solid var(--on-ink);display:none;box-shadow:0 2px 8px rgba(0,0,0,0.6);z-index:20;touch-action:none;}
 .canvas-widget.selected .handle{display:block;}
-.canvas-widget .handle.nw{top:-7px;left:-7px;cursor:nw-resize;}
-.canvas-widget .handle.ne{top:-7px;right:-7px;cursor:ne-resize;}
-.canvas-widget .handle.sw{bottom:-7px;left:-7px;cursor:sw-resize;}
-.canvas-widget .handle.se{bottom:-7px;right:-7px;cursor:se-resize;}
-.canvas-widget .rotate-h{position:absolute;top:-36px;left:50%;transform:translateX(-50%);width:20px;height:20px;background:var(--ink);border-radius:50%;border:2px solid var(--on-ink);display:none;cursor:grab;box-shadow:0 0 14px var(--glow-ink);z-index:20;}
+.canvas-widget .handle.nw{top:-9px;left:-9px;cursor:nw-resize;}
+.canvas-widget .handle.ne{top:-9px;right:-9px;cursor:ne-resize;}
+.canvas-widget .handle.sw{bottom:-9px;left:-9px;cursor:sw-resize;}
+.canvas-widget .handle.se{bottom:-9px;right:-9px;cursor:se-resize;}
+.canvas-widget .handle.n{top:-9px;left:50%;margin-left:-9px;cursor:ns-resize;}
+.canvas-widget .handle.s{bottom:-9px;left:50%;margin-left:-9px;cursor:ns-resize;}
+.canvas-widget .handle.w{left:-9px;top:50%;margin-top:-9px;cursor:ew-resize;}
+.canvas-widget .handle.e{right:-9px;top:50%;margin-top:-9px;cursor:ew-resize;}
+.canvas-widget .rotate-h{position:absolute;top:-38px;left:50%;transform:translateX(-50%);width:24px;height:24px;background:var(--ink);border-radius:50%;border:2px solid var(--on-ink);display:none;cursor:grab;box-shadow:0 0 14px var(--glow-ink);z-index:20;touch-action:none;}
 .canvas-widget .rotate-h::before{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);width:2px;height:14px;background:var(--ink);}
 .canvas-widget.selected .rotate-h{display:block;}
 .canvas-widget.is-container{border-style:dashed;border-width:2px;}
@@ -1151,9 +1156,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         </div>
       </div>
       <div class="canvas-toolbar">
-        <button class="toolbar-btn active" data-mode="position" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/></svg>move</button>
-        <button class="toolbar-btn" data-mode="resize" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 3L3 21"/><polyline points="21 9 21 3 15 3"/><polyline points="3 15 3 21 9 21"/></svg>resize</button>
-        <button class="toolbar-btn" data-mode="rotate" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>rotate</button>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);line-height:1.4;">drag to move · corners and edges to resize · circle to rotate · arrows to nudge</span>
         <button class="toolbar-btn" data-mode="flow" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><polyline points="17 3 20 6 17 9"/><polyline points="7 21 4 18 7 15"/></svg>stack</button>
         <div class="toolbar-divider"></div>
         <button class="toolbar-btn" id="undoBtn" type="button">undo</button>
@@ -1705,6 +1708,9 @@ const widgetTypes = [
   { category:'Text', type:'note-card', name:'Note Card', defaults:{title:'note', body:'a short callout.', accent:'#ffffff'} },
   { category:'Text', type:'faq', name:'FAQ', defaults:{items:'what do you do?|one line about it.\nhow do i reach you?|the links above.'} },
   { category:'Text', type:'timeline', name:'Timeline', defaults:{items:'2026|now|what you are on\n2024|before|what came before'} },
+  { category:'Text', type:'quote-ticker', name:'Quote Ticker', defaults:{text:'your words, scrolling', speed:5} },
+  { category:'Text', type:'random-quote', name:'Random Quote', defaults:{api:'https://dummyjson.com/quotes/random'} },
+  { category:'Text', type:'news-ticker', name:'News Ticker', defaults:{source:'news, notes, whatever'} },
   { category:'Profile', type:'contact-card', name:'Contact Card', defaults:{email:'', phone:'', location:'', website:''} },
   { category:'Utility', type:'stat-strip', name:'Stat Strip', defaults:{items:'followers:0\nprojects:0\nstars:0'} },
   { category:'Decoration', type:'spacer', name:'Spacer', defaults:{} },
@@ -1717,7 +1723,10 @@ const widgetTypes = [
   { category:'Utility', type:'progress-bar', name:'Progress Bar', defaults:{value:50, max:100, color:'#ffffff'} },
   { category:'Utility', type:'qr-code', name:'QR Code', defaults:{url:'', size:200} },
   { category:'Utility', type:'streak-counter', name:'Streak Counter', defaults:{startDate:'', label:'Streak'} },
+  { category:'Utility', type:'click-counter', name:'Click Counter', defaults:{startCount:0, buttonText:'Click me'} },
+  { category:'Utility', type:'weather', name:'Weather', defaults:{city:'London', unit:'C'} },
   { category:'Social', type:'discord-presence', name:'Discord Presence', defaults:{showStatusDot:true, showSpotify:true, showActivity:true} },
+  { category:'Social', type:'lanyard', name:'Discord Status (Lanyard)', defaults:{userId:''} },
   { category:'Social', type:'github-stats', name:'GitHub Stats', defaults:{username:''} },
   { category:'Social', type:'tech-stack', name:'Tech Stack', defaults:{items:'React,Node,TS', columns:3} },
   { category:'Social', type:'game-library', name:'Game Library', defaults:{games:'Valorant,Minecraft,CS2'} },
@@ -1725,6 +1734,7 @@ const widgetTypes = [
   { category:'Interactive', type:'mini-poll', name:'Mini Poll', defaults:{question:'Favorite?', options:'Yes,No'} },
   { category:'Interactive', type:'flip-card', name:'Flip Card', defaults:{front:'Click me', back:'Surprise!'} },
   { category:'Interactive', type:'virtual-pet', name:'Virtual Pet', defaults:{name:'Chrxy'} },
+  { category:'Interactive', type:'friend-code', name:'Friend Code', defaults:{label:'Friend Code', code:''} },
   { category:'Decoration', type:'divider', name:'Divider', defaults:{color:'#ffffff', thickness:2, style:'solid'} },
   { category:'Decoration', type:'shape', name:'Shape', defaults:{shape:'rect', color:'#ffffff'} },
   { category:'Advanced', type:'code', name:'Code Widget', defaults:{html:'<div style="color:#fff;font-weight:700;">Custom HTML</div>', css:'', js:''} },
@@ -1978,7 +1988,7 @@ function renderFreeCanvas(){
       openBlockMenu(w.id, r.left - 160, r.bottom + 6);
     });
     el.querySelectorAll('[contenteditable]').forEach(edit => bindFreeEdit(edit, w, el));
-    ['nw','ne','sw','se'].forEach(pos => {
+    ['nw','n','ne','e','se','s','sw','w'].forEach(pos => {
       const h = document.createElement('div');
       h.className = 'handle ' + pos;
       el.appendChild(h);
@@ -2280,8 +2290,15 @@ function selectWidget(id, keepTab){
 function attachInteract(el, widget){
   if (el._int) el._int.unset();
   if (widget.style && widget.style.lock) return;
+
+  /* Every manipulation is available at once: drag the block, drag any of its
+     eight handles, drag the rotate circle. Having to pick "resize mode" first
+     was the thing that made this feel like work. Stack mode reorders instead
+     and never reaches this function. */
+  const free = () => !wireMode && editMode !== 'flow';
+
   interact(el).draggable({
-    enabled: editMode === 'position' && !wireMode,
+    enabled: free(),
     ignoreFrom: '.handle, .rotate-h, .wire-port, [contenteditable]',
     listeners: { move(event){
       const cr = canvas.getBoundingClientRect();
@@ -2295,45 +2312,34 @@ function attachInteract(el, widget){
       markDirty();
     }}
   });
-  ['.handle.nw','.handle.ne','.handle.sw','.handle.se'].forEach(sel => {
-    const h = el.querySelector(sel);
+
+  const MIN = 4;
+  ['nw','n','ne','e','se','s','sw','w'].forEach(pos => {
+    const h = el.querySelector('.handle.' + pos);
     if (!h) return;
     interact(h).draggable({
-      enabled: editMode === 'resize',
+      enabled: free(),
       listeners: { move(event){
         const cr = canvas.getBoundingClientRect();
-        const dw = (event.dx / cr.width) * 100;
-        const dh = (event.dy / cr.height) * 100;
-        if (sel === '.handle.se') {
-          widget.w = Math.max(5, Math.min(100 - widget.x, widget.w + dw));
-          widget.h = Math.max(5, Math.min(100 - widget.y, widget.h + dh));
-        } else if (sel === '.handle.nw') {
-          widget.w = Math.max(5, widget.w - dw);
-          widget.h = Math.max(5, widget.h - dh);
-          widget.x = Math.max(0, Math.min(100 - widget.w, widget.x + dw));
-          widget.y = Math.max(0, Math.min(100 - widget.h, widget.y + dh));
-          el.style.left = widget.x + '%'; el.style.top = widget.y + '%';
-        } else if (sel === '.handle.ne') {
-          widget.w = Math.max(5, Math.min(100 - widget.x, widget.w + dw));
-          widget.h = Math.max(5, widget.h - dh);
-          widget.y = Math.max(0, Math.min(100 - widget.h, widget.y + dh));
-          el.style.top = widget.y + '%';
-        } else if (sel === '.handle.sw') {
-          widget.w = Math.max(5, widget.w - dw);
-          widget.h = Math.max(5, Math.min(100 - widget.y, widget.h + dh));
-          widget.x = Math.max(0, Math.min(100 - widget.w, widget.x + dw));
-          el.style.left = widget.x + '%';
-        }
-        el.style.width = widget.w + '%';
-        el.style.height = widget.h + '%';
+        const dx = (event.dx / cr.width) * 100;
+        const dy = (event.dy / cr.height) * 100;
+        let { x, y, w, h: bh } = widget;
+        if (pos.includes('e')) w = Math.max(MIN, Math.min(100 - x, w + dx));
+        if (pos.includes('s')) bh = Math.max(MIN, Math.min(100 - y, bh + dy));
+        if (pos.includes('w')) { const nw = Math.max(MIN, Math.min(x + w, w - dx)); x = x + w - nw; w = nw; }
+        if (pos.includes('n')) { const nh = Math.max(MIN, Math.min(y + bh, bh - dy)); y = y + bh - nh; bh = nh; }
+        widget.x = x; widget.y = y; widget.w = w; widget.h = bh;
+        el.style.left = x + '%'; el.style.top = y + '%';
+        el.style.width = w + '%'; el.style.height = bh + '%';
         markDirty();
       }}
     });
   });
+
   const rot = el.querySelector('.rotate-h');
   if (rot) {
     interact(rot).draggable({
-      enabled: editMode === 'rotate',
+      enabled: free(),
       listeners: { move(event){
         const r = el.getBoundingClientRect();
         const angle = Math.atan2(event.clientY - (r.top + r.height/2), event.clientX - (r.left + r.width/2)) * 180 / Math.PI + 90;
@@ -2344,6 +2350,25 @@ function attachInteract(el, widget){
     });
   }
 }
+
+/* arrows nudge the selected block, shift for a bigger step */
+document.addEventListener('keydown', e => {
+  if (surface !== 'free' || wireMode || editMode === 'flow' || !selectedId) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const step = e.shiftKey ? 2 : 0.5;
+  const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (!delta) return;
+  const w = findWidget(selectedId);
+  if (!w) return;
+  e.preventDefault();
+  w.x = Math.max(0, Math.min(100 - w.w, w.x + delta[0]));
+  w.y = Math.max(0, Math.min(100 - w.h, w.y + delta[1]));
+  const el = canvas.querySelector('.canvas-widget[data-id="' + selectedId + '"]');
+  if (el) { el.style.left = w.x + '%'; el.style.top = w.y + '%'; }
+  markDirty();
+});
 
 canvas.addEventListener('click', e => {
   if (e.target === canvas && !wireMode) {
@@ -2416,19 +2441,9 @@ function duplicateSelected(){
   markDirty();
 }
 
-$$('.toolbar-btn[data-mode]').forEach(b => b.onclick = () => {
-  if (b.dataset.mode === 'flow') {
-    setSurface('doc');
-    showToast('stack mode — drag above or below');
-    return;
-  }
-  if (surface !== 'free') setSurface('free');
-  editMode = b.dataset.mode;
-  $$('.toolbar-btn[data-mode]').forEach(x => x.classList.toggle('active', x === b));
-  const fh = $('#flowHint');
-  if (fh) fh.style.display = 'none';
-  renderCanvas();
-  showToast(b.textContent.trim() + ' mode');
+$$('.toolbar-btn[data-mode="flow"]').forEach(b => b.onclick = () => {
+  setSurface('doc');
+  showToast('stack mode — drag above or below');
 });
 
 /* strict above/below reordering */
@@ -4359,6 +4374,18 @@ function pagePreview(w){
       const doc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;color:#fff;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}</style>' + (css ? '<style>' + css + '</style>' : '') + '</head><body>' + html + (js ? '<script>' + js + '<\/script>' : '') + '</body></html>';
       return '<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;height:110px;border:1px solid var(--border);border-radius:10px;background:#0a0a0c;" srcdoc="' + esc(doc) + '"></iframe>';
     }
+    case 'quote-ticker': case 'news-ticker':
+      return '<div style="width:100%;overflow:hidden;white-space:nowrap;font-weight:600;font-size:.8rem;"><marquee scrollamount="' + (parseInt(s.speed, 10) || 5) + '">' + esc(s.text || s.source || 'ticker text') + '</marquee></div>';
+    case 'random-quote':
+      return '<div style="text-align:center;font-style:italic;font-size:.8rem;line-height:1.5;">\u201cquote of the moment\u201d<div style="font-size:.68rem;opacity:.55;">\u2014 from ' + esc(String(s.api || 'an api').replace(/^https?:\/\//, '').split('/')[0]) + '</div></div>';
+    case 'click-counter':
+      return '<div style="text-align:center;"><div class="dbw-clock" style="font-size:1.2rem;">' + (parseInt(s.startCount, 10) || 0) + '</div><div class="dbw-btn" style="padding:6px;margin-top:6px;">' + esc(s.buttonText || 'Click me') + '</div></div>';
+    case 'weather':
+      return '<div style="text-align:center;"><div class="dbw-clock" style="font-size:1.4rem;">--\u00b0' + esc(s.unit === 'F' ? 'F' : 'C') + '</div><div class="dbw-txt" style="text-align:center;"><small>' + esc(s.city || 'set a city') + ' \u00b7 live</small></div></div>';
+    case 'lanyard':
+      return '<div class="dbw-card"><div class="dbw-ic" style="position:relative;">\u25cf</div><div class="dbw-txt"><b>discord status</b><small>' + esc(s.userId || 'set a discord user id') + '</small></div></div>';
+    case 'friend-code':
+      return '<div style="text-align:center;"><div class="dbw-txt"><small>' + esc(s.label || 'Friend Code') + '</small></div><div style="font-weight:800;letter-spacing:1px;font-size:.9rem;">' + esc(s.code || 'YOUR-CODE') + '</div></div>';
     case 'sparkle-button': case 'confetti-button':
       return '<div class="dbw-btn">' + ed('label', s.label || 'Sparkle!', 'button label') + '<span>\u2726</span></div>';
     case 'matrix-rain':

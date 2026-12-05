@@ -8,7 +8,7 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, scanRemoteMedia, isOwnBlobUrl } from './_lib.js';
+import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia } from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -62,40 +62,29 @@ async function getLayout(req, res) {
 function layoutMedia(settings, layout) {
   const seen = new Set();
   const out = [];
-  const push = (field, value) => {
-    if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return;
-    if (seen.has(value) || out.length >= 8) return;
-    seen.add(value);
-    out.push([field, value]);
+  const push = (field, url, clear) => {
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+    if (seen.has(url) || out.length >= 8) return;
+    seen.add(url);
+    out.push({ field, url, clear });
   };
 
-  if (settings.background && settings.background.type === 'image') push('background', settings.background.value);
+  if (settings.background && settings.background.type === 'image') {
+    push('background', settings.background.value, () => { settings.background.value = ''; });
+  }
 
   const walk = (blocks, depth) => {
     if (!Array.isArray(blocks) || depth > 3) return;
     for (const b of blocks) {
-      if (b && b.settings && typeof b.settings === 'object') {
-        push('widget:' + (b.id || b.type || '?'), b.settings.src);
-        if (typeof b.settings.background === 'string') push('widget:' + (b.id || b.type || '?'), b.settings.background);
-      }
-      if (b && Array.isArray(b.children)) walk(b.children, depth + 1);
+      if (!b || !b.settings || typeof b.settings !== 'object') continue;
+      const label = 'widget:' + (b.id || b.type || '?');
+      push(label, b.settings.src, () => { b.settings.src = ''; });
+      if (typeof b.settings.background === 'string') push(label, b.settings.background, () => { b.settings.background = ''; });
+      if (Array.isArray(b.children)) walk(b.children, depth + 1);
     }
   };
   walk(layout, 0);
   return out;
-}
-
-async function rejectedMedia(fields, userId, page, budgetMs = 18_000) {
-  const deadline = Date.now() + budgetMs;
-  for (const [field, value] of fields) {
-    if (isOwnBlobUrl(value)) continue;
-    // Out of time: refuse rather than write a layout whose media was never
-    // looked at. The next save finds the already-scanned URLs in the cache.
-    if (Date.now() > deadline) return field;
-    const verdict = await scanRemoteMedia(value, { userId, page });
-    if (verdict && verdict.blocked) return field;
-  }
-  return null;
 }
 
 /* ───────── POST the editor layout ───────── */
@@ -138,14 +127,17 @@ async function saveLayout(req, res) {
   /* the wildcard subdomain is a switch, not a string */
   if ('wildcard' in clean) clean.wildcard = clean.wildcard !== false;
 
-  const bad = await rejectedMedia(layoutMedia(clean, layout), user.id, user.username);
-  if (bad) {
+  const screen = await screenMedia(layoutMedia(clean, layout), { userId: user.id, page: user.username });
+  if (screen.blocked) {
     return res.status(422).json({
       message: 'That media was refused by automated moderation.',
-      field: bad,
+      field: screen.blocked,
       code: 'rejected'
     });
   }
+  // Couldn't be checked in time: drop it from the save rather than store a page
+  // pointing at media nobody looked at. Saving still succeeds.
+  for (const entry of screen.unverified) if (entry.clear) entry.clear();
 
   await pool.query(
     `INSERT INTO profiles (user_id, layout_data) VALUES ($1, $2)
@@ -153,7 +145,10 @@ async function saveLayout(req, res) {
     [user.id, JSON.stringify({ layout, settings: clean })]
   );
 
-  return res.status(200).json({ success: true });
+  return res.status(200).json({
+    success: true,
+    cleared: screen.unverified.map(e => e.field)
+  });
 }
 
 /* ───────── GET earned badges ───────── */

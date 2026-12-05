@@ -40,7 +40,7 @@ Every file and every hotlinked image that can appear on a page, one path each:
 | `seo.ogImage` pasted as a URL | yes | fetched and scanned on profile save |
 | Background / image widget pasted as a URL | yes | fetched and scanned on layout save |
 | Audio | logged, not classified | sound cannot carry an image |
-| Raw HTML/CSS/JS in the `code` widget | **no** | it is markup, not a file — see below |
+| Raw HTML/CSS/JS in the `code` widget | limited | the frame may only load media from the blob store — see below |
 
 Hard limits, because a scan that cannot run must never end in storage:
 
@@ -59,11 +59,23 @@ Hard limits, because a scan that cannot run must never end in storage:
 
 ### The `code` widget
 
-The code widget renders author-written HTML/CSS/JS on the page. It can contain
-`<img src="…">` pointing anywhere, so no file-level scanner can cover it. The
-only real controls are the report queue, the ban tools and removing the widget.
-If that is not acceptable, drop `code` from the widget list — but do not claim
-the scanner covers it.
+The code widget renders author-written HTML/CSS/JS on the page, so it can contain
+`<img src="…">` pointing anywhere and no file-level scanner can read it. It is
+closed at the frame instead: the sandboxed `srcdoc` carries a Content-Security-
+Policy of
+
+```
+default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';
+img-src https://*.blob.vercel-storage.com;
+media-src https://*.blob.vercel-storage.com; connect-src https:
+```
+
+so images and video may only come from this project's blob store, where every
+file already passed the upload gate. That covers static `src`, CSS `url()` and
+anything the widget's own JavaScript builds later, and `data:` is excluded too —
+base64 is still an image. What it also blocks: external fonts, remote iframes and
+`data:` images. Upload the image through the image widget and reference its blob
+URL if you need one in custom code.
 
 ### Kill switch
 

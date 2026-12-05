@@ -354,7 +354,7 @@ function isInternalHost(hostname) {
   return false;
 }
 
-export function isOwnBlobUrl(url) {
+function isOwnBlobUrl(url) {
   try {
     const h = new URL(String(url)).hostname.toLowerCase();
     return h === 'blob.vercel-storage.com' || h.endsWith('.blob.vercel-storage.com');
@@ -363,7 +363,7 @@ export function isOwnBlobUrl(url) {
   }
 }
 
-export async function scanRemoteMedia(url, { userId, page } = {}) {
+async function scanRemoteMedia(url, { userId, page, timeoutMs = 4500 } = {}) {
   const raw = String(url || '').trim();
   if (!/^https:\/\//i.test(raw)) return { skipped: 'not-https' };
 
@@ -377,7 +377,7 @@ export async function scanRemoteMedia(url, { userId, page } = {}) {
   if (cached && Date.now() - cached.at < REMOTE_TTL) return cached.result;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const r = await fetch(parsed.toString(), {
@@ -418,10 +418,45 @@ export async function scanRemoteMedia(url, { userId, page } = {}) {
     REMOTE_CACHE.set(raw, { at: Date.now(), result });
     return result;
   } catch (err) {
+    // A timeout is not a clean bill of health. Callers must decide what to do
+    // with it instead of treating it like an unreachable-but-harmless link.
+    if (err && (err.name === 'AbortError' || /abort/i.test(String(err.message)))) {
+      return { unverified: true, reason: 'timeout' };
+    }
     return { skipped: 'error' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* ── one gate for every media URL a save wants to store ──── */
+//
+// `entries` are { field, url, clear? }. Anything hosted on our own blob was
+// already scanned by /api/upload and is skipped. The rest are fetched in
+// parallel under one short deadline, so a save costs at most `timeoutMs` no
+// matter how many images it references — it can never run into the function
+// timeout.
+//
+// Returns:
+//   blocked    the field that scanned bad (the caller refuses the save)
+//   unverified fields that could not be checked in time (the caller clears them
+//              and still saves, so nothing unscanned is ever stored)
+export async function screenMedia(entries, { userId, page, timeoutMs = 4500 } = {}) {
+  const list = (entries || []).filter(e =>
+    e && typeof e.url === 'string' && /^https?:\/\//i.test(e.url) && !isOwnBlobUrl(e.url)
+  );
+  if (!list.length) return { blocked: null, unverified: [] };
+
+  const pending = new Map();
+  for (const e of list) {
+    if (!pending.has(e.url)) pending.set(e.url, scanRemoteMedia(e.url, { userId, page, timeoutMs }));
+  }
+
+  const results = await Promise.all(list.map(async e => ({ entry: e, verdict: await pending.get(e.url) })));
+  const blocked = results.find(r => r.verdict && r.verdict.blocked);
+  const unverified = results.filter(r => r.verdict && r.verdict.unverified).map(r => r.entry);
+
+  return { blocked: blocked ? blocked.entry.field : null, unverified };
 }
 
 /* ── the entry point used by upload.js ───────────────────── */

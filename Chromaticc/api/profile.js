@@ -1039,10 +1039,10 @@ function renderWidgetInner(widget, s, ctx) {
       return `<div style="width:100%;height:100%;display:flex;align-items:center;overflow:hidden;"><marquee scrollamount="${s.speed||5}" style="color:inherit;font-weight:600;width:100%;">${esc(rc('text')||'')}</marquee></div>`;
     case 'random-quote': {
       const wid = widget.id;
-      return `<div id="rq-${wid}" data-api="${esc(s.api||'https://api.quotable.io/random')}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;text-align:center;gap:6px;">
+      return `<div id="rq-${wid}" data-api="${esc(s.api||'https://dummyjson.com/quotes/random')}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;text-align:center;gap:6px;">
         <div class="rq-text" style="font-size:.82rem;line-height:1.5;font-style:italic;">Loading…</div>
         <div class="rq-author" style="font-size:.68rem;opacity:0.55;"></div>
-        <script>(async function(){const el=document.getElementById('rq-${wid}');if(!el)return;try{const r=await fetch(el.dataset.api);const d=await r.json();el.querySelector('.rq-text').textContent='"'+d.content+'"';el.querySelector('.rq-author').textContent='— '+(d.author||'Unknown');}catch(e){el.querySelector('.rq-text').textContent='Quote unavailable';}})();<\/script>
+        <script>(async function(){const el=document.getElementById('rq-${wid}');if(!el)return;try{const r=await fetch(el.dataset.api);const d=await r.json();const q=d.content||d.quote||d.text||'';if(!q)throw 0;el.querySelector('.rq-text').textContent='"'+q+'"';el.querySelector('.rq-author').textContent='— '+(d.author||'Unknown');}catch(e){el.querySelector('.rq-text').textContent='Quote unavailable';}})();<\/script>
       </div>`;
     }
     case 'news-ticker':
@@ -1231,7 +1231,16 @@ function renderWidgetInner(widget, s, ctx) {
       /* Sandboxed on purpose: srcdoc + sandbox="allow-scripts" (and no allow-same-origin)
          gives the widget an opaque origin, so it cannot read this page's localStorage
          (chromaticc_token), cookies or DOM, and cannot navigate the top window or submit forms. */
+      /* Images are the one thing no file scanner can see inside hand-written
+         markup, so the frame gets a policy instead: it may only load media from
+         this site's blob store, where every file already passed the upload
+         gate. That holds for CSS url() and for anything the widget's own JS
+         builds at runtime. data: is excluded too — base64 is still an image. */
+      const mediaPolicy = "default-src 'none'; script-src 'unsafe-inline'; " +
+        "style-src 'unsafe-inline'; img-src https://*.blob.vercel-storage.com; " +
+        "media-src https://*.blob.vercel-storage.com; connect-src https:";
       const doc = '<!doctype html><html><head><meta charset="utf-8">' +
+        '<meta http-equiv="Content-Security-Policy" content="' + mediaPolicy + '">' +
         '<style>html,body{margin:0;min-height:100%;background:transparent;color:#fff;' +
         'font-family:Inter,system-ui,sans-serif;box-sizing:border-box}' +
         '*,*::before,*::after{box-sizing:border-box}a{color:inherit}</style>' +
