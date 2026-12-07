@@ -61,21 +61,21 @@ function timeAgoServer(date) {
 /* ═════════ BADGES CATALOG ═════════ */
 /* badge art is inline SVG on a 24px grid — nothing to download, nothing to lose */
 const BADGE_ART = {
-  'bot': '<rect x="4.6" y="8.4" width="14.8" height="11" rx="3.6"/><path d="M12 8.2V4.8"/><circle cx="12" cy="3.5" r="1.3"/><path d="M9.4 12.6v1.6M14.6 12.6v1.6"/><path d="M9.8 16.6h4.4"/>',
-  'member': '<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.4"/><circle cx="8.6" cy="10.8" r="1.9"/><path d="M5.6 16.1c.5-1.6 1.7-2.4 3-2.4s2.5.8 3 2.4"/><path d="M14.8 10.2h3.6M14.8 13.4h3.6"/>',
-  'verified': '<path d="M12 2.9l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.7 1 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.1l-2.3-1.6-2.8.2-.9-2.7-2.3-1.6 1-2.7-1-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M8.7 12.2l2.2 2.2 4.5-4.4"/>',
-  'premium': '<path d="M7.6 3.9h8.8l4 5.3-8.4 11-8.4-11z"/><path d="M3.6 9.2h16.8"/><path d="M7.6 3.9l4.4 16.3 4.4-16.3"/>',
-  'hoster': '<rect x="3.4" y="4.6" width="17.2" height="6" rx="1.8"/><rect x="3.4" y="13.4" width="17.2" height="6" rx="1.8"/><circle cx="6.9" cy="7.6" r=".9"/><circle cx="6.9" cy="16.4" r=".9"/><path d="M11.8 7.6h5M11.8 16.4h5"/>',
-  'discord-member': '<path d="M8.2 6.6h7.6l3 10.6-4.2-1.5-2.4 1.5-2.4-1.5-4.2 1.5z"/><circle cx="9.8" cy="11.8" r=".95"/><circle cx="14.2" cy="11.8" r=".95"/>',
-  'coder': '<path d="M8.4 8.2L3.8 12l4.6 3.8M15.6 8.2L20.2 12l-4.6 3.8"/><path d="M13.4 6.4l-2.8 11.2"/>',
-  'developer': '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.6"/><path d="M3.2 8.6h17.6M8.3 12.2l-1.8 1.9 1.8 1.9"/><path d="M12.2 12l4.2 4"/><circle cx="6" cy="6.6" r=".6" fill="currentColor" stroke="none"/>',
-  'bug-hunter': '<rect x="7" y="7.6" width="10" height="11.2" rx="5"/><path d="M9.4 7.2L8.2 4.9M14.6 7.2L15.8 4.9M7 11.2H3.6M17 11.2h3.4M7 15.4H3.9M17 15.4h3.1M12 7.6v11.4"/>',
-  'ppa': '<path d="M12 2.8l7.4 4.3v9.8L12 21.2l-7.4-4.3V7.1z"/><path d="M8.7 15.7V8.5h2.9a2.4 2.4 0 010 4.8H8.7"/>',
-  'staff': '<path d="M14.4 3.3a5.7 5.7 0 00-5 7.6L3.6 16.7v3.7h3.7l5.8-5.8a5.7 5.7 0 007.6-7.3l-3 3-2.7-.7-.7-2.7z"/>',
-  'owner': '<path d="M3.6 8.2l4 3.4 4.4-6 4.4 6 4-3.4-1.8 10.4H5.4z"/><path d="M6.4 21h11.2"/>',
-  'hidden': '<path d="M2.4 12S6.2 5.8 12 5.8 21.6 12 21.6 12 17.8 18.2 12 18.2 2.4 12 2.4 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4.4 20L19.6 4"/>',
-  'banned': '<circle cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
-  'terminated': '<path d="M8.2 2.9h7.6l5.3 5.3v7.6l-5.3 5.3H8.2l-5.3-5.3V8.2z"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>'
+  'bot': '<rect class="bf" x="4.2" y="8.2" width="15.6" height="11.2" rx="4"/><path d="M12 8.2V5.6"/><circle cx="12" cy="4" r="1.5"/><circle class="bs" cx="9.4" cy="12.9" r="1.1"/><circle class="bs" cx="14.6" cy="12.9" r="1.1"/><path d="M9.6 16.6h4.8"/><path d="M4.4 11.9H2.9M19.6 11.9H21.1"/>',
+  'member': '<rect class="bf" x="2.9" y="4.9" width="18.2" height="14.2" rx="3"/><circle cx="8.5" cy="10.4" r="1.9"/><path d="M5.5 16.2c.5-1.7 1.7-2.6 3-2.6s2.5.9 3 2.6"/><path d="M14.4 9.9h4.3M14.4 13.3h4.3"/>',
+  'verified': '<path class="bf" d="M12 2.7l2.4 1.6 2.9-.2.9 2.8 2.4 1.7-1 2.8 1 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.3l-2.4-1.7-2.9.2-.9-2.8L3.4 15.4l1-2.8-1-2.8 2.4-1.7.9-2.8 2.9.2z"/><path d="M8.5 12.3l2.3 2.3 4.7-4.6"/>',
+  'premium': '<path class="bf" d="M7.5 3.7h9l4.1 5.4L12 21.2 3.4 9.1z"/><path d="M3.4 9.1h17.2"/><path d="M7.5 3.7L12 9.1l4.5-5.4M12 9.1v12.1"/>',
+  'hoster': '<rect class="bf" x="3.2" y="4.4" width="17.6" height="6.2" rx="2"/><rect class="bf" x="3.2" y="13.4" width="17.6" height="6.2" rx="2"/><circle class="bs" cx="6.8" cy="7.5" r="1"/><circle class="bs" cx="6.8" cy="16.5" r="1"/><path d="M11.4 7.5h5.8M11.4 16.5h5.8"/>',
+  'discord-member': '<path class="bf" d="M5.2 4.7h13.6a3 3 0 013 3v6.5a3 3 0 01-3 3H11l-4.7 3.3.5-3.3H5.2a3 3 0 01-3-3V7.7a3 3 0 013-3z"/><circle class="bs" cx="8.9" cy="10.9" r="1.05"/><circle class="bs" cx="15.1" cy="10.9" r="1.05"/>',
+  'coder': '<path d="M8.6 7.9L3.7 12l4.9 4.1M15.4 7.9L20.3 12l-4.9 4.1"/><path d="M13.6 5.9l-3.2 12.2"/>',
+  'developer': '<rect class="bf" x="2.9" y="4.4" width="18.2" height="15.2" rx="3"/><path d="M2.9 8.7h18.2"/><path d="M5.7 6.55h3.4"/><path d="M8.2 12.2l-1.9 2 1.9 2M12.3 12.1l4 4.1"/>',
+  'bug-hunter': '<ellipse class="bf" cx="12" cy="13.3" rx="4.6" ry="6"/><path d="M9.1 7.8l-1.2-2M14.9 7.8l1.2-2M12 7.3v12M7.4 10.6H3.7M16.6 10.6h3.7M7.4 13.7H3.9M16.6 13.7h3.5M7.8 16.9l-3 1M16.2 16.9l3 1"/>',
+  'ppa': '<path class="bf" d="M12 2.7l7.6 4.4v9.8L12 21.3l-7.6-4.4V7.1z"/><path d="M9 15.9V8.1h3a2.45 2.45 0 010 4.9H9"/>',
+  'staff': '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
+  'owner': '<path class="bf" d="M3.4 8l4.2 3.3L12 5l4.4 6.3L20.6 8l-1.7 9.6H5.1z"/><path d="M5.4 20.2h13.2"/><circle class="bs" cx="12" cy="13.9" r=".95"/>',
+  'hidden': '<path class="bf" d="M2.6 12S6.4 6.2 12 6.2 21.4 12 21.4 12 17.6 17.8 12 17.8 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4.7 19.3L19.3 4.7"/>',
+  'banned': '<circle class="bf" cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
+  'terminated': '<path class="bf" d="M8.4 2.9h7.2l5.4 5.4v7.2l-5.4 5.4H8.4l-5.4-5.4V8.3z"/><path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>'
 };
 const BADGES = {
   'bot':            { name: 'Bot',            rarity: 'common' },
@@ -139,7 +139,11 @@ function renderBadges(badgeIds, size, style) {
         : '';
       const stroke = paint.mode === 'gradient' ? `url(#${gid})` : paint.mode === 'solid' ? paint.from : '#ffffff';
       const glow = paint.mode === 'gradient' ? paint.from : stroke;
-      return `<svg class="badge-ic" data-badge-id="${esc(b.id)}" data-badge-name="${esc(b.name)}" data-badge-desc="${esc(badgeDesc(b))}" role="button" tabindex="0" aria-label="${esc(b.name)}: ${esc(badgeDesc(b))}" viewBox="0 0 24 24" style="width:${px}px;height:${px}px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px ${glow}66);" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>${esc(b.name)}</title>${defs}${BADGE_ART[b.id]}</svg>`;
+      /* scoped per icon so one badge's paint never leaks into another */
+      const uid = 'badge-art-' + badgePaintSeq;
+      const sw = px >= 44 ? 1.5 : px >= 30 ? 1.65 : 1.9;
+      const tone = `<style>#${uid} .bf{fill:${stroke};fill-opacity:.17}#${uid} .bs{fill:${stroke};stroke:none}</style>`;
+      return `<svg id="${uid}" class="badge-ic" data-badge-id="${esc(b.id)}" data-badge-name="${esc(b.name)}" data-badge-desc="${esc(badgeDesc(b))}" role="button" tabindex="0" aria-label="${esc(b.name)}: ${esc(badgeDesc(b))}" viewBox="0 0 24 24" style="width:${px}px;height:${px}px;flex:none;overflow:visible;filter:drop-shadow(0 0 4px ${glow}66);" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(b.name)}</title>${defs}${tone}${BADGE_ART[b.id]}</svg>`;
     })
     .join('');
 }
