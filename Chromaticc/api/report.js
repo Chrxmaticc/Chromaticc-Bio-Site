@@ -50,7 +50,8 @@ export default async function handler(req, res) {
   const reason = clean(body.reason, 40);
   const details = clean(body.details, 2000);
 
-  if (!/^[a-z0-9_.-]{1,40}$/.test(page)) {
+  /* a page handle, or a hosted file — f/<id> is the same link a report is about */
+  if (!/^(?:f\/[a-f0-9]{8,32}|[a-z0-9_.-]{1,40})$/.test(page)) {
     return res.status(400).json({ error: 'Which page?' });
   }
   if (!REASONS.has(reason)) {

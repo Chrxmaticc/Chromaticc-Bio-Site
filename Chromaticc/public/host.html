@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>file host — Chromaticc</title>
+<meta name="description" content="A short link for an image or a sound. Signed in, scanned, and killable.">
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#0a0a0a; --fill-1:rgba(255,255,255,.03); --fill-2:rgba(255,255,255,.06);
+    --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
+    --text:#f2f2f2; --muted:#8a8a8a; --ok:#7ee2a8; --warn:#ffcf6b; --danger:#ff7a7a;
+    --mono:ui-monospace,SFMono-Regular,JetBrains Mono,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);}
+  body{font:400 15px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+  a{color:var(--text);}
+  .wrap{width:min(680px,92vw);margin:0 auto;padding:48px 0 72px;flex:1;}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px;}
+  .brand{font:700 13px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;}
+  .brand i{color:var(--muted);font-style:normal;}
+  .back{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;transition:.18s;}
+  .back:hover{color:var(--text);border-color:var(--border-strong);}
+  h1{font-size:clamp(26px,5vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;}
+  h1 span{color:var(--muted);}
+  .lede{color:var(--muted);margin:0 0 28px;max-width:52ch;}
+  .drop{
+    border:1px dashed var(--border-strong);border-radius:18px;background:var(--fill-1);
+    padding:44px 20px;text-align:center;cursor:pointer;transition:.2s;
+  }
+  .drop:hover,.drop.over{background:var(--fill-2);border-color:#fff;}
+  .drop b{display:block;font-size:15px;margin-bottom:6px;}
+  .drop small{color:var(--muted);font:500 11px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;}
+  .drop input{display:none;}
+  .bar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;margin-top:18px;display:none;}
+  .bar.on{display:block;}
+  .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s;}
+  .status{margin-top:14px;font:500 12px/1.5 var(--mono);color:var(--muted);min-height:18px;}
+  .status.err{color:var(--danger);}
+  .card{
+    display:none;margin-top:22px;border:1px solid var(--border);border-radius:16px;
+    background:var(--fill-1);padding:18px;
+  }
+  .card.on{display:block;}
+  .card .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .card code{
+    flex:1;min-width:200px;font:500 13px/1.4 var(--mono);background:#000;
+    border:1px solid var(--border);border-radius:10px;padding:11px 12px;overflow:auto;white-space:nowrap;
+  }
+  button.copy{font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;}
+  button.copy:hover{opacity:.85;}
+  .meta{margin-top:10px;font:500 11px/1.6 var(--mono);color:var(--muted);letter-spacing:.04em;}
+  .rules{margin:34px 0 0;padding:0;list-style:none;border-top:1px solid var(--border);}
+  .rules li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--muted);}
+  .rules b{min-width:96px;color:var(--text);font:700 10px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;}
+  .recent{margin-top:38px;}
+  .recent h2{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;}
+  .recent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .recent li{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:10px 12px;background:var(--fill-1);}
+  .recent a{flex:1;font:500 12px/1.4 var(--mono);text-decoration:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .recent a:hover{color:var(--text);}
+  .recent .sz{font:500 10px/1 var(--mono);color:var(--muted);white-space:nowrap;}
+  .foot{width:min(680px,92vw);margin:0 auto;padding:24px 0 40px;border-top:1px solid var(--border);font:500 11px/1.8 var(--mono);color:var(--muted);letter-spacing:.04em;}
+  .foot a{color:var(--muted);}
+  .signin{display:none;margin-top:22px;padding:16px;border:1px solid var(--warn);border-radius:14px;color:var(--warn);font-size:14px;}
+  .signin.on{display:block;}
+  .signin a{color:#fff;font-weight:700;}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">chromaticc <i>/ file host</i></div>
+      <a class="back" href="/">&larr; back to the site</a>
+    </div>
+
+    <h1>One file,<br>one link<span>.</span></h1>
+    <p class="lede">Images and sounds, up to 12&nbsp;MB and 25&nbsp;MB. You get <code>/f/something</code> back. It stays until it is taken down, and taking it down actually works.</p>
+
+    <label class="drop" id="drop" for="file">
+      <b id="dropLabel">Drop a file, or click</b>
+      <small>png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a</small>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
+    </label>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="signin" id="signin">
+      You need an account to host a file. <a href="/accounts.html">Sign in or make one</a> — it is free and takes a minute.
+    </div>
+
+    <div class="card" id="card">
+      <div class="row">
+        <code id="link"></code>
+        <button class="copy" id="copy" type="button">copy</button>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <ul class="rules">
+      <li><b>signed in</b><span>Free account, so an upload has a name on it. Anonymous hosts get abused, and this is not one.</span></li>
+      <li><b>scanned</b><span>Every image goes through the same moderation gate as a page upload before it is stored. Sound is logged, not classified — a sound cannot carry an image.</span></li>
+      <li><b>not video</b><span>Nothing here can look inside a video, and storing a file nobody looked at is the whole problem. Use an image for a still.</span></li>
+      <li><b>not svg</b><span>Nor HTML, nor PDF, nor archives. All of them can run code or hide what is inside from us.</span></li>
+      <li><b>killable</b><span>The link resolves through us, so a taken-down file stops resolving even though the bytes exist. Report anything: <a href="/report.html">/report</a>.</span></li>
+    </ul>
+
+    <div class="recent" id="recentBox" hidden>
+      <h2>This browser's last links</h2>
+      <ul id="recent"></ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    Signed-in only · images scanned before storage · 20 files a day ·
+    <a href="/report.html">report a file</a>
+  </div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'chroma_host_recent';
+  var $ = function(id){ return document.getElementById(id); };
+  var drop = $('drop'), input = $('file'), bar = $('bar'), barFill = $('barFill');
+  var statusEl = $('status'), card = $('card'), linkEl = $('link'), metaEl = $('meta');
+  var signin = $('signin'), label = $('dropLabel');
+  var current = '';
+
+  function say(msg, bad){
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (bad ? ' err' : '');
+  }
+  function bytes(n){
+    if (!n) return '0 B';
+    var u = ['B','KB','MB','GB'], i = Math.floor(Math.log(n) / Math.log(1024));
+    i = Math.max(0, Math.min(u.length - 1, i));
+    return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i];
+  }
+
+  /* recent links are local only — the server does not list your files back */
+  function recent(){
+    try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function saveRecent(list){
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
+  }
+  function paintRecent(){
+    var list = recent();
+    $('recentBox').hidden = !list.length;
+    $('recent').innerHTML = '';
+    list.forEach(function(item){
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = item.url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = item.url;
+      var sz = document.createElement('span');
+      sz.className = 'sz'; sz.textContent = bytes(item.bytes);
+      var btn = document.createElement('button');
+      btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'copy';
+      btn.onclick = function(){ copy(item.url); };
+      li.appendChild(a); li.appendChild(sz); li.appendChild(btn);
+      $('recent').appendChild(li);
+    });
+  }
+  function copy(text){
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ say('copied'); }, function(){ say('select it and copy', true); });
+    } else {
+      var t = document.createElement('textarea');
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); say('copied'); } catch (e) { say('select it and copy', true); }
+      document.body.removeChild(t);
+    }
+  }
+  $('copy').onclick = function(){ copy(current); };
+
+  function errFor(res, body){
+    if (res.status === 401) { signin.classList.add('on'); return 'Sign in first.'; }
+    if (body && body.error) return body.error;
+    if (res.status === 413) return 'That file is too big.';
+    return 'Upload failed.';
+  }
+
+  function upload(file){
+    if (!file) return;
+    signin.classList.remove('on');
+    card.classList.remove('on');
+    say('uploading ' + file.name + ' — ' + bytes(file.size));
+    label.textContent = file.name;
+    bar.classList.add('on'); barFill.style.width = '0%';
+
+    var fd = new FormData();
+    fd.append('file', file, file.name);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload?host=1', true);
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = function(e){
+      if (e.lengthComputable) barFill.style.width = Math.round((e.loaded / e.total) * 92) + '%';
+    };
+    xhr.onload = function(){
+      var body = {};
+      try { body = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      if (xhr.status >= 200 && xhr.status < 300 && body.url) {
+        barFill.style.width = '100%';
+        current = body.url;
+        linkEl.textContent = body.url;
+        metaEl.textContent = (body.mimetype || '') + ' · ' + bytes(body.bytes || file.size) +
+          (body.moderation === 'review' ? ' · flagged for review' : '');
+        card.classList.add('on');
+        say('done');
+        var list = recent();
+        list.unshift({ url: body.url, bytes: body.bytes || file.size, at: Date.now() });
+        saveRecent(list); paintRecent();
+      } else {
+        bar.classList.remove('on');
+        say(errFor(xhr, body), true);
+      }
+      label.textContent = 'Drop a file, or click';
+    };
+    xhr.onerror = function(){
+      bar.classList.remove('on');
+      say('Network error. Try again.', true);
+      label.textContent = 'Drop a file, or click';
+    };
+    xhr.send(fd);
+  }
+
+  input.onchange = function(){ upload(input.files && input.files[0]); input.value = ''; };
+
+  ['dragenter','dragover'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave','dragend'].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function(e){
+    e.preventDefault(); drop.classList.remove('over');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    upload(f);
+  });
+  /* the label wraps a hidden input, so drop needs to not also fire a click */
+  window.addEventListener('dragover', function(e){ e.preventDefault(); });
+  window.addEventListener('drop', function(e){ e.preventDefault(); });
+
+  paintRecent();
+})();
+</script>
+</body>
+</html>

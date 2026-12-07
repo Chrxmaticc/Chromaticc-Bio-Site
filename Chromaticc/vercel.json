@@ -53,6 +53,14 @@
       "destination": "/api/data?op=pages"
     },
     {
+      "source": "/f/:id",
+      "destination": "/api/upload?f=:id"
+    },
+    {
+      "source": "/host",
+      "destination": "/host.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/api/profile"
     }

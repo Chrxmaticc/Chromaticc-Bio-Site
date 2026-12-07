@@ -85,6 +85,33 @@ CREATE INDEX IF NOT EXISTS reports_open_idx
   ON reports (severity DESC, created_at DESC)
   WHERE status = 'open';
 
+-- The content host. A row per file, keyed by the id in /f/<id>, so a link can
+-- be killed without hunting down the blob it points at. status: live | blocked
+-- | deleted. The url is blob storage; the shortlink is the switch.
+CREATE TABLE IF NOT EXISTS host_files (
+  id         text PRIMARY KEY,
+  user_id    bigint,
+  url        text NOT NULL,
+  hash       text,                             -- so a takedown can block the bytes everywhere
+  mimetype   text NOT NULL,
+  bytes      bigint NOT NULL,
+  verdict    text NOT NULL DEFAULT 'allow',   -- allow | review
+  status     text NOT NULL DEFAULT 'live',
+  ip_hash    text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS host_files_user_idx
+  ON host_files (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS host_files_review_idx
+  ON host_files (verdict, created_at DESC)
+  WHERE verdict <> 'allow';
+CREATE INDEX IF NOT EXISTS host_files_live_idx
+  ON host_files (status, created_at DESC)
+  WHERE status = 'live';
+CREATE INDEX IF NOT EXISTS host_files_hash_idx
+  ON host_files (hash);
+
 -- Soft delete: the users row stays after an account is deleted, so the account
 -- can still be found. deleted_username keeps the name even after it is reused.
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;

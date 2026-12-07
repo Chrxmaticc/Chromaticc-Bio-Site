@@ -36,6 +36,7 @@ Every file and every hotlinked image that can appear on a page, one path each:
 | Page background (uploaded file) | yes | `/api/upload` |
 | Widget image / video / audio (uploaded file) | yes | `/api/upload`, same handler for every widget |
 | Cursor, favicon, OG image (uploaded file) | yes | `/api/upload` |
+| File hosted at `/f/<id>` | yes for images, logged for audio | `/api/upload?host=1` |
 | Avatar pasted as a URL | yes | fetched and scanned on profile save |
 | `seo.ogImage` pasted as a URL | yes | fetched and scanned on profile save |
 | Background / image widget pasted as a URL | yes | fetched and scanned on layout save |
@@ -145,6 +146,66 @@ UPDATE moderation_events SET reviewed = true, reviewed_by = 'you' WHERE id = 123
 A `block` verdict is refused at upload. A `review` verdict is stored and
 flagged — that is deliberate, so that a false positive on a suggestive photo
 doesn't break someone's page. Look at the queue.
+
+## The file host
+
+`/host` takes a file and hands back `/f/<id>`. It has a different risk profile
+from a page upload — a page image appears on a page a human made, while a
+hosted file is anonymous-by-link and can be dropped anywhere — so its rules are
+stricter, not the same.
+
+It is **not** a general file host:
+
+| | |
+|---|---|
+| Signed in | yes — a free account, so every upload has an owner |
+| Types | PNG, JPEG, GIF, WebP, MP3, OGG, WAV, FLAC, M4A — decided by magic bytes, never by the filename |
+| Refused outright | SVG, HTML/XML, PDF, ZIP and other archives, executables, and **all video** |
+| Size | 12 MB images (the scanner's ceiling), 25 MB audio |
+| Volume | 20 files per account per rolling 24 hours, one at a time |
+| Images | the same `scanUpload` gate as `/api/upload`, and it **fails closed** |
+| Audio | logged, not classified |
+
+Why those absences:
+
+- **Video** cannot be looked inside by a serverless function. Every other path
+  in this project refuses what it cannot scan, and a public host is the worst
+  place to start making exceptions.
+- **HTML, SVG and PDF** can execute or embed on our own origin, which turns a
+  file host into an XSS delivery service.
+- **Archives** move a hundred unscanned files through one request.
+
+The blob is written with the content type **we** derived from the bytes, so a
+file named `.png` that is really an HTML page is refused rather than served.
+Unlike `/api/upload`, an image here is also refused when moderation is not
+configured: a broken avatar is not a public hazard, an unscanned public file is.
+
+### Takedown
+
+The shortlink resolves through `host_files`, and that is the point — the link
+is the switch.
+
+```sql
+-- stops /f/<id> immediately (451); the bytes stay for evidence
+UPDATE host_files SET status = 'blocked' WHERE id = '<id>';
+
+-- and refuse those exact bytes everywhere, forever
+INSERT INTO blocked_hashes (hash, reason, note)
+SELECT hash, 'csam', 'host <id>' FROM host_files WHERE id = '<id>'
+ON CONFLICT (hash) DO UPDATE SET reason = EXCLUDED.reason;
+
+-- once the case is closed: drop the row, then delete the blob by its url
+DELETE FROM host_files WHERE id = '<id>';
+```
+
+`HOSTING_DISABLED=1` stops new uploads with no deploy. It does **not** break
+links people already posted — a kill switch that kills every posted link is one
+nobody pulls.
+
+**Honest limits.** A resolved link is a 302 to blob storage, so anyone holding
+the raw blob URL is unaffected by a takedown of the shortlink. Deleting the blob
+is the only thing that removes the bytes, and it stays a manual step on purpose:
+delete evidence before a report and that is its own problem.
 
 ## If someone uploads CSAM
 
