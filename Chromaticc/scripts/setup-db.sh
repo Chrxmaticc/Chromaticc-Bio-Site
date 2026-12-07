@@ -127,9 +127,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 CREATE INDEX IF NOT EXISTS notifications_user_idx
   ON notifications (user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS notifications_unread_idx
-  ON notifications (user_id, created_at DESC)
-  WHERE read_at IS NULL;
 
 -- The feedback survey. interest is which subscription they asked about, so the
 -- answers double as a waiting list.

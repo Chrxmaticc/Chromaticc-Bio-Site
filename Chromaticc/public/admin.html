@@ -273,10 +273,6 @@ input,select,textarea{font-family:inherit;}
           <span>Feedback survey</span>
           <span id="surveyCount" style="font-size:0.6rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;">—</span>
         </div>
-        <div style="display:flex;gap:8px;margin-bottom:14px;">
-          <input type="text" id="surveyUserFilter" placeholder="user id to filter by (blank = everyone)" style="flex:1;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:#fff;font-family:inherit;font-size:0.76rem;">
-          <button class="btn btn-outline" id="surveyLoadBtn" type="button">load</button>
-        </div>
         <div id="surveyList" class="audit-list"></div>
       </div>
     </div>
@@ -466,8 +462,6 @@ $('#tabUsers').onclick = () => showTab('users');
 $('#tabAudit').onclick = () => showTab('audit');
 $('#tabSurveys').onclick = () => showTab('surveys');
 $('#tabSystem').onclick = () => showTab('system');
-$('#surveyLoadBtn').onclick = () => loadSurveys();
-$('#surveyUserFilter').addEventListener('keydown', e => { if (e.key === 'Enter') loadSurveys(); });
 
 $('#refreshBtn').onclick = () => {
   loadStats();
@@ -480,10 +474,8 @@ $('#refreshBtn').onclick = () => {
 
 /* ── SURVEYS ── */
 async function loadSurveys(){
-  const filterEl = $('#surveyUserFilter');
-  const userId = parseInt(filterEl && filterEl.value, 10) || 0;
   try {
-    const d = await api('list-surveys', { query: userId ? ('user=' + userId) : '' });
+    const d = await api('list-surveys');
     const rows = d.surveys || [];
     $('#surveyCount').textContent = (d.total || 0) + ' answers';
 
@@ -656,18 +648,7 @@ async function loadUserDetail(id){
             </div>
           `).join('')}
         </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">Subscriptions</div>
-        <div class="btn-row">
-          ${['premium','hoster','verified'].map(sid => {
-            const b = BADGES.find(x => x.id === sid) || { name: sid, req: '' };
-            const has = owned.has(sid);
-            return `<button class="btn ${has ? 'btn-success' : 'btn-outline'}" type="button" data-sub="${sid}" style="flex:1;justify-content:center;">${has ? 'revoke' : 'grant'} ${esc(b.name)}</button>`;
-          }).join('')}
-        </div>
-        <p style="font-size:0.66rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:10px;line-height:1.6;">// premium and verified: 1 nitro + 2 boosts · hoster: 1 nitro basic · granting notifies them</p>
+        <p style="font-size:0.66rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:10px;line-height:1.6;">// this is the only place to grant a subscription. premium and verified: 1 nitro + 2 boosts · hoster: 1 nitro basic · granting notifies them</p>
       </div>
 
       <div class="panel">
@@ -825,18 +806,6 @@ async function loadUserDetail(id){
           await api(has ? 'revoke-badge' : 'grant-badge', { body: { id, badge } });
           toast((has ? 'revoked' : 'granted') + ' ' + badge, 'ok');
           loadUserDetail(id); loadUsers($('#userSearch').value.trim());
-        } catch(e) { toast('failed: ' + e.message, 'err'); }
-      };
-    });
-
-    col.querySelectorAll('[data-sub]').forEach(btn => {
-      btn.onclick = async () => {
-        const badge = btn.dataset.sub;
-        const has = owned.has(badge);
-        try {
-          await api(has ? 'revoke-badge' : 'grant-badge', { body: { id, badge } });
-          toast((has ? 'revoked ' : 'granted ') + badge, 'ok');
-          loadUserDetail(id); loadUsers($('#userSearch').value.trim()); loadStats();
         } catch(e) { toast('failed: ' + e.message, 'err'); }
       };
     });

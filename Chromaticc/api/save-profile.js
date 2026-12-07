@@ -495,25 +495,19 @@ async function handleAdmin(req, res) {
       case 'list-surveys': {
         const limit = Math.min(parseInt(req.query.limit) || 100, 500);
         const offset = parseInt(req.query.offset) || 0;
-        const userId = parseInt(req.query.user) || 0;
-
-        const params = [];
-        const where = userId ? ' WHERE s.user_id = $1' : '';
-        if (userId) params.push(userId);
 
         const r = await pool.query(
           `SELECT s.id, s.user_id, s.rating, s.liked, s.feedback, s.interest, s.wants, s.created_at,
                   u.username, u.email, u.deleted_at IS NOT NULL AS deleted
              FROM surveys s
              LEFT JOIN users u ON u.id = s.user_id
-             ${where}
              ORDER BY s.created_at DESC
-             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-          [...params, limit, offset]
+             LIMIT $1 OFFSET $2`,
+          [limit, offset]
         ).catch(() => ({ rows: [] }));
 
         const totalR = await pool.query(
-          `SELECT COUNT(*)::int AS n FROM surveys s${where}`, params
+          'SELECT COUNT(*)::int AS n FROM surveys'
         ).catch(() => ({ rows: [{ n: 0 }] }));
 
         return res.status(200).json({ surveys: r.rows, total: totalR.rows[0]?.n || 0, limit, offset });

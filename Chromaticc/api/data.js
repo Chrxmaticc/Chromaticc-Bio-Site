@@ -287,6 +287,16 @@ async function viewCount(req, res) {
 // Public: profiles embed this widget for signed-out visitors, so there is no
 // session. Reads and writes are keyed by the profile owner's username, and
 // every field is capped so a stranger cannot grow the row without limit.
+
+/* profile_data.notify is the settings bag the dashboard writes. A missing key
+   means "on", so an account from before notifications existed still gets them. */
+function notifyAllows(profileData, key) {
+  let p = profileData;
+  if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = {}; } }
+  const n = p && typeof p === 'object' && p.notify && typeof p.notify === 'object' ? p.notify : null;
+  return !n || n[key] !== false;
+}
+
 async function guestbook(req, res) {
   if (req.method === 'GET') {
     const username = String((req.query && req.query.username) || '').trim();
@@ -329,10 +339,11 @@ async function guestbook(req, res) {
 
     try {
       const owner = await pool.query(
-        'SELECT id FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1)) AND deleted_at IS NULL LIMIT 1',
+        'SELECT id, profile_data FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1)) AND deleted_at IS NULL LIMIT 1',
         [username]
       );
       if (!owner.rows.length) return res.status(404).json({ message: 'No such user' });
+      const ownerRow = owner.rows[0];
 
       const r = await pool.query(
         `INSERT INTO guestbook (user_id, author, text)
@@ -341,12 +352,16 @@ async function guestbook(req, res) {
         [owner.rows[0].id, author, text]
       );
 
-      /* the owner should hear about it without sitting on the guestbook tab */
-      await pool.query(
-        `INSERT INTO notifications (user_id, kind, title, body, link)
-         VALUES ($1, 'guestbook', $2, $3, 'guests')`,
-        [owner.rows[0].id, author + ' signed your guestbook', text.slice(0, 140)]
-      ).catch(() => {});
+      /* the owner should hear about it without sitting on the guestbook tab —
+         unless they muted guestbook notes, in which case no row is written and
+         neither the inbox nor the corner popup ever sees it */
+      if (notifyAllows(ownerRow.profile_data, 'guestbook')) {
+        await pool.query(
+          `INSERT INTO notifications (user_id, kind, title, body, link)
+           VALUES ($1, 'guestbook', $2, $3, 'guests')`,
+          [ownerRow.id, author + ' signed your guestbook', text.slice(0, 140)]
+        ).catch(() => {});
+      }
 
       return res.status(200).json({ success: true, entry: r.rows[0] });
     } catch (err) {
@@ -758,8 +773,7 @@ export default async function handler(req, res) {
       case 'badges': return await badges(req, res);
       case 'view': return await viewCount(req, res);
       case 'guestbook': return await guestbook(req, res);
-      case 'notifications':
-      case 'notifications-read': return await notifications(req, res);
+      case 'notifications': return await notifications(req, res);
       case 'survey': return await survey(req, res);
       case 'pages': return await pages(req, res);
       case 'enrich': return await enrich(req, res);

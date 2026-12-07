@@ -57,10 +57,6 @@
       "destination": "/api/data?op=notifications"
     },
     {
-      "source": "/api/notifications-read",
-      "destination": "/api/data?op=notifications-read"
-    },
-    {
       "source": "/api/survey",
       "destination": "/api/data?op=survey"
     },

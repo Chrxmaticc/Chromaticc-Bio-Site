@@ -1454,9 +1454,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
       <div class="panel-head"><div><div class="panel-title">Footer</div></div></div>
       <div class="field-row"><span>show "made with chromaticc"</span><div class="switch" id="swPromo" data-toggle></div></div>
     </div>
-  </div>
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">Notifications</div><div class="panel-sub">// where the corner popup appears</div></div></div>
+      <div class="panel-head"><div><div class="panel-title">Notifications</div><div class="panel-sub">// popups, corner, guestbook notes</div></div></div>
       <div class="field-row"><span>corner popups</span><div class="switch on" id="swNotifyPop" data-toggle></div></div>
       <div class="field">
         <label>corner</label>
@@ -1468,12 +1467,9 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         </select>
       </div>
       <div class="field-row"><span>guestbook notes</span><div class="switch on" id="swNotifyGuest" data-toggle></div></div>
+      <p class="page-note">// off means new guestbook messages stop notifying you.</p>
       <button class="btn btn-outline btn-sm" id="notifySaveBtn" type="button" style="width:100%;justify-content:center;">save notification settings</button>
     </div>
-  </div>
-  <div class="panel">
-    <div class="panel-head"><div><div class="panel-title">Account</div></div></div>
-    <p class="page-note">// password, sessions and deleting the account live in <a href="#" data-goto="account" style="color:#fff;">account settings</a> now.</p>
   </div>
 </section>
 
@@ -5310,7 +5306,7 @@ function paintInbox(){
         row.classList.remove('unread');
         notifUnread = Math.max(0, notifUnread - 1);
         paintNotifCount();
-        apiFetch('/api/notifications-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: id }) }).catch(function(){});
+        apiFetch('/api/notifications', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: id }) }).catch(function(){});
       }
       var dest = row.dataset.link;
       if (dest && document.getElementById('view-' + dest)) switchView(dest);
@@ -5324,8 +5320,8 @@ function hideNotifPop(){
 function maybePopNotification(){
   var n = notifyPrefs();
   if (!n.popups) return;
-  var newest = null;
-  for (var i = 0; i < notifItems.length; i++) { if (!notifItems[i].read_at) { newest = notifItems[i]; break; } }
+  /* newest first, so the first unread one is the one worth popping */
+  var newest = notifItems.find(function(n){ return !n.read_at; });
   if (!newest || notifShown === newest.id) return;
   notifShown = newest.id;
   var el = $('#notifPop');
@@ -5400,7 +5396,7 @@ wireFeedback();
   };
   var all = $('#markAllReadBtn');
   if (all) all.onclick = async function(){
-    await apiFetch('/api/notifications-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) }).catch(function(){});
+    await apiFetch('/api/notifications', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) }).catch(function(){});
     await loadNotifications();
     showToast('all read');
   };
