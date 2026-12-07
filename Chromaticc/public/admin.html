@@ -146,6 +146,7 @@ input,select,textarea{font-family:inherit;}
 .badge-slot svg{display:block;margin:0 auto 6px;filter:drop-shadow(0 0 8px rgba(255,255,255,0.25));}
 .badge-slot .b-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0.02em;}
 .badge-slot .b-rarity{display:block;font-size:0.52rem;color:var(--muted);margin-top:3px;letter-spacing:0.08em;text-transform:uppercase;}
+.badge-slot .b-rarity.tier-req{text-transform:none;letter-spacing:0.02em;line-height:1.35;}
 
 .audit-list{display:flex;flex-direction:column;gap:4px;max-height:600px;overflow-y:auto;padding-right:4px;}
 .audit-row{display:flex;gap:12px;padding:11px 14px;border-radius:9px;background:rgba(255,255,255,0.02);border:1px solid var(--border);font-size:0.74rem;font-family:'JetBrains Mono',monospace;align-items:center;transition:all .15s;}
@@ -335,9 +336,9 @@ function badgeSvg(id, size){
 const BADGES = [
   { id:'bot', name:'Bot', rarity:'special' },
   { id:'member', name:'Member', rarity:'uncommon' },
-  { id:'premium', name:'Premium', rarity:'rare' },
-  { id:'hoster', name:'Content Hoster', rarity:'rare' },
-  { id:'verified', name:'Verified', rarity:'epic' },
+  { id:'premium', name:'Premium', rarity:'rare', req:'1 nitro + 2 boosts' },
+  { id:'hoster', name:'Content Hoster', rarity:'rare', req:'1 nitro basic' },
+  { id:'verified', name:'Verified', rarity:'epic', req:'1 nitro + 2 boosts' },
   { id:'discord-member', name:'Discord Member', rarity:'common' },
   { id:'coder', name:'Coder', rarity:'uncommon' },
   { id:'developer', name:'Developer', rarity:'uncommon' },
@@ -598,7 +599,7 @@ async function loadUserDetail(id){
             <div class="badge-slot ${owned.has(b.id) ? 'owned' : ''}" data-badge="${b.id}">
               ${badgeSvg(b.id, 36)}
               <span class="b-name">${esc(b.name)}</span>
-              <span class="b-rarity">${b.rarity}</span>
+              <span class="b-rarity${b.req ? ' tier-req' : ''}">${esc(b.req || b.rarity)}</span>
             </div>
           `).join('')}
         </div>
