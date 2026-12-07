@@ -260,6 +260,11 @@ async function handleAdmin(req, res) {
         const badgesR = await pool.query(
           `SELECT badge_id FROM user_badges WHERE user_id = $1`, [id]
         );
+        /* what they said about the site is part of the user, not a separate trip */
+        const surveysR = await pool.query(
+          `SELECT id, rating, liked, feedback, interest, wants, created_at
+             FROM surveys WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`, [id]
+        ).catch(() => ({ rows: [] }));
         const sessionsR = await pool.query(
           `SELECT created_at, expires_at, user_agent, ip FROM sessions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`, [id]
         ).catch(() => ({ rows: [] }));
@@ -278,6 +283,7 @@ async function handleAdmin(req, res) {
             widgetCount
           },
           badges: badgesR.rows.map(r => r.badge_id),
+          surveys: surveysR.rows,
           sessions: sessionsR.rows
         });
       }
@@ -370,6 +376,16 @@ async function handleAdmin(req, res) {
           `INSERT INTO user_badges (user_id, badge_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
           [id, badge]
         );
+        /* paying tiers are permissions someone waited for; say so */
+        const TIER = { premium: 'Premium', hoster: 'Content Hoster', verified: 'Verified' };
+        if (TIER[badge]) {
+          await pool.query(
+            `INSERT INTO notifications (user_id, kind, title, body, link)
+             VALUES ($1, 'badge', $2, $3, 'badges')`,
+            [id, 'You are now ' + TIER[badge], 'Granted by staff. It is on your page now.']
+          ).catch(() => {});
+        }
+
         await audit('grant-badge', id, { badge });
         return res.status(200).json({ ok: true });
       }
@@ -473,6 +489,34 @@ async function handleAdmin(req, res) {
         await pool.query('DELETE FROM profiles WHERE user_id = $1', [id]).catch(() => {});
         await audit('delete-user', id, { username: before.rows[0].username, soft: true });
         return res.status(200).json({ ok: true });
+      }
+
+      /* ─── SURVEY ANSWERS ─── */
+      case 'list-surveys': {
+        const limit = Math.min(parseInt(req.query.limit) || 100, 500);
+        const offset = parseInt(req.query.offset) || 0;
+        const userId = parseInt(req.query.user) || 0;
+
+        const params = [];
+        const where = userId ? ' WHERE s.user_id = $1' : '';
+        if (userId) params.push(userId);
+
+        const r = await pool.query(
+          `SELECT s.id, s.user_id, s.rating, s.liked, s.feedback, s.interest, s.wants, s.created_at,
+                  u.username, u.email, u.deleted_at IS NOT NULL AS deleted
+             FROM surveys s
+             LEFT JOIN users u ON u.id = s.user_id
+             ${where}
+             ORDER BY s.created_at DESC
+             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        ).catch(() => ({ rows: [] }));
+
+        const totalR = await pool.query(
+          `SELECT COUNT(*)::int AS n FROM surveys s${where}`, params
+        ).catch(() => ({ rows: [{ n: 0 }] }));
+
+        return res.status(200).json({ surveys: r.rows, total: totalR.rows[0]?.n || 0, limit, offset });
       }
 
       /* ─── STATS ─── */

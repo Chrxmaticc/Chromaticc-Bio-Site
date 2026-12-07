@@ -241,6 +241,29 @@ input,select,textarea{font-family:inherit;}
 .badge-card b{display:block;font-size:0.78rem;margin-bottom:4px;}
 .badge-card small{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;font-family:'JetBrains Mono',monospace;}
 .badge-card small.tier-req{text-transform:none;letter-spacing:0.02em;font-weight:600;line-height:1.35;display:block;}
+.notif-pop{position:fixed;z-index:9998;width:min(340px,calc(100vw - 28px));background:#0b0b0b;border:1px solid var(--border-strong);border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none;cursor:pointer;}
+.notif-pop.on{display:block;animation:notifIn .28s cubic-bezier(.22,1,.36,1);}
+.notif-pop[data-corner="bottom-right"]{right:18px;bottom:18px;}
+.notif-pop[data-corner="bottom-left"]{left:18px;bottom:18px;}
+.notif-pop[data-corner="top-right"]{right:18px;top:18px;}
+.notif-pop[data-corner="top-left"]{left:18px;top:18px;}
+@keyframes notifIn{from{opacity:0;transform:translateY(8px) scale(.98);}to{opacity:1;transform:none;}}
+.notif-pop b{display:block;font-size:0.82rem;margin-bottom:4px;}
+.notif-pop p{margin:0;font-size:0.76rem;color:var(--muted);line-height:1.45;}
+.notif-pop small{display:block;margin-top:8px;font:600 0.6rem/1 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+.inbox-list{display:flex;flex-direction:column;}
+.inbox-row{display:flex;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);align-items:flex-start;cursor:pointer;}
+.inbox-row:last-child{border-bottom:0;}
+.inbox-row.unread{background:rgba(255,255,255,.025);}
+.inbox-dot{width:7px;height:7px;border-radius:50%;background:#fff;margin-top:7px;flex:none;opacity:0;}
+.inbox-row.unread .inbox-dot{opacity:1;}
+.inbox-row b{display:block;font-size:0.82rem;margin-bottom:2px;}
+.inbox-row p{margin:0;font-size:0.76rem;color:var(--muted);}
+.inbox-row small{font:600 0.58rem/1 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;margin-left:auto;}
+.rate-row{display:flex;gap:8px;margin:10px 0 4px;}
+.rate-btn{width:46px;height:46px;border-radius:12px;border:1px solid var(--border);background:var(--fill-1);color:var(--muted);font:700 0.9rem/1 'JetBrains Mono',monospace;cursor:pointer;transition:.16s;}
+.rate-btn:hover{color:#fff;border-color:var(--border-strong);}
+.rate-btn.on{background:#fff;color:#000;border-color:#fff;}
 .badge-card .rarity-dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor;}
 .rarity-common{background:#b8b8b8;color:#b8b8b8;}
 .rarity-uncommon{background:#9e9e9e;color:#9e9e9e;}
@@ -901,6 +924,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 <div class="bg-grain"></div>
 <div class="spotlight"></div>
 <div class="scroll-progress" id="scrollProgress"></div>
+<div class="notif-pop" id="notifPop" data-corner="bottom-right" role="status" aria-live="polite"></div>
 
 <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Menu">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -911,6 +935,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
   <a href="/" class="sidebar-logo"><div class="sidebar-logo-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12.2 20.4 11 9.6l8.4 4.3"/><path d="M35.8 19.6 36.7 8.4 28 12.9"/><path d="M12.2 20c0-6.1 5.3-9.8 11.8-9.8S35.8 14 35.8 20c0 8.2-5 15-11.8 15s-11.8-6.8-11.8-15z"/><circle cx="19" cy="24" r="1.9" fill="currentColor" stroke="none"/><circle cx="30" cy="24.6" r="1.7" fill="currentColor" stroke="none"/></svg></div><span>Chromaticc</span></a>
   <div class="sidebar-section">MAIN</div>
   <div class="nav-item active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>home</span></div>
+  <div class="nav-item" data-view="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span>notifications</span><span class="nav-count" id="notifCount" style="display:none">0</span></div>
   <div class="nav-item" data-view="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>editor</span></div>
   <div class="nav-item" data-view="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a4 4 0 014-4h8a4 4 0 014 4v2"/></svg><span>profile</span></div>
   <div class="sidebar-section">INSIGHTS</div>
@@ -924,6 +949,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
   <div class="nav-item" data-view="seo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><span>seo</span></div>
   <div class="sidebar-section">ACCOUNT</div>
   <div class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>settings</span></div>
+  <div class="nav-item" data-view="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>account</span></div>
+  <div class="nav-item" data-view="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8M8 13h5"/></svg><span>feedback</span></div>
   <div class="nav-item" data-view="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>help</span></div>
   <div class="nav-item" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>logout</span></div>
   <div class="sidebar-card">
@@ -1428,8 +1455,76 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
       <div class="field-row"><span>show "made with chromaticc"</span><div class="switch" id="swPromo" data-toggle></div></div>
     </div>
   </div>
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">Notifications</div><div class="panel-sub">// where the corner popup appears</div></div></div>
+      <div class="field-row"><span>corner popups</span><div class="switch on" id="swNotifyPop" data-toggle></div></div>
+      <div class="field">
+        <label>corner</label>
+        <select id="notifyCorner">
+          <option value="bottom-right">bottom right</option>
+          <option value="bottom-left">bottom left</option>
+          <option value="top-right">top right</option>
+          <option value="top-left">top left</option>
+        </select>
+      </div>
+      <div class="field-row"><span>guestbook notes</span><div class="switch on" id="swNotifyGuest" data-toggle></div></div>
+      <button class="btn btn-outline btn-sm" id="notifySaveBtn" type="button" style="width:100%;justify-content:center;">save notification settings</button>
+    </div>
+  </div>
   <div class="panel">
     <div class="panel-head"><div><div class="panel-title">Account</div></div></div>
+    <p class="page-note">// password, sessions and deleting the account live in <a href="#" data-goto="account" style="color:#fff;">account settings</a> now.</p>
+  </div>
+</section>
+
+<!-- INBOX -->
+<section class="view" id="view-inbox">
+  <div class="page-header"><div><h1>Notifications</h1><p>// guestbook notes, badges, the occasional thing.</p></div><div class="header-actions"><button class="btn btn-outline" id="markAllReadBtn" type="button">mark all read</button></div></div>
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Inbox</div><div class="panel-sub" id="inboxSub">// loading…</div></div></div>
+    <div id="inboxList" class="inbox-list"><div class="empty">// loading…</div></div>
+  </div>
+</section>
+
+<!-- FEEDBACK -->
+<section class="view" id="view-feedback">
+  <div class="page-header"><div><h1>Feedback</h1><p>// one minute. staff actually reads this.</p></div></div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">How is it going?</div><div class="panel-sub">// 1 = rough, 5 = love it</div></div></div>
+      <div class="rate-row" id="rateRow">
+        <button class="rate-btn" data-rate="1" type="button" aria-label="1">1</button>
+        <button class="rate-btn" data-rate="2" type="button" aria-label="2">2</button>
+        <button class="rate-btn" data-rate="3" type="button" aria-label="3">3</button>
+        <button class="rate-btn" data-rate="4" type="button" aria-label="4">4</button>
+        <button class="rate-btn" data-rate="5" type="button" aria-label="5">5</button>
+      </div>
+      <div class="field"><label>what do you like?</label><input type="text" id="fbLiked" maxlength="500" placeholder="the editor, the badges, the fact it is free"></div>
+      <div class="field"><label>what should change?</label><textarea id="fbFeedback" rows="4" maxlength="2000" placeholder="be honest"></textarea></div>
+      <button class="btn btn-primary" id="fbSendBtn" type="button">send feedback</button>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">Want a subscription?</div><div class="panel-sub">// this puts you on the list</div></div></div>
+      <div class="field">
+        <label>which one</label>
+        <select id="fbInterest">
+          <option value="none">none, i am just here</option>
+          <option value="premium">premium — 1 nitro + 2 boosts</option>
+          <option value="hoster">content hoster — 1 nitro basic</option>
+          <option value="verified">verified — 1 nitro + 2 boosts</option>
+        </select>
+      </div>
+      <div class="field"><label>anything about it</label><textarea id="fbWants" rows="3" maxlength="500" placeholder="what you would use it for"></textarea></div>
+      <p class="page-note">// answering this is the fastest way to get one — staff sees it in admin.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ACCOUNT -->
+<section class="view" id="view-account">
+  <div class="page-header"><div><h1>Account</h1><p>// sign-in, password, the exit.</p></div></div>
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Sign in</div></div></div>
     <div class="grid-2" style="gap:14px;">
       <div>
         <div class="field"><label>username</label><input type="text" id="setUsername" readonly></div>
@@ -1437,7 +1532,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
         <button class="btn btn-outline" id="changePassBtn" type="button">update password</button>
       </div>
       <div>
-        <div class="field"><label>danger zone</label><p style="font-size:0.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:12px;">// deleting is permanent</p></div>
+        <div class="field"><label>danger zone</label><p style="font-size:0.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:12px;">// deleting removes the page and the name, and keeps the account on record</p></div>
         <button class="btn btn-danger" id="deleteAccountBtn" type="button">delete account</button>
         <button class="btn btn-outline" id="logoutAllBtn" type="button" style="margin-top:8px;">log out everywhere</button>
       </div>
@@ -5152,6 +5247,165 @@ function applyTemplate(key){
   });
 })();
 
+/* ═══ NOTIFICATIONS ═══ */
+/* prefs ride along in profile_data, so there is nothing new to migrate */
+var NOTIFY_DEFAULTS = { popups: true, corner: 'bottom-right', guestbook: true };
+var CORNERS = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+var notifItems = [];
+var notifUnread = 0;
+var notifShown = null;
+var notifTimer = null;
+var fbRating = 0;
+
+function notifyPrefs(){
+  if (!profileData.notify || typeof profileData.notify !== 'object') profileData.notify = {};
+  var n = profileData.notify;
+  if (typeof n.popups !== 'boolean') n.popups = NOTIFY_DEFAULTS.popups;
+  if (CORNERS.indexOf(n.corner) < 0) n.corner = NOTIFY_DEFAULTS.corner;
+  if (typeof n.guestbook !== 'boolean') n.guestbook = NOTIFY_DEFAULTS.guestbook;
+  return n;
+}
+function loadNotifyPrefs(){
+  var n = notifyPrefs();
+  var pop = $('#swNotifyPop');
+  if (pop) pop.classList.toggle('on', n.popups === true);
+  var guest = $('#swNotifyGuest');
+  if (guest) guest.classList.toggle('on', n.guestbook === true);
+  var corner = $('#notifyCorner');
+  if (corner) corner.value = n.corner;
+  var el = $('#notifPop');
+  if (el) el.dataset.corner = n.corner;
+}
+function shortAgo(d){
+  var s = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 1000));
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm';
+  if (s < 86400) return Math.floor(s / 3600) + 'h';
+  return Math.floor(s / 86400) + 'd';
+}
+function paintNotifCount(){
+  var el = $('#notifCount');
+  if (!el) return;
+  el.textContent = notifUnread;
+  el.style.display = notifUnread ? '' : 'none';
+}
+function paintInbox(){
+  var list = $('#inboxList');
+  if (!list) return;
+  var sub = $('#inboxSub');
+  if (sub) sub.textContent = notifItems.length ? ('// ' + notifUnread + ' unread') : '// nothing yet';
+  if (!notifItems.length) {
+    list.innerHTML = '<div class="empty" style="padding:14px 2px;">// nothing yet — your guestbook will tell you</div>';
+    return;
+  }
+  list.innerHTML = notifItems.map(function(n){
+    return '<div class="inbox-row ' + (n.read_at ? '' : 'unread') + '" data-notif="' + n.id + '" data-link="' + esc(n.link || '') + '">' +
+      '<span class="inbox-dot"></span><div><b>' + esc(n.title) + '</b><p>' + esc(n.body || '') + '</p></div>' +
+      '<small>' + shortAgo(n.created_at) + '</small></div>';
+  }).join('');
+  list.querySelectorAll('[data-notif]').forEach(function(row){
+    row.onclick = function(){
+      var id = Number(row.dataset.notif);
+      if (row.classList.contains('unread')) {
+        row.classList.remove('unread');
+        notifUnread = Math.max(0, notifUnread - 1);
+        paintNotifCount();
+        apiFetch('/api/notifications-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: id }) }).catch(function(){});
+      }
+      var dest = row.dataset.link;
+      if (dest && document.getElementById('view-' + dest)) switchView(dest);
+    };
+  });
+}
+function hideNotifPop(){
+  var el = $('#notifPop');
+  if (el) el.classList.remove('on');
+}
+function maybePopNotification(){
+  var n = notifyPrefs();
+  if (!n.popups) return;
+  var newest = null;
+  for (var i = 0; i < notifItems.length; i++) { if (!notifItems[i].read_at) { newest = notifItems[i]; break; } }
+  if (!newest || notifShown === newest.id) return;
+  notifShown = newest.id;
+  var el = $('#notifPop');
+  if (!el) return;
+  el.dataset.corner = n.corner;
+  el.innerHTML = '<b>' + esc(newest.title) + '</b><p>' + esc(newest.body || '') + '</p><small>click to open · ' + esc(n.corner.replace('-', ' ')) + '</small>';
+  el.classList.add('on');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(hideNotifPop, 7000);
+}
+async function loadNotifications(){
+  try {
+    var res = await apiFetch('/api/notifications');
+    if (!res.ok) return;
+    var d = await res.json().catch(function(){ return {}; });
+    notifItems = Array.isArray(d.items) ? d.items : [];
+    notifUnread = Number(d.unread) || 0;
+  } catch(e) { notifItems = []; notifUnread = 0; }
+  paintNotifCount();
+  paintInbox();
+  maybePopNotification();
+}
+
+/* feedback */
+function wireFeedback(){
+  var row = $('#rateRow');
+  if (row) row.querySelectorAll('.rate-btn').forEach(function(b){
+    b.onclick = function(){
+      fbRating = Number(b.dataset.rate) || 0;
+      row.querySelectorAll('.rate-btn').forEach(function(x){ x.classList.toggle('on', Number(x.dataset.rate) === fbRating); });
+    };
+  });
+  var send = $('#fbSendBtn');
+  if (send) send.onclick = async function(){
+    var payload = {
+      rating: fbRating,
+      liked: $('#fbLiked').value.trim(),
+      feedback: $('#fbFeedback').value.trim(),
+      interest: $('#fbInterest').value,
+      wants: $('#fbWants').value.trim()
+    };
+    if (!payload.rating && !payload.liked && !payload.feedback && !payload.wants) { showToast('say something first'); return; }
+    send.disabled = true;
+    var res = await apiFetch('/api/survey', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }).catch(function(){ return null; });
+    send.disabled = false;
+    if (!res || !res.ok) { showToast('feedback failed — try again'); return; }
+    $('#fbLiked').value = ''; $('#fbFeedback').value = ''; $('#fbWants').value = '';
+    $('#fbInterest').value = 'none';
+    fbRating = 0;
+    if (row) row.querySelectorAll('.rate-btn').forEach(function(x){ x.classList.remove('on'); });
+    showToast('thank you — staff can see it');
+  };
+}
+wireFeedback();
+
+(function wireNotifyControls(){
+  var el = $('#notifPop');
+  if (el) el.onclick = function(){ hideNotifPop(); switchView('inbox'); };
+  var save = $('#notifySaveBtn');
+  if (save) save.onclick = async function(){
+    var n = notifyPrefs();
+    n.popups = $('#swNotifyPop').classList.contains('on');
+    n.guestbook = $('#swNotifyGuest').classList.contains('on');
+    var pick = $('#notifyCorner').value;
+    n.corner = CORNERS.indexOf(pick) >= 0 ? pick : NOTIFY_DEFAULTS.corner;
+    markDirty();
+    var res = await postProfile();
+    if (await handleSaveProblem(res)) return;
+    loadNotifyPrefs();
+    markSaved();
+    showToast('notification settings saved');
+  };
+  var all = $('#markAllReadBtn');
+  if (all) all.onclick = async function(){
+    await apiFetch('/api/notifications-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) }).catch(function(){});
+    await loadNotifications();
+    showToast('all read');
+  };
+})();
+
 window._viewHooks = {
   editor: () => { renderCanvas(); syncPageChrome(); },
   pages: () => { syncPageChrome(); renderPages(); },
@@ -5161,7 +5415,8 @@ window._viewHooks = {
   badges: () => renderBadges(),
   templates: () => renderTemplates(),
   seo: () => loadSEO(),
-  settings: () => loadSettings()
+  inbox: () => loadNotifications(),
+  settings: () => { loadSettings(); loadNotifyPrefs(); }
 };
 
 $('#refreshBtn').onclick = () => loadEverything(true);
@@ -5196,6 +5451,10 @@ $('#refreshBtn').onclick = () => loadEverything(true);
   }
 
   await loadBadges();
+  loadNotifyPrefs();
+  loadNotifications();
+  /* one quiet poll is enough for a guestbook note to reach the corner */
+  setInterval(loadNotifications, 60_000);
   await loadLayout();
   loadProfile();
   loadSEO();

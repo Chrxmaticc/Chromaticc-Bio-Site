@@ -340,6 +340,14 @@ async function guestbook(req, res) {
          RETURNING author, text, created_at AS "createdAt"`,
         [owner.rows[0].id, author, text]
       );
+
+      /* the owner should hear about it without sitting on the guestbook tab */
+      await pool.query(
+        `INSERT INTO notifications (user_id, kind, title, body, link)
+         VALUES ($1, 'guestbook', $2, $3, 'guests')`,
+        [owner.rows[0].id, author + ' signed your guestbook', text.slice(0, 140)]
+      ).catch(() => {});
+
       return res.status(200).json({ success: true, entry: r.rows[0] });
     } catch (err) {
       console.error('[guestbook:write]', err.message);
@@ -348,6 +356,92 @@ async function guestbook(req, res) {
   }
 
   return res.status(405).json({ message: 'Method not allowed' });
+}
+
+/* ───────── notifications ───────── */
+// Signed in only: these rows are yours. The dashboard polls the list for the
+// unread count, so it stays one small query.
+async function notifications(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  try {
+    if (req.method === 'GET') {
+      const r = await pool.query(
+        `SELECT id, kind, title, body, link, read_at, created_at
+           FROM notifications
+          WHERE user_id = $1
+          ORDER BY created_at DESC
+          LIMIT 40`,
+        [session.user.id]
+      );
+      const unread = r.rows.filter(n => !n.read_at).length;
+      return res.status(200).json({ items: r.rows, unread });
+    }
+
+    if (req.method === 'POST') {
+      const body = req.body || {};
+      if (body.all === true) {
+        await pool.query(
+          'UPDATE notifications SET read_at = NOW() WHERE user_id = $1 AND read_at IS NULL',
+          [session.user.id]
+        );
+        return res.status(200).json({ ok: true, unread: 0 });
+      }
+      const id = parseInt(body.id, 10);
+      if (!id) return res.status(400).json({ message: 'id required' });
+      await pool.query(
+        'UPDATE notifications SET read_at = NOW() WHERE id = $1 AND user_id = $2',
+        [id, session.user.id]
+      );
+      return res.status(200).json({ ok: true });
+    }
+
+    return res.status(405).json({ message: 'Method not allowed' });
+  } catch (err) {
+    /* the table lands with setup-db.sh; until then an empty inbox is a fair
+       answer and the dashboard keeps working */
+    console.error('[notifications]', err.message);
+    return res.status(200).json({ items: [], unread: 0, unavailable: true });
+  }
+}
+
+/* ───────── feedback survey ───────── */
+const SURVEY_INTEREST = new Set(['none', 'premium', 'hoster', 'verified']);
+
+async function survey(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
+
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const pace = throttle('survey', String(session.user.id), 3, 10 * 60_000);
+  if (!pace.ok) return tooMany(res, pace, 'You already told us. Give it a few minutes.');
+
+  const body = req.body || {};
+  const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+  const rating = Math.max(0, Math.min(5, parseInt(body.rating, 10) || 0));
+  const liked = clean(body.liked, 500);
+  const feedback = clean(body.feedback, 2000);
+  const wants = clean(body.wants, 500);
+  const interest = SURVEY_INTEREST.has(String(body.interest)) ? String(body.interest) : 'none';
+
+  if (!rating && !liked && !feedback && !wants) {
+    return res.status(400).json({ message: 'Say something first.' });
+  }
+
+  try {
+    const r = await pool.query(
+      `INSERT INTO surveys (user_id, rating, liked, feedback, interest, wants)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id`,
+      [session.user.id, rating || null, liked || null, feedback || null, interest, wants || null]
+    );
+    return res.status(200).json({ ok: true, id: r.rows[0].id });
+  } catch (err) {
+    console.error('[survey]', err.message);
+    return res.status(503).json({ message: 'Surveys are not set up yet.', code: 'unavailable' });
+  }
 }
 
 /* ───────── pages: the hourly rotation ───────── */
@@ -664,6 +758,9 @@ export default async function handler(req, res) {
       case 'badges': return await badges(req, res);
       case 'view': return await viewCount(req, res);
       case 'guestbook': return await guestbook(req, res);
+      case 'notifications':
+      case 'notifications-read': return await notifications(req, res);
+      case 'survey': return await survey(req, res);
       case 'pages': return await pages(req, res);
       case 'enrich': return await enrich(req, res);
       default: return res.status(404).json({ message: 'Unknown data operation' });

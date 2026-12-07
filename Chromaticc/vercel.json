@@ -53,6 +53,18 @@
       "destination": "/api/data?op=pages"
     },
     {
+      "source": "/api/notifications",
+      "destination": "/api/data?op=notifications"
+    },
+    {
+      "source": "/api/notifications-read",
+      "destination": "/api/data?op=notifications-read"
+    },
+    {
+      "source": "/api/survey",
+      "destination": "/api/data?op=survey"
+    },
+    {
       "source": "/f/:id",
       "destination": "/api/upload?f=:id"
     },

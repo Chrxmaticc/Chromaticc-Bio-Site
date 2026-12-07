@@ -112,6 +112,43 @@ CREATE INDEX IF NOT EXISTS host_files_live_idx
 CREATE INDEX IF NOT EXISTS host_files_hash_idx
   ON host_files (hash);
 
+-- Something worth telling someone about: a guestbook note, a badge, a reply.
+-- The dashboard polls the unread ones for the corner popup.
+CREATE TABLE IF NOT EXISTS notifications (
+  id         bigserial PRIMARY KEY,
+  user_id    bigint NOT NULL,
+  kind       text NOT NULL,             -- guestbook | badge | system
+  title      text NOT NULL,
+  body       text,
+  link       text,                      -- a dashboard view name
+  read_at    timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_idx
+  ON notifications (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_unread_idx
+  ON notifications (user_id, created_at DESC)
+  WHERE read_at IS NULL;
+
+-- The feedback survey. interest is which subscription they asked about, so the
+-- answers double as a waiting list.
+CREATE TABLE IF NOT EXISTS surveys (
+  id         bigserial PRIMARY KEY,
+  user_id    bigint NOT NULL,
+  rating     smallint,                  -- 1..5, how it is going
+  liked      text,                      -- what they like
+  feedback   text,                      -- free text
+  interest   text,                      -- none | premium | hoster | verified
+  wants      text,                      -- what they would want
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS surveys_user_idx
+  ON surveys (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS surveys_created_idx
+  ON surveys (created_at DESC);
+
 -- Soft delete: the users row stays after an account is deleted, so the account
 -- can still be found. deleted_username keeps the name even after it is reused.
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
