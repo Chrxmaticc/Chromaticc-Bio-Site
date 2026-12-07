@@ -157,6 +157,30 @@ export function ensureUserSchema() {
           ON host_files (user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS host_files_hash_idx
           ON host_files (hash);
+        /* bytes live in our own database now; the column says which rows still
+           point at the old blob store so both kinds keep resolving */
+        ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS storage text NOT NULL DEFAULT 'blob';
+
+        /* An upload in progress: the id here is the file id it will get, so a
+           custom link is reserved before the first byte is sent. */
+        CREATE TABLE IF NOT EXISTS host_uploads (
+          id         text PRIMARY KEY,
+          user_id    bigint NOT NULL,
+          size       bigint NOT NULL,
+          slug       text,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS host_uploads_user_idx
+          ON host_uploads (user_id, created_at DESC);
+
+        /* One row per 3 MB slice. 3 MB is under the 4.5 MB request cap that a
+           serverless function enforces, which is why this exists at all. */
+        CREATE TABLE IF NOT EXISTS host_chunks (
+          id         text NOT NULL,
+          idx        integer NOT NULL,
+          bytes      bytea NOT NULL,
+          PRIMARY KEY (id, idx)
+        );
 
         /* Pastes: the text side of the file host, for content hosters. */
         CREATE TABLE IF NOT EXISTS pastes (
@@ -187,10 +211,14 @@ export function ensureUserSchema() {
    ceilings — a page that promised a petabyte and then refused a 30 MB clip
    would be worse than one that is honest about 25 GB. */
 export const HOST_TIERS = {
-  free:    { key: 'free',    label: 'Free',           perDay: 20,  storage: 100 * 1024 * 1024,       pastes: 0,   vanity: false, expiry: false },
-  premium: { key: 'premium', label: 'Premium',        perDay: 60,  storage: 2 * 1024 * 1024 * 1024,  pastes: 0,   vanity: true,  expiry: false },
-  hoster:  { key: 'hoster',  label: 'Content Hoster', perDay: 250, storage: 25 * 1024 * 1024 * 1024, pastes: 500, vanity: true,  expiry: true },
+  free:    { key: 'free',    label: 'Free',           perDay: 20,  storage: 500 * 1024 * 1024,       maxFile: 50 * 1024 * 1024,  pastes: 0,   vanity: false, expiry: false },
+  premium: { key: 'premium', label: 'Premium',        perDay: 60,  storage: 5 * 1024 * 1024 * 1024,  maxFile: 50 * 1024 * 1024,  pastes: 0,   vanity: true,  expiry: false },
+  hoster:  { key: 'hoster',  label: 'Content Hoster', perDay: 250, storage: 50 * 1024 * 1024 * 1024, maxFile: 200 * 1024 * 1024, pastes: 500, vanity: true,  expiry: true },
 };
+
+/* 3 MB: under the 4.5 MB body cap a serverless function enforces, with room
+   for multipart framing. Both the uploader and the streamer use it. */
+export const HOST_CHUNK_BYTES = 3 * 1024 * 1024;
 
 export async function hostTier(userId) {
   try {

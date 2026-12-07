@@ -3,7 +3,10 @@
 // Two upload surfaces, one file (the API is capped at seven files):
 //
 //   1. /api/upload            media for a page. Signed in. Scanned. Blob URL back.
-//   2. /api/upload?host=1     the content host. Signed in. Scanned. /f/<id> back.
+//   2. /api/upload?host=1     the content host, in slices (init, chunk, finish)
+//                             because a function body stops at 4.5 MB. Bytes
+//                             live in our own database and stream back out at
+//                             /f/<id>, so no blob store is involved.
 //
 // and one read surface:
 //
@@ -13,14 +16,14 @@
 // reaches blob storage: the temp file is deleted and only a hash + metadata row
 // is kept.
 
-import { put, del } from '@vercel/blob';
+import { put } from '@vercel/blob';
 import formidable from 'formidable';
 import crypto from 'crypto';
 import fs from 'fs';
 import {
   pool,
   getSession, scanUpload, recordEvent, clientIp, throttle, tooMany,
-  banState, banResponse, hostTier,
+  banState, banResponse, hostTier, HOST_CHUNK_BYTES,
   BLOCK, REVIEW, ALLOW, IMAGE_SCAN_LIMIT, VIDEO_SCAN_LIMIT
 } from './_lib.js';
 
@@ -66,16 +69,6 @@ const HOST_TYPES = {
   'audio/flac': '.flac',
   'audio/mp4':  '.m4a',
 };
-const HOST_MAX_AUDIO = 25 * 1024 * 1024;
-
-/* Words that must never become a short link: they either shadow a real path or
-   they are the kind of link someone would forge to look official. */
-const HOST_RESERVED = new Set([
-  'api', 'www', 'admin', 'dashboard', 'account', 'accounts', 'report', 'host',
-  'p', 'f', 'login', 'signup', 'logout', 'terms', 'privacy', 'support',
-  'moderation', 'staff', 'chromaticc', 'index', 'help', 'new', 'edit', 'delete',
-  'static', 'assets', 'cdn', 'files', 'file', 'paste', 'pastes'
-]);
 
 function sniffType(buf) {
   const at = (o, n) => buf.subarray(o, o + n).toString('latin1');
@@ -113,67 +106,274 @@ function publicOrigin(req) {
   if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) return '';
   return safeProto + '://' + host;
 }
+/* ── the file host, hosted by us ────────────────────────────────
+   Vercel functions cap a request body at 4.5 MB, so "50 MB uploads" through
+   one POST was never true. The browser now sends 3 MB slices, each its own
+   request, and the bytes land in our own Postgres in a host_chunks table.
+   Downloads stream back out of the same table: a streaming response has no
+   4.5 MB cap, so a 50 MB file works in both directions without a blob store.
 
-/* ═══════════════════════════════════════════════════════
-   CONTENT HOST
-   ═══════════════════════════════════════════════════════ */
-async function handleHostUpload(req, res) {
+   The link still resolves through the database, so a takedown still works
+   whether the bytes are ours or an old blob's. */
+const HOST_RESERVED = new Set([
+  'api', 'www', 'admin', 'dashboard', 'account', 'accounts', 'report', 'host',
+  'p', 'f', 'login', 'signup', 'logout', 'terms', 'privacy', 'support',
+  'moderation', 'staff', 'chromaticc', 'index', 'help', 'new', 'edit', 'delete',
+  'static', 'assets', 'cdn', 'files', 'file', 'paste', 'pastes'
+]);
+
+function fmtBytes(n) {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let v = Number(n) || 0;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return (i ? v.toFixed(v < 10 ? 1 : 0) : v) + ' ' + units[i];
+}
+
+function fileIdOk(id) {
+  return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(String(id || ''));
+}
+
+/* a body we read ourselves: the parser is off for this whole file so a chunk
+   can arrive as raw bytes */
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const parts = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        const err = new Error('too large');
+        err.code = 'too-large';
+        reject(err);
+        req.destroy();
+        return;
+      }
+      parts.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(parts)));
+    req.on('error', reject);
+  });
+}
+
+async function jsonBody(req, limit) {
+  const raw = await readBody(req, limit || 64 * 1024);
+  if (!raw.length) return {};
+  return JSON.parse(raw.toString('utf8'));
+}
+
+async function dropUpload(id) {
+  await pool.query('DELETE FROM host_chunks WHERE id = $1', [id]).catch(() => {});
+  await pool.query('DELETE FROM host_uploads WHERE id = $1', [id]).catch(() => {});
+}
+
+/* an abandoned upload must not hold storage forever */
+async function pruneUploads(userId) {
+  await pool.query(
+    `DELETE FROM host_chunks WHERE id IN (
+       SELECT id FROM host_uploads
+        WHERE user_id = $1 AND created_at < NOW() - INTERVAL '1 hour')`,
+    [userId]
+  ).catch(() => {});
+  await pool.query(
+    `DELETE FROM host_uploads WHERE user_id = $1 AND created_at < NOW() - INTERVAL '1 hour'`,
+    [userId]
+  ).catch(() => {});
+}
+
+async function hostQuota(userId, tier) {
+  const usage = await pool.query(
+    `SELECT COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS today,
+            COALESCE(SUM(bytes), 0)::bigint AS used
+       FROM host_files
+      WHERE user_id = $1 AND status <> 'deleted'`,
+    [userId]
+  );
+  return { today: Number(usage.rows[0].today) || 0, used: Number(usage.rows[0].used) || 0 };
+}
+
+/* ── 1. reserve: check the tier, pick the link, hand back the slice size ── */
+async function hostInit(req, res) {
   if (process.env.HOSTING_DISABLED === '1') {
     return res.status(503).json({ error: 'The file host is paused right now.', code: 'paused' });
   }
 
-  /* Anonymous hosting is how a file host becomes someone else's problem.
-     An account is free and takes a minute; abuse has to be attributable. */
+  const session = await getSession(req).catch(() => null);
+  if (!session) return res.status(401).json({ error: 'Sign in to upload files.', code: 'auth' });
+  const ban = banState(session.user);
+  if (ban) return banResponse(res, ban);
+  const userId = session.user.id;
+  const tier = await hostTier(userId);
+
+  let body;
+  try { body = await jsonBody(req); }
+  catch (e) { return res.status(400).json({ error: 'That is not a valid request.', code: 'protocol' }); }
+
+  const size = Math.floor(Number(body.size) || 0);
+  if (!size) return res.status(400).json({ error: 'That file is empty.', code: 'empty' });
+  if (size > tier.maxFile) {
+    return res.status(413).json({
+      error: 'Files are capped at ' + fmtBytes(tier.maxFile) + ' on ' + tier.label + '.',
+      code: 'too-large'
+    });
+  }
+
+  let quota;
+  try {
+    quota = await hostQuota(userId, tier);
+    await pruneUploads(userId);
+  } catch (err) {
+    console.error('[host] quota check failed:', err.message);
+    return res.status(503).json({ error: 'The file host is not set up yet.', code: 'host-unavailable' });
+  }
+  if (quota.today >= tier.perDay) {
+    return res.status(429).json({
+      error: 'That is ' + tier.perDay + ' files in a day on ' + tier.label + '. Try again tomorrow.',
+      code: 'quota'
+    });
+  }
+  if (quota.used + size > tier.storage) {
+    return res.status(413).json({
+      error: 'That would pass the ' + fmtBytes(tier.storage) + ' the ' + tier.label + ' tier gets. Delete a file first.',
+      code: 'storage'
+    });
+  }
+
+  /* the final id is decided here, so a custom link is reserved before the
+     first byte is sent and two people cannot both take it */
+  let id = crypto.randomBytes(7).toString('hex');
+  const wanted = String(body.slug || '').trim().toLowerCase();
+  if (wanted) {
+    if (!tier.vanity) {
+      return res.status(403).json({ error: 'Custom links are a premium feature.', code: 'tier' });
+    }
+    if (!fileIdOk(wanted)) {
+      return res.status(400).json({ error: 'Links are 3-24 characters: letters, numbers, - or _.', code: 'slug' });
+    }
+    if (HOST_RESERVED.has(wanted)) {
+      return res.status(409).json({ error: 'That word is not available as a link.', code: 'slug' });
+    }
+    const taken = await pool.query(
+      'SELECT 1 FROM host_files WHERE id = $1 UNION SELECT 1 FROM host_uploads WHERE id = $1 LIMIT 1',
+      [wanted]
+    );
+    if (taken.rows[0]) return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
+    id = wanted;
+  }
+
+  try {
+    await pool.query(
+      'INSERT INTO host_uploads (id, user_id, size, slug) VALUES ($1,$2,$3,$4)',
+      [id, userId, size, wanted || null]
+    );
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
+    console.error('[host:init]', err.message);
+    return res.status(503).json({ error: 'The file host is not available right now.', code: 'host-unavailable' });
+  }
+
+  return res.status(201).json({
+    ok: true,
+    id,
+    chunkSize: HOST_CHUNK_BYTES,
+    chunks: Math.ceil(size / HOST_CHUNK_BYTES)
+  });
+}
+
+/* ── 2. one slice, straight into the database ── */
+async function hostChunk(req, res) {
+  const session = await getSession(req).catch(() => null);
+  if (!session) return res.status(401).json({ error: 'Sign in to upload files.', code: 'auth' });
+  const ban = banState(session.user);
+  if (ban) return banResponse(res, ban);
+
+  const uid = String(req.query.uid || '').trim().toLowerCase();
+  const idx = parseInt(req.query.chunk, 10);
+  if (!fileIdOk(uid) || !Number.isInteger(idx) || idx < 0 || idx > 2000) {
+    return res.status(400).json({ error: 'That is not a chunk.', code: 'protocol' });
+  }
+
+  let row;
+  try {
+    const r = await pool.query(
+      'SELECT size FROM host_uploads WHERE id = $1 AND user_id = $2 LIMIT 1',
+      [uid, session.user.id]
+    );
+    row = r.rows[0];
+  } catch (err) {
+    console.error('[host:chunk]', err.message);
+    return res.status(503).json({ error: 'The file host is not available right now.', code: 'host-unavailable' });
+  }
+  if (!row) return res.status(404).json({ error: 'That upload expired. Start again.', code: 'expired' });
+
+  let buf;
+  try {
+    buf = await readBody(req, HOST_CHUNK_BYTES + 1024);
+  } catch (err) {
+    return res.status(413).json({ error: 'That slice was too large.', code: 'too-large' });
+  }
+  if (!buf.length) return res.status(400).json({ error: 'Empty slice.', code: 'empty' });
+
+  try {
+    await pool.query(
+      `INSERT INTO host_chunks (id, idx, bytes) VALUES ($1,$2,$3)
+       ON CONFLICT (id, idx) DO UPDATE SET bytes = EXCLUDED.bytes`,
+      [uid, idx, buf]
+    );
+    const n = await pool.query('SELECT COUNT(*)::int AS n FROM host_chunks WHERE id = $1', [uid]);
+    return res.status(200).json({ ok: true, got: n.rows[0].n });
+  } catch (err) {
+    console.error('[host:chunk] write failed:', err.message);
+    return res.status(503).json({ error: 'That slice did not save. Try again.', code: 'unavailable' });
+  }
+}
+
+/* ── 3. assemble, scan, publish ── */
+async function hostFinish(req, res) {
   const session = await getSession(req).catch(() => null);
   if (!session) return res.status(401).json({ error: 'Sign in to upload files.', code: 'auth' });
   const ban = banState(session.user);
   if (ban) return banResponse(res, ban);
   const userId = session.user.id;
 
-  const burst = throttle('host-burst', String(userId) + '|' + clientIp(req), 1, 5000);
-  if (!burst.ok) return tooMany(res, burst, 'One file at a time, please.');
+  let body;
+  try { body = await jsonBody(req); }
+  catch (e) { return res.status(400).json({ error: 'That is not a valid request.', code: 'protocol' }); }
 
-  const tier = await hostTier(userId);
-  let usedBytes = 0;
+  const uid = String(body.uid || '').trim().toLowerCase();
+  if (!fileIdOk(uid)) return res.status(400).json({ error: 'That is not an upload.', code: 'protocol' });
 
+  let pending;
   try {
-    /* authoritative quota lives in the database, not in one lambda's memory */
-    const usage = await pool.query(
-      `SELECT COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS today,
-              COALESCE(SUM(bytes), 0)::bigint AS used
-         FROM host_files
-        WHERE user_id = $1 AND status <> 'deleted'`,
-      [userId]
+    const r = await pool.query(
+      'SELECT size, slug FROM host_uploads WHERE id = $1 AND user_id = $2 LIMIT 1',
+      [uid, userId]
     );
-    if (usage.rows[0].today >= tier.perDay) {
-      return res.status(429).json({
-        error: 'That is ' + tier.perDay + ' files in a day on ' + tier.label + '. Try again tomorrow.',
-        code: 'quota'
-      });
-    }
-    usedBytes = Number(usage.rows[0].used) || 0;
+    pending = r.rows[0];
   } catch (err) {
-    console.error('[host] quota check failed:', err.message);
-    return res.status(503).json({ error: 'The file host is not set up yet.', code: 'host-unavailable' });
+    console.error('[host:finish]', err.message);
+    return res.status(503).json({ error: 'The file host is not available right now.', code: 'host-unavailable' });
   }
+  if (!pending) return res.status(404).json({ error: 'That upload expired. Start again.', code: 'expired' });
 
-  const form = formidable({ multiples: false, maxFileSize: HOST_MAX_AUDIO + 1024 * 1024 });
-  let tempPath = null;
+  const expected = Number(pending.size) || 0;
 
   try {
-    const [fields, files] = await form.parse(req);
-    const file = files.file?.[0];
-    if (!file) return res.status(400).json({ error: 'No file uploaded', code: 'empty' });
-    tempPath = file.filepath;
+    const chunks = await pool.query(
+      'SELECT bytes FROM host_chunks WHERE id = $1 ORDER BY idx',
+      [uid]
+    );
+    const buffer = Buffer.concat(chunks.rows.map(r2 => Buffer.from(r2.bytes)));
+    if (!buffer.length || buffer.length !== expected) {
+      await dropUpload(uid);
+      return res.status(400).json({ error: 'The upload arrived incomplete. Try again.', code: 'incomplete' });
+    }
 
-    const buffer = fs.readFileSync(file.filepath);
-    const claimed = String(file.mimetype || 'application/octet-stream');
-    const originalName = file.originalFilename || file.newFilename || 'file';
-
-    if (!buffer.length) return res.status(400).json({ error: 'That file is empty.', code: 'empty' });
+    const originalName = String(pending.slug || uid);
 
     const bad = dangerousKind(buffer);
     if (bad) {
+      await dropUpload(uid);
       const why = bad === 'markup' ? 'Web pages and SVG are not accepted — they can run code from our domain.'
         : bad === 'archive' ? 'Archives are not accepted. Upload the files one at a time.'
         : bad === 'document' ? 'PDFs are not accepted.'
@@ -183,147 +383,88 @@ async function handleHostUpload(req, res) {
 
     const type = sniffType(buffer);
     if (!type || !HOST_TYPES[type]) {
+      await dropUpload(uid);
       return res.status(415).json({
         error: 'Only PNG, JPEG, GIF, WebP, MP3, OGG, WAV, FLAC and M4A can be hosted. Video cannot be scanned, so it is not accepted.',
         code: 'type'
       });
     }
-    /* the declared type is allowed to be wrong, but not allowed to disagree
-       about whether this is an image or a sound */
-    if (claimed !== type && claimed.split('/')[0] !== type.split('/')[0]) {
-      return res.status(415).json({ error: 'That file is not what it says it is.', code: 'mismatch' });
-    }
 
     const isImage = type.startsWith('image/');
-    const cap = isImage ? IMAGE_SCAN_LIMIT : HOST_MAX_AUDIO;
-    if (buffer.length > cap) {
+    if (isImage && buffer.length > IMAGE_SCAN_LIMIT) {
+      await dropUpload(uid);
       return res.status(413).json({
-        error: isImage
-          ? 'Images are capped at 12 MB — past that they cannot be scanned.'
-          : 'Audio is capped at 25 MB.',
+        error: 'Images are capped at 12 MB — past that the scanner cannot read them, and storing what was never read is the hole this host closes.',
         code: 'too-large'
       });
     }
 
-    /* the tier's total ceiling, checked on the real byte count */
-    if (usedBytes + buffer.length > tier.storage) {
-      return res.status(413).json({
-        error: 'That would pass the ' + (tier.storage / (1024 * 1024 * 1024)).toFixed(0) +
-          ' GB the ' + tier.label + ' tier gets. Delete a file first.',
-        code: 'storage'
-      });
-    }
-
-    /* ── moderation, identical gate to a page upload ── */
-    let verdictId = null;
     let verdict = 'allow';
     let fileHash = null;
     if (isImage) {
       const scan = await scanUpload({ buffer, mimetype: type, filename: originalName, userId, page: null });
-
       if (scan.verdict === BLOCK) {
+        await dropUpload(uid);
         return res.status(422).json({ error: 'That file was refused by automated moderation.', code: 'rejected' });
       }
-      /* A scan that did not happen is not a pass. The page uploader allows an
-         unscanned file when moderation is unconfigured because a broken avatar
-         is not a public hazard; a public file host is, so this fails closed. */
+      /* a scan that did not happen is not a pass */
       if (scan.unscanned || /^provider-error/.test(String(scan.reason || ''))) {
-        return res.status(422).json({
-          error: 'That image could not be scanned, so it was not stored.',
-          code: 'unscanned'
-        });
+        await dropUpload(uid);
+        return res.status(422).json({ error: 'That image could not be scanned, so it was not stored.', code: 'unscanned' });
       }
       verdict = scan.verdict;
       fileHash = scan.hash || null;
       res.setHeader('X-Moderation', verdict);
     } else {
-      /* sound cannot carry an image; still on the record */
-      verdictId = await recordEvent({
+      await recordEvent({
         hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
         provider: 'none', mimetype: type, bytes: buffer.length, userId, page: null
       });
     }
 
-    /* a random link by default; premium and hoster may name their own */
-    let id = crypto.randomBytes(7).toString('hex');             // 14 hex chars
-    /* formidable hands fields back as arrays in v3 and as strings earlier */
-    const slugField = fields && fields.slug;
-    const wanted = String(Array.isArray(slugField) ? (slugField[0] || '') : (slugField || '')).trim().toLowerCase();
-    if (wanted) {
-      if (!tier.vanity) {
-        return res.status(403).json({ error: 'Custom links are a premium feature.', code: 'tier' });
-      }
-      if (!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(wanted)) {
-        return res.status(400).json({ error: 'Links are 3–24 characters: letters, numbers, - or _.', code: 'slug' });
-      }
-      if (HOST_RESERVED.has(wanted)) {
-        return res.status(409).json({ error: 'That word is not available as a link.', code: 'slug' });
-      }
-      const taken = await pool.query('SELECT 1 FROM host_files WHERE id = $1 LIMIT 1', [wanted]);
-      if (taken.rows[0]) {
-        return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
-      }
-      id = wanted;
-    }
-
-    const safeName = 'host-' + id + HOST_TYPES[type];
-    const blob = await put(safeName, buffer, {
-      access: 'public',
-      contentType: type,          // ours, from the bytes — never the client's
-      addRandomSuffix: true,
-    });
-
     const ipHash = crypto.createHash('sha256')
       .update(clientIp(req) + '|' + (process.env.REPORT_SALT || 'chromaticc'))
       .digest('hex').slice(0, 16);
 
-    try {
-      await pool.query(
-        `INSERT INTO host_files (id, user_id, url, hash, mimetype, bytes, verdict, status, ip_hash)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'live',$8)`,
-        [id, userId, blob.url, fileHash, type, buffer.length, verdict, ipHash]
-      );
-    } catch (err) {
-      /* two people picked the same custom link at the same moment */
-      if (err.code === '23505') {
-        await del(blob.url).catch(() => {});
-        return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
-      }
-      throw err;
-    }
+    await pool.query(
+      `INSERT INTO host_files (id, user_id, url, hash, mimetype, bytes, verdict, status, ip_hash, storage)
+       VALUES ($1,$2,'',$3,$4,$5,$6,'live',$7,'db')`,
+      [uid, userId, fileHash, type, buffer.length, verdict, ipHash]
+    );
+    await pool.query('DELETE FROM host_uploads WHERE id = $1', [uid]).catch(() => {});
 
     const origin = publicOrigin(req);
     return res.status(201).json({
       ok: true,
-      id,
-      url: (origin || '') + '/f/' + id,
+      id: uid,
+      url: (origin || '') + '/f/' + uid,
       mimetype: type,
       bytes: buffer.length,
-      moderation: verdict,
+      moderation: verdict
     });
   } catch (err) {
-    console.error('[host] error:', err.message);
-    return res.status(500).json({ error: 'Upload failed.' });
-  } finally {
-    if (tempPath) {
-      try { fs.unlinkSync(tempPath); } catch (_) { /* already gone */ }
+    console.error('[host:finish] error:', err.message);
+    if (err.code === '23505') {
+      await dropUpload(uid);
+      return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
     }
+    return res.status(500).json({ error: 'Upload failed.' });
   }
 }
 
-/* GET /f/<id> — the shortlink. Resolving through the database is the whole
-   point: the link is the kill switch. A blocked row stops serving even though
-   the blob still exists, so a takedown does not depend on finding the blob. */
+/* ── GET /f/<id> — the shortlink, and now the bytes too ── */
 async function resolveHostFile(req, res) {
   const id = String(req.query.f || '').trim().toLowerCase();
-  /* random ids are 14 hex chars; custom links are 3–24 of [a-z0-9_-] */
-  if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id)) {
+  if (!fileIdOk(id)) {
     return res.status(400).json({ error: 'That is not a file link.' });
   }
 
   let row;
   try {
-    const r = await pool.query('SELECT url, status FROM host_files WHERE id = $1 LIMIT 1', [id]);
+    const r = await pool.query(
+      'SELECT url, status, storage, mimetype, bytes FROM host_files WHERE id = $1 LIMIT 1',
+      [id]
+    );
     row = r.rows[0];
   } catch (err) {
     console.error('[host] resolve failed:', err.message);
@@ -336,11 +477,65 @@ async function resolveHostFile(req, res) {
   }
   if (row.status !== 'live') return res.status(404).json({ error: 'No such file.' });
 
-  /* no-store: a cached redirect would outlive a takedown */
+  /* no-store: a cached redirect (or a cached body) would outlive a takedown */
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.statusCode = 302;
-  res.setHeader('Location', row.url);
+
+  /* rows from before the move still point at blob storage */
+  if (row.storage !== 'db') {
+    res.statusCode = 302;
+    res.setHeader('Location', row.url);
+    return res.end();
+  }
+
+  const total = Number(row.bytes) || 0;
+  const type = row.mimetype || 'application/octet-stream';
+  let start = 0;
+  let end = total - 1;
+  let status = 200;
+
+  const range = String(req.headers.range || '');
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (m && total > 0) {
+    if (m[1] === '' && m[2] !== '') {
+      start = Math.max(0, total - Number(m[2]));
+    } else {
+      start = Number(m[1] || 0);
+      if (m[2] !== '') end = Math.min(Number(m[2]), total - 1);
+    }
+    if (!(start >= 0 && start < total && end >= start)) {
+      res.statusCode = 416;
+      res.setHeader('Content-Range', 'bytes */' + total);
+      return res.end();
+    }
+    status = 206;
+  }
+
+  res.statusCode = status;
+  res.setHeader('Content-Type', type);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Content-Length', String(Math.max(0, end - start + 1)));
+  if (status === 206) res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + total);
+
+  /* only the slices the range touches are read out of the database */
+  try {
+    const firstIdx = Math.floor(start / HOST_CHUNK_BYTES);
+    const lastIdx = Math.floor(end / HOST_CHUNK_BYTES);
+    for (let idx = firstIdx; idx <= lastIdx; idx++) {
+      const r = await pool.query('SELECT bytes FROM host_chunks WHERE id = $1 AND idx = $2', [id, idx]);
+      if (!r.rows[0]) break;
+      let buf = Buffer.from(r.rows[0].bytes);
+      const base = idx * HOST_CHUNK_BYTES;
+      if (base < start || base + buf.length - 1 > end) {
+        buf = buf.subarray(Math.max(0, start - base), Math.min(buf.length, end - base + 1));
+      }
+      if (!res.write(buf)) {
+        await new Promise(resolve => res.once('drain', resolve));
+      }
+    }
+  } catch (err) {
+    console.error('[host:stream]', err.message);
+  }
   return res.end();
 }
 
@@ -461,6 +656,14 @@ export default async function handler(req, res) {
   if (req.method === 'GET') return resolveHostFile(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  if (String(req.query.host || '') === '1') return handleHostUpload(req, res);
+  if (String(req.query.host || '') === '1') {
+    if (req.query.init) return hostInit(req, res);
+    if (req.query.chunk !== undefined) return hostChunk(req, res);
+    if (req.query.finish) return hostFinish(req, res);
+    return res.status(400).json({
+      error: 'Uploads go in slices: init, then each chunk, then finish.',
+      code: 'protocol'
+    });
+  }
   return handleProfileUpload(req, res);
 }

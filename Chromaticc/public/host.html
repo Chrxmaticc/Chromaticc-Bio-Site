@@ -1,114 +1,140 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>file host — Chromaticc</title>
-<meta name="description" content="Host a file, a paste, a short link. Signed in, scanned, and killable.">
+<meta name="description" content="Host a file, a paste, a short link. Ours, not a blob store. Sliced uploads, streamed back out.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+(function(){
+  try{
+    var s = localStorage.getItem('chromaticc_theme');
+    document.documentElement.setAttribute('data-theme', (s === 'light' || s === 'dark') ? s : 'light');
+  }catch(e){}
+})();
+</script>
 <style>
   :root{
-    --bg:#0a0a0a; --panel:#0d0d0d; --fill-1:rgba(255,255,255,.03); --fill-2:rgba(255,255,255,.06);
+    /* dark is the file host's own surface: flat, no atmosphere */
+    --bg:#0a0a0a; --panel:#0d0d0d; --field:#000; --ink:#fff; --on-ink:#0a0a0a;
+    --fill-1:rgba(255,255,255,.03); --fill-2:rgba(255,255,255,.06);
     --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
-    --text:#f2f2f2; --muted:#8a8a8a; --ok:#7ee2a8; --warn:#ffcf6b; --danger:#ff7a7a;
+    --text:#f2f2f2; --muted:#8a8a8a; --faint:#6f6f6f;
+    --ok:#7ee2a8; --warn:#ffcf6b; --danger:#ff7a7a;
     --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
     --ui:'Poppins',Inter,system-ui,-apple-system,Segoe UI,sans-serif;
+    color-scheme:dark;
+  }
+  html[data-theme="light"]{
+    --bg:#f4f4f1; --panel:#fff; --field:#fff; --ink:#0b0b0b; --on-ink:#fff;
+    --fill-1:rgba(0,0,0,.025); --fill-2:rgba(0,0,0,.05);
+    --border:rgba(0,0,0,.11); --border-strong:rgba(0,0,0,.26);
+    --text:#0b0b0b; --muted:rgba(10,10,10,.6); --faint:rgba(10,10,10,.45);
+    --ok:#1a7f42; --warn:#8a6100; --danger:#b3261e;
+    color-scheme:light;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);}
-  body{font:400 15px/1.55 var(--ui);min-height:100vh;display:flex;flex-direction:column;}
+  body{font:400 15px/1.55 var(--ui);min-height:100vh;display:flex;flex-direction:column;transition:background .3s ease,color .3s ease;}
   a{color:var(--text);}
   .wrap{width:min(720px,92vw);margin:0 auto;padding:44px 0 40px;flex:1;}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px;}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:30px;}
   .brand{font:700 13px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;}
   .brand i{color:var(--muted);font-style:normal;}
-  .back{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;transition:.18s;}
-  .back:hover{color:var(--text);border-color:var(--border-strong);}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+  .back,.theme-btn{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;transition:.18s;background:none;cursor:pointer;}
+  .back:hover,.theme-btn:hover{color:var(--text);border-color:var(--border-strong);}
+  .theme-btn{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;}
+  .theme-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  html[data-theme="dark"] .i-sun{display:none;}
+  html[data-theme="light"] .i-moon{display:none;}
   h1{font-size:clamp(26px,5vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 8px;font-weight:800;}
   h1 span{color:var(--muted);}
-  .lede{color:var(--muted);margin:0 0 22px;max-width:56ch;font-size:14.5px;}
+  .lede{color:var(--muted);margin:0 0 22px;max-width:58ch;font-size:14.5px;}
 
   /* ── tier strip ── */
   .tier{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:12px 14px;margin-bottom:22px;}
   .chip{font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;border-radius:999px;padding:7px 11px;border:1px solid var(--border-strong);white-space:nowrap;}
-  .chip.t-premium{border-color:rgba(255,207,107,.55);color:var(--warn);}
-  .chip.t-hoster{border-color:rgba(126,226,168,.55);color:var(--ok);}
+  .chip.t-premium{border-color:color-mix(in srgb, var(--warn) 55%, transparent);color:var(--warn);}
+  .chip.t-hoster{border-color:color-mix(in srgb, var(--ok) 55%, transparent);color:var(--ok);}
   .quota{flex:1;min-width:190px;}
   .quota .qlabel{display:flex;justify-content:space-between;gap:10px;font:500 10.5px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em;margin-bottom:6px;}
   .qbar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;}
-  .qbar i{display:block;height:100%;width:0;background:#fff;transition:width .3s;}
+  .qbar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s;}
   .upsell{font:600 11px/1.5 var(--mono);color:var(--muted);text-decoration:none;border-bottom:1px solid var(--border-strong);padding-bottom:2px;white-space:nowrap;}
+  .upsell:hover{color:var(--text);}
 
   /* ── tabs ── */
   .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;overflow-x:auto;}
   .tab{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;white-space:nowrap;}
   .tab:hover{color:var(--text);}
-  .tab.on{color:var(--text);border-bottom-color:#fff;}
+  .tab.on{color:var(--text);border-bottom-color:var(--ink);}
   .tab .n{color:var(--muted);margin-left:6px;}
   .panel[hidden]{display:none;}
 
   /* ── upload ── */
   .drop{border:1px dashed var(--border-strong);border-radius:18px;background:var(--fill-1);padding:40px 18px;text-align:center;cursor:pointer;transition:.2s;display:block;}
-  .drop:hover,.drop.over{background:var(--fill-2);border-color:#fff;}
+  .drop:hover,.drop.over{background:var(--fill-2);border-color:var(--ink);}
   .drop b{display:block;font-size:15px;margin-bottom:6px;}
   .drop small{color:var(--muted);font:500 10.5px/1.6 var(--mono);letter-spacing:.05em;text-transform:uppercase;display:block;}
   .drop input{display:none;}
   .bar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;margin-top:16px;display:none;}
   .bar.on{display:block;}
-  .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s;}
+  .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s;}
   .status{margin-top:12px;font:500 12px/1.5 var(--mono);color:var(--muted);min-height:18px;}
   .status.err{color:var(--danger);}
   .status.ok{color:var(--ok);}
 
   .slug{margin-top:14px;}
   .slug label{display:block;font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
-  .slugline{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:11px;background:#000;overflow:hidden;font:500 13px/1 var(--mono);}
+  .slugline{display:flex;align-items:center;border:1px solid var(--border);border-radius:11px;background:var(--field);overflow:hidden;font:500 13px/1 var(--mono);}
   .slugline span{padding:12px;color:var(--muted);border-right:1px solid var(--border);white-space:nowrap;}
   .slugline input{flex:1;background:transparent;border:0;outline:none;color:var(--text);font:500 13px/1 var(--mono);padding:12px;min-width:0;}
 
   .card{display:none;margin-top:18px;border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:16px;}
   .card.on{display:block;}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-  code.link{flex:1;min-width:200px;font:500 12.5px/1.4 var(--mono);background:#000;border:1px solid var(--border);border-radius:10px;padding:11px 12px;overflow:auto;white-space:nowrap;}
-  button.copy{font:700 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;}
+  code.link{flex:1;min-width:200px;font:500 12.5px/1.4 var(--mono);background:var(--field);border:1px solid var(--border);border-radius:10px;padding:11px 12px;overflow:auto;white-space:nowrap;}
+  button.copy{font:700 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--on-ink);border:0;border-radius:9px;padding:11px 14px;cursor:pointer;}
   button.copy:hover{opacity:.85;}
   .meta{margin-top:9px;font:500 10.5px/1.7 var(--mono);color:var(--muted);letter-spacing:.03em;}
 
   /* ── lists ── */
   .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
-  .item{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:10px 12px;background:var(--fill-1);}
+  .item{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:10px 12px;background:var(--panel);}
   .item .who{flex:1;min-width:0;}
   .item a{display:block;font:500 12px/1.4 var(--mono);text-decoration:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .item a:hover{color:var(--text);}
-  .item .sub{font:500 9.5px/1.5 var(--mono);color:#6f6f6f;letter-spacing:.04em;margin-top:2px;}
+  .item .sub{font:500 9.5px/1.5 var(--mono);color:var(--faint);letter-spacing:.04em;margin-top:2px;}
   .item .sz{font:500 10px/1 var(--mono);color:var(--muted);white-space:nowrap;}
   .mini{font:700 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;}
   .mini:hover{color:var(--text);border-color:var(--border-strong);}
-  .mini.danger:hover{color:var(--danger);border-color:rgba(255,122,122,.5);}
+  .mini.danger:hover{color:var(--danger);border-color:color-mix(in srgb, var(--danger) 50%, transparent);}
   .empty{border:1px dashed var(--border);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);font:500 11.5px/1.7 var(--mono);}
   .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;}
   .head h2{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0;}
 
   /* ── paste form ── */
   .pform{border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:14px;margin-bottom:20px;}
-  .pform input[type=text],.pform textarea,.pform select{width:100%;background:#000;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font:400 13px/1.5 var(--ui);outline:none;}
+  .pform input[type=text],.pform textarea,.pform select{width:100%;background:var(--field);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font:400 13px/1.5 var(--ui);outline:none;}
   .pform textarea{min-height:190px;resize:vertical;font:400 12.5px/1.6 var(--mono);margin-top:10px;}
   .pform input:focus,.pform textarea:focus,.pform select:focus{border-color:var(--border-strong);}
   .pform .foot{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
   .pform .foot select{width:auto;font:500 11px/1 var(--mono);padding:9px 10px;}
   .pform .count{margin-left:auto;font:500 10.5px/1 var(--mono);color:var(--muted);}
-  .go{font:700 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:9px;padding:11px 15px;cursor:pointer;}
+  .go{font:700 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--on-ink);border:0;border-radius:9px;padding:11px 15px;cursor:pointer;}
   .go[disabled]{opacity:.5;cursor:default;}
-  .gate{border:1px solid rgba(255,207,107,.4);background:rgba(255,207,107,.06);border-radius:14px;padding:18px;color:var(--muted);font-size:14px;line-height:1.6;}
+  .gate{border:1px solid color-mix(in srgb, var(--warn) 40%, transparent);background:color-mix(in srgb, var(--warn) 7%, transparent);border-radius:14px;padding:18px;color:var(--muted);font-size:14px;line-height:1.6;}
   .gate b{display:block;color:var(--warn);font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px;}
-  .gate a{color:#fff;font-weight:600;}
+  .gate a{color:var(--text);font-weight:600;}
 
-  .signin{display:none;margin-top:20px;padding:16px;border:1px solid var(--warn);border-radius:14px;color:var(--warn);font-size:14px;}
+  .signin{display:none;margin-top:20px;padding:16px;border:1px solid color-mix(in srgb, var(--warn) 55%, transparent);border-radius:14px;color:var(--warn);font-size:14px;}
   .signin.on{display:block;}
-  .signin a{color:#fff;font-weight:700;}
+  .signin a{color:var(--text);font-weight:700;}
 
   .rules{margin:30px 0 0;padding:0;list-style:none;border-top:1px solid var(--border);}
   .rules li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13.5px;color:var(--muted);line-height:1.55;}
@@ -118,7 +144,8 @@
   @media (max-width:560px){
     .brand{white-space:nowrap;}
     .brand i{display:none;}
-    .top{gap:10px;}
+    .top{gap:8px;}
+    .back{padding:8px 11px;font-size:9.5px;}
   }
 </style>
 </head>
@@ -126,11 +153,17 @@
   <div class="wrap">
     <div class="top">
       <div class="brand">chromaticc <i>/ file host</i></div>
-      <a class="back" href="/">&larr; back to the site</a>
+      <div class="top-right">
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle light and dark">
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A8.6 8.6 0 019.6 3.5a8.8 8.8 0 106.9 11.1 8.7 8.7 0 014-.2z"/></svg>
+        </button>
+        <a class="back" href="/">&larr; site</a>
+      </div>
     </div>
 
     <h1>Host a file<span>.</span></h1>
-    <p class="lede">One file, one short link. Or a paste. Everything here is signed in, scanned before it is stored, and can be pulled at any moment.</p>
+    <p class="lede">Ours, not a blob store. The uploader sends the file in slices and the link streams it back out of our own database, so the 4.5 MB a function will accept stops being your problem.</p>
 
     <div class="tier" id="tier" hidden>
       <span class="chip" id="tierChip">free</span>
@@ -155,11 +188,11 @@
     <section class="panel" id="panel-upload" hidden>
       <label class="drop" id="drop" for="file">
         <b id="dropLabel">Drop a file, or click</b>
-        <small>png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a</small>
+        <small id="dropHint">png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a · up to 50 MB free</small>
         <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
       </label>
       <div class="slug" id="slugRow" hidden>
-        <label for="slug">custom link (premium)</label>
+        <label for="slug">custom link</label>
         <div class="slugline"><span id="slugPrefix">/f/</span><input id="slug" type="text" maxlength="24" placeholder="my-wallpaper" autocomplete="off" spellcheck="false"></div>
       </div>
       <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -209,15 +242,15 @@
     </section>
 
     <ul class="rules">
-      <li><b>signed in</b><span>Free account, so an upload has a name on it. Anonymous hosts get abused, and this is not one.</span></li>
-      <li><b>scanned</b><span>Every image goes through the same moderation gate as a page upload before it is stored. Sound is logged, not classified — a sound cannot carry an image.</span></li>
-      <li><b>killable</b><span>The link resolves through us, so a deleted or taken-down file stops resolving even though the bytes exist. <a href="/report.html">Report a file</a>.</span></li>
-      <li><b>capacity</b><span>100&nbsp;MB free, 2&nbsp;GB premium, 25&nbsp;GB content hoster. Not a petabyte — that is a promise this stack cannot keep, and a limit that lies is worse than one that does not.</span></li>
+      <li><b>ours</b><span>Bytes land in our database, sliced at 3&nbsp;MB per request and streamed back out at <code>/f/</code>. No blob store, no third-party origin, no 4.5&nbsp;MB ceiling in the way.</span></li>
+      <li><b>scanned</b><span>Images are reassembled and scanned before the link goes live. Sound cannot be scanned, so it is logged instead — and nothing goes live unscanned.</span></li>
+      <li><b>killable</b><span>The link resolves through us, so a deleted or taken-down file stops resolving and the bytes are dropped. <a href="/report.html">Report a file</a>.</span></li>
+      <li><b>capacity</b><span id="capText">50&nbsp;MB per file free · 500&nbsp;MB of storage · content hoster: 200&nbsp;MB a file, 50&nbsp;GB total, your own <code>/f/name</code>. The database is the real ceiling; these are the caps we enforce.</span></li>
     </ul>
   </div>
 
   <div class="foot-bar">
-    <span id="footTier">signed-in only</span> · images scanned before storage ·
+    <span id="footTier">signed-in only</span> · sliced uploads · ours ·
     <a href="/report.html">report a file</a>
   </div>
 
@@ -227,7 +260,18 @@
   var $ = function(id){ return document.getElementById(id); };
   var drop=$('drop'), input=$('file'), bar=$('bar'), barFill=$('barFill');
   var statusEl=$('status'), card=$('card'), linkEl=$('link'), metaEl=$('meta');
-  var tier=null, files=[], pastes=[], current='';
+  var tier=null, files=[], pastes=[], current='', used=0, today=0;
+
+  /* theme: the same key the dashboard writes */
+  (function(){
+    var btn = $('themeToggle');
+    if (!btn) return;
+    btn.onclick = function(){
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try{ localStorage.setItem('chromaticc_theme', next); }catch(e){}
+    };
+  })();
 
   function say(msg, kind){
     statusEl.textContent = msg || '';
@@ -251,7 +295,7 @@
     return d.toISOString().slice(0, 10);
   }
 
-  /* one fetch for every operation: credentials in, json out, errors readable */
+  /* one fetch for the json operations: credentials in, json out, errors readable */
   function api(url, opts){
     opts = opts || {};
     opts.credentials = 'same-origin';
@@ -290,19 +334,20 @@
     $('qLabel').textContent = bytes(used) + ' of ' + bytes(tier.storage);
     $('qRight').textContent = today + ' / ' + tier.perDay + ' today';
     $('footTier').textContent = tier.label + ' tier';
+    $('dropHint').textContent = 'png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a · up to ' + bytes(tier.maxFile);
     var hint = $('tierHint');
     if (tier.key === 'hoster') { hint.textContent = 'manage'; hint.href = '/dashboard.html'; }
     else if (tier.key === 'premium') { hint.textContent = 'content hoster →'; }
     else { hint.textContent = 'get premium'; }
   }
 
-  var used = 0, today = 0;
   function load(){
     return api('/api/host-list').then(function(d){
       tier = d.tier; used = d.used || 0; today = d.today || 0;
       files = d.files || []; pastes = d.pastes || [];
       $('tier').hidden = false;
       $('tabs').hidden = false;
+      $('panel-upload').hidden = false;
       $('signin').classList.remove('on');
       paintTier();
       $('slugRow').hidden = !tier.vanity;
@@ -368,7 +413,6 @@
     }).join('') + '</ul>';
   }
 
-  /* copy + delete are delegated: the lists are re-rendered constantly */
   document.addEventListener('click', function(e){
     var el = e.target.closest ? e.target.closest('[data-copy],[data-drop-file],[data-drop-paste]') : null;
     if (!el) return;
@@ -403,53 +447,69 @@
   }
   $('copy').onclick = function(){ copy(current); };
 
-  /* ── upload ── */
+  /* ── upload: reserve, send slices, publish ── */
   function upload(file){
     if (!file) return;
+    var cap = tier ? tier.maxFile : 50 * 1024 * 1024;
+    if (file.size > cap) { say('That file is ' + bytes(file.size) + ' — the cap is ' + bytes(cap) + '.', 'err'); return; }
+
     card.classList.remove('on');
-    say('uploading ' + file.name + ' — ' + bytes(file.size));
-    $('dropLabel').textContent = file.name;
     bar.classList.add('on'); barFill.style.width = '0%';
+    $('dropLabel').textContent = file.name;
+    say('reserving ' + file.name + ' — ' + bytes(file.size));
 
-    var fd = new FormData();
-    fd.append('file', file, file.name);
     var slug = $('slug').value.trim();
-    if (slug && !$('slugRow').hidden) fd.append('slug', slug);
-
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload?host=1', true);
-    xhr.withCredentials = true;
-    xhr.upload.onprogress = function(e){
-      if (e.lengthComputable) barFill.style.width = Math.round((e.loaded / e.total) * 92) + '%';
-    };
-    xhr.onload = function(){
-      var body = {};
-      try { body = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300 && body.url) {
+    api('/api/upload?host=1&init=1', { json: { size: file.size, name: file.name, type: file.type, slug: slug || undefined } })
+      .then(function(init){
+        var chunk = init.chunkSize;
+        var total = Math.max(1, Math.ceil(file.size / chunk));
+        var chain = Promise.resolve();
+        for (var i = 0; i < total; i++) {
+          (function(idx){
+            chain = chain.then(function(){
+              var start = idx * chunk;
+              var slice = file.slice(start, Math.min(file.size, start + chunk));
+              return fetch('/api/upload?host=1&chunk=' + idx + '&uid=' + encodeURIComponent(init.id), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/octet-stream' },
+                body: slice
+              }).then(function(res){
+                if (res.status === 401) { showSignin(); throw { message: 'Sign in first.' }; }
+                if (!res.ok) {
+                  return res.json().catch(function(){ return {}; }).then(function(b){
+                    throw { message: b.error || 'A slice failed to upload.' };
+                  });
+                }
+                say('sending ' + (idx + 1) + ' / ' + total + ' slices');
+                barFill.style.width = Math.round(((idx + 1) / total) * 96) + '%';
+              });
+            });
+          })(i);
+        }
+        return chain.then(function(){
+          say('checking the file');
+          return api('/api/upload?host=1&finish=1', { json: { uid: init.id } });
+        });
+      })
+      .then(function(done){
         barFill.style.width = '100%';
-        current = body.url;
-        linkEl.textContent = body.url;
-        metaEl.textContent = (body.mimetype || '') + ' · ' + bytes(body.bytes || file.size) +
-          (body.moderation === 'review' ? ' · flagged for review' : '');
+        current = done.url;
+        linkEl.textContent = done.url;
+        metaEl.textContent = (done.mimetype || '') + ' · ' + bytes(done.bytes) +
+          (done.moderation === 'review' ? ' · flagged for review' : '');
         card.classList.add('on');
         say('done', 'ok');
         $('slug').value = '';
         load();
-      } else if (xhr.status === 401) {
+      })
+      .catch(function(err){
         bar.classList.remove('on');
-        showSignin();
-      } else {
-        bar.classList.remove('on');
-        say(body.error || body.message || 'Upload failed.', 'err');
-      }
-      $('dropLabel').textContent = 'Drop a file, or click';
-    };
-    xhr.onerror = function(){
-      bar.classList.remove('on');
-      say('Network error. Try again.', 'err');
-      $('dropLabel').textContent = 'Drop a file, or click';
-    };
-    xhr.send(fd);
+        say(err && err.message ? err.message : 'Upload failed.', 'err');
+      })
+      .then(function(){
+        $('dropLabel').textContent = 'Drop a file, or click';
+      });
   }
 
   input.onchange = function(){ upload(input.files && input.files[0]); input.value = ''; };
@@ -469,18 +529,16 @@
   /* ── paste form ── */
   var textEl = $('pasteText');
   textEl.addEventListener('input', function(){
-    var n = new Blob([textEl.value]).size;
-    $('pasteCount').textContent = bytes(n);
+    $('pasteCount').textContent = bytes(new Blob([textEl.value]).size);
   });
   $('pasteForm').addEventListener('submit', function(e){
     e.preventDefault();
-    var text = textEl.value;
-    if (!text.trim()) { say('nothing to paste', 'err'); return; }
+    if (!textEl.value.trim()) { say('nothing to paste', 'err'); return; }
     var go = $('pasteGo');
     go.disabled = true;
     api('/api/paste', { json: {
       title: $('pasteTitle').value,
-      body: text,
+      body: textEl.value,
       expires: tier && tier.expiry ? $('pasteExpires').value : 'never'
     } }).then(function(d){
       go.disabled = false;

@@ -512,6 +512,14 @@ html[data-theme="light"] .db-glitch{text-shadow:1.5px 0 rgba(0,0,0,.35),-1.5px 0
 html[data-theme="light"] .dash-hero::after{background:conic-gradient(from 0deg,transparent,rgba(0,0,0,.05),transparent 42%);}
 html[data-theme="light"] .home-welcome::after{background:conic-gradient(from 0deg,transparent,rgba(0,0,0,.035),transparent 40%);}
 
+/* ---------- DARK: the file host palette ---------- */
+/* flat black, no gif, no grain, no vignette — the same surface the file host
+   uses, so the dashboard and /host read as one product */
+html[data-theme="dark"]{--bg:#0a0a0a;--bg-2:#0d0d0d;--surface:rgba(13,13,13,.62);--surface-2:rgba(13,13,13,.66);--solid:rgba(13,13,13,.98);--noise-op:0;--scan-op:0;--vignette:none;--spot:none;}
+html[data-theme="dark"] .bg-gif,
+html[data-theme="dark"] .bg-grain,
+html[data-theme="dark"] .bg-scanlines{display:none;}
+
 /* micro-motion */
 @keyframes statIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 .view.active .stats-grid .stat-card{animation:statIn .5s cubic-bezier(.22,1,.36,1) both;}

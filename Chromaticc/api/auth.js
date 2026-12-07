@@ -312,6 +312,10 @@ async function deleteAccount(req, res) {
        what was served, but stop resolving */
     await pool.query("UPDATE pastes SET status = 'deleted', body = '' WHERE user_id = $1", [id]).catch(() => {});
     await pool.query("UPDATE host_files SET status = 'deleted' WHERE user_id = $1", [id]).catch(() => {});
+    await pool.query(
+      'DELETE FROM host_chunks WHERE id IN (SELECT id FROM host_files WHERE user_id = $1)',
+      [id]
+    ).catch(() => {});
   } catch (err) {
     console.error('[delete-account] error:', err.message);
     return res.status(500).json({ message: 'Internal server error' });

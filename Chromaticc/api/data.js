@@ -538,7 +538,7 @@ async function hostList(req, res) {
     const origin = publicOrigin(req);
     return res.status(200).json({
       ok: true,
-      tier: { key: tier.key, label: tier.label, perDay: tier.perDay, storage: tier.storage, pastes: tier.pastes, vanity: tier.vanity, expiry: tier.expiry },
+      tier: { key: tier.key, label: tier.label, perDay: tier.perDay, storage: tier.storage, maxFile: tier.maxFile, pastes: tier.pastes, vanity: tier.vanity, expiry: tier.expiry },
       used: Number(usedR.rows[0].used) || 0,
       today: Number(usedR.rows[0].today) || 0,
       files: filesR.rows.map(f => ({
@@ -584,6 +584,8 @@ async function hostDelete(req, res) {
       [id, session.user.id]
     );
     if (!r.rows[0]) return res.status(404).json({ message: 'That link is already gone.' });
+    /* the bytes are ours now, so deleting actually frees the storage */
+    await pool.query('DELETE FROM host_chunks WHERE id = $1', [id]).catch(() => {});
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('[host:delete]', err.message);

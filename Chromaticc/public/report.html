@@ -58,6 +58,8 @@
     background:radial-gradient(50% 50% at 50% 50%,var(--halo),transparent 70%);
     filter:blur(40px);pointer-events:none;z-index:0;
   }
+  /* dark is flat: no halo behind the card */
+  html[data-theme="dark"] body::before{display:none}
   h1,h2{font-family:var(--f)}
   .wrap{position:relative;z-index:1;width:100%;max-width:520px}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:34px}
