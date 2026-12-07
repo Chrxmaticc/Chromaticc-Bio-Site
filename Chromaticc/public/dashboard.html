@@ -251,6 +251,17 @@ input,select,textarea{font-family:inherit;}
 .notif-pop b{display:block;font-size:0.82rem;margin-bottom:4px;}
 .notif-pop p{margin:0;font-size:0.76rem;color:var(--muted);line-height:1.45;}
 .notif-pop small{display:block;margin-top:8px;font:600 0.6rem/1 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+
+/* ban notice — covers the dashboard when the API says the account is banned */
+html.banned-lock body{overflow:hidden;}
+.ban-pop{position:fixed;inset:0;z-index:10001;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+.ban-pop.on{display:flex;}
+.ban-card{width:100%;max-width:420px;background:#0b0b0b;border:1px solid rgba(255,90,90,.45);border-radius:20px;padding:28px;box-shadow:0 30px 90px rgba(0,0,0,.8);animation:notifIn .3s cubic-bezier(.22,1,.36,1) both;}
+.ban-kicker{font:700 .6rem/1 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;color:#ff7a7a;margin-bottom:12px;}
+.ban-card h2{font-size:1.3rem;font-weight:900;letter-spacing:-.03em;margin:0 0 10px;color:#fff;}
+.ban-card p{margin:0 0 9px;font-size:.84rem;line-height:1.65;color:#a8a8a8;}
+.ban-card .ban-why{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:.78rem;color:#e6e6e6;}
+.ban-card button{margin-top:18px;width:100%;padding:12px;border-radius:999px;background:#f5f5f5;color:#0b0b0b;font-weight:800;font-size:.9rem;}
 .inbox-list{display:flex;flex-direction:column;}
 .inbox-row{display:flex;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);align-items:flex-start;cursor:pointer;}
 .inbox-row:last-child{border-bottom:0;}
@@ -925,6 +936,16 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 <div class="spotlight"></div>
 <div class="scroll-progress" id="scrollProgress"></div>
 <div class="notif-pop" id="notifPop" data-corner="bottom-right" role="status" aria-live="polite"></div>
+
+<div class="ban-pop" id="banPop" role="dialog" aria-modal="true" aria-labelledby="banTitle">
+  <div class="ban-card">
+    <div class="ban-kicker">access blocked</div>
+    <h2 id="banTitle">This account is banned.</h2>
+    <p id="banLine"></p>
+    <p class="ban-why" id="banReason" hidden></p>
+    <button id="banSignOut" type="button">sign out</button>
+  </div>
+</div>
 
 <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Menu">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -1609,13 +1630,51 @@ const currentUser = JSON.parse(localStorage.getItem('chromaticc_user') || '{}');
 if (!currentUser.username) { window.location.href = '/accounts.html?force=1'; return; }
 const profileUrl = '/' + currentUser.username;
 
+/* ── ban notice ── */
+function banDate(iso){
+  try { return new Date(iso).toLocaleString(undefined, { dateStyle:'long', timeStyle:'short' }); }
+  catch(e){ return iso || ''; }
+}
+function showBanPopup(ban){
+  var pop = document.getElementById('banPop');
+  if (!pop) return;
+  var terminated = !!ban && ban.kind === 'terminated';
+  var permanent = !!ban && ban.permanent;
+  var title = document.getElementById('banTitle');
+  var line = document.getElementById('banLine');
+  var why = document.getElementById('banReason');
+  if (title) title.textContent = terminated ? 'This account is terminated.'
+    : permanent ? 'This account is permanently banned.' : 'This account is banned.';
+  if (line) line.textContent = terminated ? 'The page and dashboard are closed for good.'
+    : permanent ? 'Your page, dashboard and guestbook are offline permanently.'
+    : ban && ban.until ? 'Your page, dashboard and guestbook are offline until ' + banDate(ban.until) + '.'
+    : 'Your page, dashboard and guestbook are offline.';
+  if (why) {
+    if (ban && ban.reason) { why.hidden = false; why.textContent = 'reason: ' + ban.reason; }
+    else why.hidden = true;
+  }
+  document.documentElement.classList.add('banned-lock');
+  pop.classList.add('on');
+}
+var banSignOut = document.getElementById('banSignOut');
+if (banSignOut) banSignOut.onclick = async function(){
+  try { await fetch('/api/logout', { method:'POST', credentials:'include' }); } catch(e){}
+  try { localStorage.removeItem('chromaticc_user'); } catch(e){}
+  window.location.href = '/accounts.html?force=1';
+};
+
 /* the cookie is the only proof of login, so confirm it once with the server */
-fetch('/api/verify', { credentials: 'include', cache: 'no-store' }).then(r => {
+fetch('/api/verify', { credentials: 'include', cache: 'no-store' }).then(async r => {
+  if (r.status === 403) {
+    const d = await r.json().catch(() => ({}));
+    if (d && d.banned) { showBanPopup(d.ban); throw { banned: true }; }
+  }
   if (!r.ok) throw new Error('unauthorized');
   return r.json();
 }).then(d => {
   if (d && d.user) localStorage.setItem('chromaticc_user', JSON.stringify(d.user));
-}).catch(() => {
+}).catch(err => {
+  if (err && err.banned) return;
   localStorage.removeItem('chromaticc_user');
   window.location.href = '/accounts.html?force=1';
 });

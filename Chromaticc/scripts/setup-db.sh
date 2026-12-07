@@ -151,6 +151,18 @@ CREATE INDEX IF NOT EXISTS surveys_created_idx
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_username text;
 
+-- Hidden aliases and the ban fields. The app adds these itself on first
+-- request too (api/_lib.js), so a deploy that lands before this script still
+-- enforces bans and serves the guestbook.
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS alias text;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_until timestamptz;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_permanent boolean DEFAULT false;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_reason text;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_keep_profile boolean DEFAULT true;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated boolean DEFAULT false;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_reason text;
+ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_at timestamptz;
+
 CREATE INDEX IF NOT EXISTS users_deleted_idx
   ON users (deleted_at);
 CREATE INDEX IF NOT EXISTS users_live_username_idx

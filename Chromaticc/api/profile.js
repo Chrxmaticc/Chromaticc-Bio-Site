@@ -10,9 +10,19 @@ const pool = new Pool({
    importing _lib.js, so it ensures the two columns itself — setup-db.sh adds
    them as well; this only covers a deploy that lands first. */
 const userSchema = Promise.resolve()
-  .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at timestamptz'))
-  .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_username text'))
-  .catch((err) => console.error('[schema] users soft-delete columns:', err.message));
+  .then(() => pool.query(`
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_username text;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS alias text;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_until timestamptz;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_permanent boolean DEFAULT false;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_reason text;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_keep_profile boolean DEFAULT true;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated boolean DEFAULT false;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_reason text;
+    ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_at timestamptz;
+  `))
+  .catch((err) => console.error('[schema] users columns:', err.message));
 
 /* ═════════ HELPERS ═════════ */
 function esc(str) {
@@ -1195,13 +1205,62 @@ function renderWidgetInner(widget, s, ctx) {
     /* ═══ INTERACTIVE ═══ */
     case 'guestbook': {
       const wid = 'gb-' + widget.id;
+      const who = JSON.stringify(String(ctx.user.username || ''));
       return `<div id="${wid}" style="display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;box-sizing:border-box;">
         <h4 style="margin:0 0 10px;font-size:.88rem;font-weight:700;">${esc(rc('title') || 'Leave a message')}</h4>
         <div id="${wid}-msgs" style="flex:1;overflow-y:auto;margin-bottom:8px;font-size:.74rem;display:flex;flex-direction:column;gap:8px;"></div>
         <input id="${wid}-name" placeholder="Name" style="width:100%;padding:7px 10px;margin-bottom:5px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.3);color:#fff;font-size:.72rem;outline:none;box-sizing:border-box;font-family:inherit;">
         <textarea id="${wid}-text" placeholder="Message" rows="2" style="width:100%;padding:7px 10px;margin-bottom:5px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.3);color:#fff;font-size:.72rem;outline:none;resize:none;font-family:inherit;box-sizing:border-box;"></textarea>
         <button id="${wid}-send" style="background:linear-gradient(135deg,#fff,#b0b0b0);color:#000;border:none;padding:7px;border-radius:8px;font-weight:700;font-size:.72rem;cursor:pointer;font-family:inherit;">Send</button>
-        <script>(function(){const u='${esc(ctx.user.username)}';const msgs=document.getElementById('${wid}-msgs');const ni=document.getElementById('${wid}-name');const ti=document.getElementById('${wid}-text');const sb=document.getElementById('${wid}-send');const e2=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');async function load(){try{const r=await fetch('/api/guestbook?username='+u);const a=await r.json();msgs.innerHTML=(a||[]).map(m=>'<div><b style="color:#fff;">'+e2(m.author||'Anon')+'</b>: <span style="opacity:0.75;">'+e2(m.text)+'</span></div>').join('');}catch(e){}}sb.onclick=async()=>{const t=ti.value.trim();if(!t)return;try{await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,text:t,author:ni.value.trim()||'Anonymous'})});ti.value='';load();}catch(e){}};load();})();<\/script>
+        <div id="${wid}-state" style="min-height:14px;margin-top:5px;font-size:.64rem;opacity:0.8;color:#fff;"></div>
+        <script>(function(){
+          var u=${who};
+          var msgs=document.getElementById('${wid}-msgs');
+          var ni=document.getElementById('${wid}-name');
+          var ti=document.getElementById('${wid}-text');
+          var sb=document.getElementById('${wid}-send');
+          var st=document.getElementById('${wid}-state');
+          function say(t){ if(st) st.textContent=t||''; }
+          function clean(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+          function paint(list){
+            if(!list.length){ msgs.innerHTML='<div style="opacity:0.55;font-size:.7rem;">no messages yet</div>'; return; }
+            msgs.innerHTML=list.map(function(m){
+              return '<div><b style="color:#fff;">'+clean(m.author||'Anonymous')+'</b>: <span style="opacity:0.78;">'+clean(m.text)+'</span></div>';
+            }).join('');
+          }
+          function load(){
+            fetch('/api/guestbook?username='+encodeURIComponent(u),{cache:'no-store'})
+              .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+              .then(function(a){ paint(Array.isArray(a)?a:[]); })
+              .catch(function(){ msgs.innerHTML='<div style="opacity:0.6;font-size:.7rem;">guestbook could not load</div>'; });
+          }
+          sb.onclick=function(){
+            var t=ti.value.trim();
+            if(!t || sb.disabled) return;
+            say('');
+            sb.disabled=true; sb.textContent='sending...';
+            fetch('/api/guestbook',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              cache:'no-store',
+              body:JSON.stringify({username:u,text:t,author:(ni.value.trim()||'Anonymous')})
+            }).then(function(r){
+              return r.json().catch(function(){ return {}; }).then(function(d){
+                if(!r.ok) throw new Error((d && (d.message||d.error))||'could not post');
+                return d;
+              });
+            }).then(function(){
+              ti.value='';
+              say('posted');
+              load();
+            }).catch(function(e){
+              say((e && e.message)||'could not post');
+            }).then(function(){
+              sb.disabled=false; sb.textContent='Send';
+            });
+          };
+          load();
+        })();<\/script>
       </div>`;
     }
     case 'mini-poll': {
@@ -1351,7 +1410,11 @@ export default async function handler(req, res) {
     }
 
     if (!userRow) { res.statusCode = 404; return res.end(); }
-    if (userRow.terminated) { res.statusCode = 404; return res.end(); }
+    if (userRow.terminated) {
+      res.statusCode = 404;
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end();
+    }
 
     let profileData = {};
     if (userRow.profile_data) {
@@ -1375,9 +1438,17 @@ export default async function handler(req, res) {
     const publicSlug = (hiddenOn && storedAlias) ? storedAlias : userRow.username;
     const publicName = shownAlias || profileData.displayName || userRow.username;
 
-    const isBanned = userRow.banned_permanent
-      || (userRow.banned_until && new Date(userRow.banned_until).getTime() > Date.now());
-    if (isBanned && userRow.ban_keep_profile === false) { res.statusCode = 404; return res.end(); }
+    const isBanned = userRow.banned_permanent === true
+      || (!!userRow.banned_until && new Date(userRow.banned_until).getTime() > Date.now());
+    /* A ban takes the page off the web for its whole duration: no banner, no
+       "keep profile" exception, nothing to link to or screenshot. The account
+       and every session are locked server-side as well, so this is not only a
+       hidden page. no-store so a stale 404 can never outlive the ban. */
+    if (isBanned) {
+      res.statusCode = 404;
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end();
+    }
 
     let layoutData = { layout: [], settings: {} };
     try {
@@ -1423,9 +1494,6 @@ export default async function handler(req, res) {
 
     // Union
     let badges = Array.from(new Set([...manualBadges, ...autoBadges]));
-
-    // Banned always adds banned badge
-    if (isBanned && !badges.includes('banned')) badges.push('banned');
 
     // hidden mode can keep its own badge off the page
     if (hiddenOn && hidden.hideBadge === true) badges = badges.filter(b => b !== 'hidden');
@@ -1568,13 +1636,6 @@ export default async function handler(req, res) {
 
     const auroraCSS = settings.aurora.enabled ? buildChromaticcCSS(settings.aurora) : '';
 
-    /* ── Ban banner ── */
-    let banBanner = '';
-    if (isBanned) {
-      const until = userRow.banned_permanent ? 'permanently' : 'until ' + new Date(userRow.banned_until).toLocaleString();
-      banBanner = `<div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,rgba(176,0,32,0.95),rgba(255,68,68,0.95));color:#fff;padding:10px 20px;text-align:center;font-family:Inter,sans-serif;font-size:0.82rem;font-weight:600;">This account is banned ${until}.</div>`;
-    }
-
     /* ── Click to enter ── */
     let clickEnterHTML = '';
 const hasClickEnterWidget = widgets.some(w => w.type === 'click-enter');
@@ -1710,7 +1771,6 @@ ${auroraCSS}
 <body style="${bodyStyle}">
   <template id="memberBadgeTpl">${renderBadges(['member'], 22, ctx.badgeStyle)}</template>
   ${darkenOverlay}
-  ${banBanner}
   ${clickEnterHTML}
   ${pageNavHTML}
   ${deckHTML || canvasHTML}

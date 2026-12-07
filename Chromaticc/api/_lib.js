@@ -74,18 +74,54 @@ function readToken(req) {
   return null;
 }
 
-/* Soft delete keeps the users row, so it needs two columns. setup-db.sh adds
-   them for new installs; this covers a deploy that lands before the script is
-   run. Idempotent, and only one round trip per process. */
+/* The app depends on columns and two small tables an older install predates:
+   soft delete, the hidden alias, the ban fields, the guestbook and what tells
+   people about it. setup-db.sh creates them for new installs; this covers a
+   deploy that lands before the script is run, so a ban cannot be bypassed (or
+   the guestbook stay empty) just because a column was never added. Idempotent,
+   and one round trip per process. */
 let userSchema = null;
 export function ensureUserSchema() {
   if (!userSchema) {
     userSchema = Promise.resolve()
-      .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at timestamptz'))
-      .then(() => pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_username text'))
+      .then(() => pool.query(`
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS deleted_username text;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS alias text;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_until timestamptz;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS banned_permanent boolean DEFAULT false;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_reason text;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ban_keep_profile boolean DEFAULT true;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated boolean DEFAULT false;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_reason text;
+        ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_at timestamptz;
+
+        CREATE TABLE IF NOT EXISTS guestbook (
+          id         bigserial PRIMARY KEY,
+          user_id    bigint NOT NULL,
+          author     text NOT NULL DEFAULT 'Anonymous',
+          text       text NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS guestbook_user_idx
+          ON guestbook (user_id, created_at DESC);
+
+        CREATE TABLE IF NOT EXISTS notifications (
+          id         bigserial PRIMARY KEY,
+          user_id    bigint NOT NULL,
+          kind       text NOT NULL,
+          title      text NOT NULL,
+          body       text,
+          link       text,
+          read_at    timestamptz,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS notifications_user_idx
+          ON notifications (user_id, created_at DESC);
+      `))
       .catch((err) => {
         userSchema = null; // let the next request try again
-        console.error('[schema] users soft-delete columns:', err.message);
+        console.error('[schema] ensure tables/columns:', err.message);
       });
   }
   return userSchema;
@@ -100,7 +136,10 @@ export async function getSession(req) {
   // Primary: sessions table
   try {
     const r = await pool.query(
-      `SELECT u.id, u.username, u.email, u.created_at, s.token, s.expires_at
+      `SELECT u.id, u.username, u.email, u.created_at,
+              u.banned_until, u.banned_permanent, u.ban_reason,
+              u.terminated, u.terminated_reason,
+              s.token, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token = $1 AND s.expires_at > NOW() AND u.deleted_at IS NULL
@@ -115,7 +154,10 @@ export async function getSession(req) {
   // Fallback: users.token column
   try {
     const r = await pool.query(
-      'SELECT id, username, email, created_at, token FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1',
+      `SELECT id, username, email, created_at, token,
+              banned_until, banned_permanent, ban_reason,
+              terminated, terminated_reason
+         FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1`,
       [token]
     );
     if (r.rows.length) {
@@ -137,11 +179,51 @@ export async function getSession(req) {
   return null;
 }
 
+/* ═════════ BANS ═════════ */
+//
+// A ban has to hold everywhere, not just at the login form. Every authed
+// endpoint goes through requireAuth (data.js repeats the check for its own
+// token lookup), so a session that was already open, a second device or a
+// token still sitting in the users row all stop working the moment the ban is
+// written. The public page is a 404 for the same window.
+export function banState(user) {
+  if (!user) return null;
+  if (user.terminated) {
+    return { kind: 'terminated', permanent: true, until: null, reason: user.terminated_reason || '' };
+  }
+  const until = user.banned_until ? new Date(user.banned_until) : null;
+  const active = !!until && !Number.isNaN(until.getTime()) && until.getTime() > Date.now();
+  if (user.banned_permanent === true || active) {
+    return {
+      kind: 'banned',
+      permanent: user.banned_permanent === true,
+      until: user.banned_permanent === true ? null : until.toISOString(),
+      reason: user.ban_reason || ''
+    };
+  }
+  return null;
+}
+
+export function banResponse(res, ban) {
+  res.setHeader('Cache-Control', 'no-store');
+  const message = ban.kind === 'terminated'
+    ? 'This account has been terminated.'
+    : ban.permanent
+      ? 'This account is permanently banned.'
+      : 'This account is banned.';
+  return res.status(403).json({ error: 'banned', banned: true, message, ban });
+}
+
 export async function requireAuth(req, res) {
   const session = await getSession(req);
   if (!session) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(401).json({ message: 'Invalid or expired token' });
+    return null;
+  }
+  const ban = banState(session.user);
+  if (ban) {
+    banResponse(res, ban);
     return null;
   }
   return session;

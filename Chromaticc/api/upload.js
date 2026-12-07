@@ -20,6 +20,7 @@ import fs from 'fs';
 import {
   pool,
   getSession, scanUpload, recordEvent, clientIp, throttle, tooMany,
+  banState, banResponse,
   BLOCK, REVIEW, ALLOW, IMAGE_SCAN_LIMIT, VIDEO_SCAN_LIMIT
 } from './_lib.js';
 
@@ -118,6 +119,8 @@ async function handleHostUpload(req, res) {
      An account is free and takes a minute; abuse has to be attributable. */
   const session = await getSession(req).catch(() => null);
   if (!session) return res.status(401).json({ error: 'Sign in to upload files.', code: 'auth' });
+  const ban = banState(session.user);
+  if (ban) return banResponse(res, ban);
   const userId = session.user.id;
 
   const burst = throttle('host-burst', String(userId) + '|' + clientIp(req), 1, 5000);
@@ -303,6 +306,8 @@ async function handleProfileUpload(req, res) {
   // reason a signed-out visitor needs to write media.
   const session = await getSession(req).catch(() => null);
   if (!session) return res.status(401).json({ error: 'Sign in before uploading files.', code: 'auth' });
+  const ban = banState(session.user);
+  if (ban) return banResponse(res, ban);
 
   const pace = throttle('upload', String(session.user.id) + '|' + clientIp(req), 20, 60_000);
   if (!pace.ok) return tooMany(res, pace, 'Too many uploads. Give it a minute.');

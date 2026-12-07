@@ -317,7 +317,10 @@ async function handleAdmin(req, res) {
           [id]
         ).catch(() => {});
 
+        /* kill every door: sessions, and the token the fallback auth path
+           still honours, so a ban cannot be walked around with an old cookie */
         await pool.query('DELETE FROM sessions WHERE user_id = $1', [id]).catch(() => {});
+        await pool.query('UPDATE users SET token = NULL WHERE id = $1', [id]).catch(() => {});
 
         await audit('ban', id, { duration, reason, keepProfile });
         return res.status(200).json({ ok: true });

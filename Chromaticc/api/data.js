@@ -8,7 +8,7 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia, ensureUserSchema } from './_lib.js';
+import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia, ensureUserSchema, banState, banResponse } from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -16,7 +16,9 @@ async function userFromToken(req) {
   if (!token) return null;
   try {
     const s = await pool.query(
-      `SELECT u.id, u.username, u.profile_data, u.created_at
+      `SELECT u.id, u.username, u.profile_data, u.created_at,
+              u.banned_until, u.banned_permanent, u.ban_reason,
+              u.terminated, u.terminated_reason
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token = $1 AND s.expires_at > NOW() LIMIT 1`,
       [token]
@@ -26,7 +28,10 @@ async function userFromToken(req) {
     console.error('[auth] session lookup failed:', err.message);
   }
   const userRes = await pool.query(
-    'SELECT id, username, profile_data, created_at FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1',
+    `SELECT id, username, profile_data, created_at,
+            banned_until, banned_permanent, ban_reason,
+            terminated, terminated_reason
+       FROM users WHERE token = $1 AND deleted_at IS NULL LIMIT 1`,
     [token]
   );
   return userRes.rows[0] || null;
@@ -38,6 +43,8 @@ async function getLayout(req, res) {
 
   const user = await userFromToken(req);
   if (!user) return res.status(401).json({ message: 'Unauthorized' });
+  const ban = banState(user);
+  if (ban) return banResponse(res, ban);
 
   const layoutRes = await pool.query(
     'SELECT layout_data, view_count FROM profiles WHERE user_id = $1 LIMIT 1',
@@ -126,6 +133,8 @@ async function saveLayout(req, res) {
 
   const user = await userFromToken(req);
   if (!user) return res.status(401).json({ message: 'Unauthorized' });
+  const ban = banState(user);
+  if (ban) return banResponse(res, ban);
 
   const { layout, settings } = req.body || {};
   if (!Array.isArray(layout)) return res.status(400).json({ message: 'Invalid layout' });
@@ -261,6 +270,8 @@ async function badges(req, res) {
 async function viewCount(req, res) {
   const user = await userFromToken(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const ban = banState(user);
+  if (ban) return banResponse(res, ban);
 
   if (req.method === 'POST') {
     const { username } = req.body || {};
@@ -307,7 +318,11 @@ async function guestbook(req, res) {
         `SELECT g.author, g.text, g.created_at AS "createdAt"
          FROM guestbook g
          JOIN users u ON u.id = g.user_id
-         WHERE LOWER(u.username) = LOWER($1) OR LOWER(u.alias) = LOWER($1)
+         WHERE (LOWER(u.username) = LOWER($1) OR LOWER(u.alias) = LOWER($1))
+           AND u.deleted_at IS NULL
+           AND COALESCE(u.banned_permanent, false) = false
+           AND (u.banned_until IS NULL OR u.banned_until < NOW())
+           AND COALESCE(u.terminated, false) = false
          ORDER BY g.created_at DESC
          LIMIT 200`,
         [username]
@@ -338,8 +353,15 @@ async function guestbook(req, res) {
     res.setHeader('X-RateLimit-Remaining', String(Math.min(perPage.remaining, perIp.remaining)));
 
     try {
+      /* a banned or terminated page is a 404, so its guestbook must be too */
       const owner = await pool.query(
-        'SELECT id, profile_data FROM users WHERE (LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1)) AND deleted_at IS NULL LIMIT 1',
+        `SELECT id, profile_data FROM users
+          WHERE (LOWER(username) = LOWER($1) OR LOWER(alias) = LOWER($1))
+            AND deleted_at IS NULL
+            AND COALESCE(banned_permanent, false) = false
+            AND (banned_until IS NULL OR banned_until < NOW())
+            AND COALESCE(terminated, false) = false
+          LIMIT 1`,
         [username]
       );
       if (!owner.rows.length) return res.status(404).json({ message: 'No such user' });

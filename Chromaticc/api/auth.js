@@ -10,7 +10,7 @@
 //   /api/delete-account  → /api/auth?op=delete-account
 
 import crypto from 'crypto';
-import { pool, getSession, readRawToken, requireAuth, ensureUserSchema } from './_lib.js';
+import { pool, getSession, readRawToken, requireAuth, ensureUserSchema, banState, banResponse } from './_lib.js';
 
 const COOKIE_MAX_AGE = 2592000; // 30 days
 
@@ -69,7 +69,10 @@ async function login(req, res) {
 
   try {
     const result = await pool.query(
-      'SELECT id, username, password_hash FROM users WHERE (username = $1 OR email = $1) AND deleted_at IS NULL',
+      `SELECT id, username, password_hash,
+              banned_until, banned_permanent, ban_reason,
+              terminated, terminated_reason
+         FROM users WHERE (username = $1 OR email = $1) AND deleted_at IS NULL`,
       [username]
     );
     const user = result.rows[0];
@@ -77,6 +80,11 @@ async function login(req, res) {
 
     const valid = await verifyPassword(password, user.password_hash);
     if (!valid) return res.status(401).json({ message: 'Invalid credentials' });
+
+    /* the password being right does not make a banned account usable: no
+       session is written, so the ban holds on every device */
+    const ban = banState(user);
+    if (ban) return banResponse(res, ban);
 
     const token = newToken();
     const { userAgent, ip } = clientMeta(req);
@@ -192,6 +200,9 @@ async function signup(req, res) {
 async function verify(req, res) {
   const session = await getSession(req);
   if (!session) return res.status(401).json({ valid: false });
+
+  const ban = banState(session.user);
+  if (ban) return banResponse(res, ban);
 
   return res.status(200).json({
     valid: true,

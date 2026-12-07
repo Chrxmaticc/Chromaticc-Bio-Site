@@ -735,7 +735,7 @@ async function loadUserDetail(id){
       const duration = $('#banDuration').value;
       const reason = $('#banReason').value.trim();
       const label = duration === 'permanent' ? 'PERMANENTLY' : ('for ' + duration + ' hours');
-      const ok = await modal({ title: 'Ban @' + u.username, body: 'Ban ' + label + '?\nReason: ' + (reason || '(none)'), confirmText: 'ban', danger: true });
+      const ok = await modal({ title: 'Ban @' + u.username, body: 'Ban ' + label + '?\nReason: ' + (reason || '(none)') + '\n\nThe page 404s for the whole ban, and every session and upload is locked (second devices included).', confirmText: 'ban', danger: true });
       if (!ok) return;
       try {
         await api('ban', { body: { id, duration, reason, keepProfile: true } });
