@@ -456,7 +456,7 @@ async function pages(req, res) {
       views: Number(row.view_count) || 0,
       widgets,
       socials,
-      verified: badges.some(b => b === 'verified' || b === 'owner' || b === 'staff')
+      verified: badges.some(b => b === 'verified' || b === 'member' || b === 'premium' || b === 'hoster' || b === 'owner' || b === 'staff')
     });
   }
 

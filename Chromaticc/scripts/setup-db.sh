@@ -95,6 +95,22 @@ CREATE INDEX IF NOT EXISTS users_deleted_idx
 CREATE INDEX IF NOT EXISTS users_live_username_idx
   ON users (LOWER(username))
   WHERE deleted_at IS NULL;
+
+-- Verified now means "verified creator", so the old verified badge became
+-- Member. Every verified row predates that split and moves over; the DO block
+-- keeps this script runnable on a database that has no user_badges yet.
+DO $$
+BEGIN
+  IF to_regclass('public.user_badges') IS NOT NULL THEN
+    DELETE FROM user_badges ub
+     WHERE ub.badge_id = 'verified'
+       AND EXISTS (
+         SELECT 1 FROM user_badges m
+          WHERE m.user_id = ub.user_id AND m.badge_id = 'member'
+       );
+    UPDATE user_badges SET badge_id = 'member' WHERE badge_id = 'verified';
+  END IF;
+END $$;
 SQL
 
 echo "→ tables present:"

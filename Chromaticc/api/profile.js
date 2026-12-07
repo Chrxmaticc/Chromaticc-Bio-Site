@@ -52,7 +52,10 @@ function timeAgoServer(date) {
 /* badge art is inline SVG on a 24px grid — nothing to download, nothing to lose */
 const BADGE_ART = {
   'bot': '<rect x="4.6" y="8.4" width="14.8" height="11" rx="3.6"/><path d="M12 8.2V4.8"/><circle cx="12" cy="3.5" r="1.3"/><path d="M9.4 12.6v1.6M14.6 12.6v1.6"/><path d="M9.8 16.6h4.4"/>',
+  'member': '<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.4"/><circle cx="8.6" cy="10.8" r="1.9"/><path d="M5.6 16.1c.5-1.6 1.7-2.4 3-2.4s2.5.8 3 2.4"/><path d="M14.8 10.2h3.6M14.8 13.4h3.6"/>',
   'verified': '<path d="M12 2.9l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.7 1 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.1l-2.3-1.6-2.8.2-.9-2.7-2.3-1.6 1-2.7-1-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M8.7 12.2l2.2 2.2 4.5-4.4"/>',
+  'premium': '<path d="M7.6 3.9h8.8l4 5.3-8.4 11-8.4-11z"/><path d="M3.6 9.2h16.8"/><path d="M7.6 3.9l4.4 16.3 4.4-16.3"/>',
+  'hoster': '<rect x="3.4" y="4.6" width="17.2" height="6" rx="1.8"/><rect x="3.4" y="13.4" width="17.2" height="6" rx="1.8"/><circle cx="6.9" cy="7.6" r=".9"/><circle cx="6.9" cy="16.4" r=".9"/><path d="M11.8 7.6h5M11.8 16.4h5"/>',
   'discord-member': '<path d="M8.2 6.6h7.6l3 10.6-4.2-1.5-2.4 1.5-2.4-1.5-4.2 1.5z"/><circle cx="9.8" cy="11.8" r=".95"/><circle cx="14.2" cy="11.8" r=".95"/>',
   'coder': '<path d="M8.4 8.2L3.8 12l4.6 3.8M15.6 8.2L20.2 12l-4.6 3.8"/><path d="M13.4 6.4l-2.8 11.2"/>',
   'developer': '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.6"/><path d="M3.2 8.6h17.6M8.3 12.2l-1.8 1.9 1.8 1.9"/><path d="M12.2 12l4.2 4"/><circle cx="6" cy="6.6" r=".6" fill="currentColor" stroke="none"/>',
@@ -66,7 +69,10 @@ const BADGE_ART = {
 };
 const BADGES = {
   'bot':            { name: 'Bot',            rarity: 'common' },
-  'verified':       { name: 'Verified',       rarity: 'uncommon' },
+  'member':         { name: 'Member',         rarity: 'uncommon' },
+  'premium':        { name: 'Premium',        rarity: 'rare' },
+  'hoster':         { name: 'Content Hoster', rarity: 'rare' },
+  'verified':       { name: 'Verified',       rarity: 'epic' },
   'discord-member': { name: 'Discord Member', rarity: 'common' },
   'coder':          { name: 'Coder',          rarity: 'uncommon' },
   'developer':      { name: 'Developer',      rarity: 'uncommon' },
@@ -98,8 +104,11 @@ function badgePaint(id, style) {
   return { mode, from, to, angle };
 }
 function badgeDesc(b) {
-  if (b.id === 'bot') return 'Unverified account.';
-  if (b.id === 'verified') return 'Verified account.';
+  if (b.id === 'bot') return 'Automated account.';
+  if (b.id === 'member') return 'Member of Chromaticc.';
+  if (b.id === 'premium') return 'Premium member.';
+  if (b.id === 'hoster') return 'Runs a content host.';
+  if (b.id === 'verified') return 'Verified creator.';
   const r = String(b.rarity || 'common');
   return r.charAt(0).toUpperCase() + r.slice(1) + ' badge';
 }
@@ -1699,7 +1708,7 @@ ${auroraCSS}
 </style>
 </head>
 <body style="${bodyStyle}">
-  <template id="verifiedBadgeTpl">${renderBadges(['verified'], 22, ctx.badgeStyle)}</template>
+  <template id="memberBadgeTpl">${renderBadges(['member'], 22, ctx.badgeStyle)}</template>
   ${darkenOverlay}
   ${banBanner}
   ${clickEnterHTML}
@@ -1863,11 +1872,11 @@ ${auroraCSS}
       t.style.left = x + 'px';
       t.style.top = Math.max(44, r.top - 6) + 'px';
     }
-    /* clicking any block on the page turns the bot badge into a verified one */
+    /* clicking any block on the page turns the bot badge into a member one */
     function verify(){
       var bots = document.querySelectorAll('svg.badge-ic[data-badge-id="bot"]');
       if (!bots.length) return;
-      var tpl = document.getElementById('verifiedBadgeTpl');
+      var tpl = document.getElementById('memberBadgeTpl');
       var v = tpl && tpl.content && tpl.content.firstElementChild;
       if (!v) return;
       Array.prototype.forEach.call(bots, function(b){
