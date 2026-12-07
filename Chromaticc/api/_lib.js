@@ -160,6 +160,12 @@ export function ensureUserSchema() {
         /* bytes live in our own database now; the column says which rows still
            point at the old blob store so both kinds keep resolving */
         ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS storage text NOT NULL DEFAULT 'blob';
+        /* A file can carry a deadline. The row is still the kill switch, so an
+           expired file is refused at serve time and its slices are freed. */
+        ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+        ALTER TABLE IF EXISTS host_uploads ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+        /* what a report is about: a page, or a file we host */
+        ALTER TABLE IF EXISTS reports ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'page';
 
         /* An upload in progress: the id here is the file id it will get, so a
            custom link is reserved before the first byte is sent. */
@@ -219,6 +225,10 @@ export const HOST_TIERS = {
 /* 3 MB: under the 4.5 MB body cap a serverless function enforces, with room
    for multipart framing. Both the uploader and the streamer use it. */
 export const HOST_CHUNK_BYTES = 3 * 1024 * 1024;
+
+/* The emergency path: a whole file in one blob request is bounded by the
+   function's 4.5 MB body cap, so the fallback stops short of it. */
+export const HOST_BLOB_MAX = 4 * 1024 * 1024 - 128 * 1024;
 
 export async function hostTier(userId) {
   try {

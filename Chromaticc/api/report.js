@@ -42,16 +42,29 @@ export default async function handler(req, res) {
   if (!burst.ok) return tooMany(res, burst, 'One report at a time, please.');
   const hourly = throttle('report-hour', reporterHash, 20, 3_600_000);
   if (!hourly.ok) return tooMany(res, hourly, 'That is a lot of reports. Try again later.');
-  const perPage = throttle('report-page', reporterHash + '|' + clean((req.body || {}).username || (req.body || {}).page, 40).toLowerCase(), 3, 3_600_000);
+  const perPage = throttle('report-page', reporterHash + '|' + clean((req.body || {}).file || (req.body || {}).username || (req.body || {}).page, 300).toLowerCase(), 3, 3_600_000);
   if (!perPage.ok) return tooMany(res, perPage, 'You already reported that page.');
 
   const body = req.body || {};
-  const page = clean(body.username || body.page, 40).toLowerCase().replace(/^@/, '');
+  const kind = body.kind === 'file' ? 'file' : 'page';
+  /* a hosted file arrives as /f/<id>, a bare id, or the whole link */
+  const raw = clean(kind === 'file' ? (body.file || body.page) : (body.username || body.page), 300).toLowerCase();
+  const fileId = kind === 'file' ? (raw.match(/(?:^|\/)f\/([a-z0-9][a-z0-9_-]{2,31})(?:[?#]|$)/) || raw.match(/^([a-z0-9][a-z0-9_-]{2,31})$/)) : null;
+  const page = kind === 'file' ? (fileId ? 'f/' + fileId[1] : '') : raw.replace(/^@/, '');
   const reason = clean(body.reason, 40);
   const details = clean(body.details, 2000);
 
-  /* a page handle, or a hosted file — f/<id> is the same link a report is about */
-  if (!/^(?:f\/[a-f0-9]{8,32}|[a-z0-9_.-]{1,40})$/.test(page)) {
+  if (kind === 'file') {
+    if (!page) return res.status(400).json({ error: 'Which file? Paste the /f/ link.' });
+    /* a report against a link that does not exist is noise in the queue */
+    try {
+      const f = await pool.query('SELECT 1 FROM host_files WHERE id = $1 LIMIT 1', [fileId[1]]);
+      if (!f.rows[0]) return res.status(404).json({ error: 'That file link does not exist.' });
+    } catch (err) {
+      console.error('[report] file lookup failed:', err.message);
+      return res.status(503).json({ error: 'Could not check that link. Try again.' });
+    }
+  } else if (!/^[a-z0-9_.-]{1,40}$/.test(page)) {
     return res.status(400).json({ error: 'Which page?' });
   }
   if (!REASONS.has(reason)) {
@@ -63,10 +76,10 @@ export default async function handler(req, res) {
 
   try {
     const r = await pool.query(
-      `INSERT INTO reports (page, reason, details, reporter_hash, status, severity)
-       VALUES ($1, $2, $3, $4, 'open', $5)
+      `INSERT INTO reports (page, reason, details, reporter_hash, status, severity, kind)
+       VALUES ($1, $2, $3, $4, 'open', $5, $6)
        RETURNING id`,
-      [page, reason, details || null, reporterHash, critical ? 'critical' : 'normal']
+      [page, reason, details || null, reporterHash, critical ? 'critical' : 'normal', kind]
     );
     id = r.rows[0]?.id || null;
   } catch (err) {
@@ -77,6 +90,7 @@ export default async function handler(req, res) {
   await alert(critical ? 'CRITICAL report — possible illegal imagery' : 'Page reported', {
     id,
     page: '/' + page,
+    kind,
     reason,
     details: details ? details.slice(0, 300) : null
   });

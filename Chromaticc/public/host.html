@@ -95,6 +95,16 @@
   .slugline span{padding:12px;color:var(--muted);border-right:1px solid var(--border);white-space:nowrap;}
   .slugline input{flex:1;background:transparent;border:0;outline:none;color:var(--text);font:500 13px/1 var(--mono);padding:12px;min-width:0;}
 
+  /* expiry: a preset, or the exact minute you want it gone */
+  .exp{margin-top:14px;}
+  .exp > label{display:block;font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+  .exp .line{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .exp select,.exp input[type="datetime-local"]{background:var(--field);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px 12px;font:500 12px/1.2 var(--mono);outline:none;}
+  .exp select{cursor:pointer;}
+  .exp input[type="datetime-local"]{flex:1;min-width:210px;}
+  .exp select:focus,.exp input[type="datetime-local"]:focus{border-color:var(--border-strong);}
+  .exp .hint{font:500 10px/1.6 var(--mono);color:var(--faint);letter-spacing:.03em;}
+
   .card{display:none;margin-top:18px;border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:16px;}
   .card.on{display:block;}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
@@ -195,6 +205,22 @@
         <label for="slug">custom link</label>
         <div class="slugline"><span id="slugPrefix">/f/</span><input id="slug" type="text" maxlength="24" placeholder="my-wallpaper" autocomplete="off" spellcheck="false"></div>
       </div>
+
+      <div class="exp">
+        <label for="expires">expires</label>
+        <div class="line">
+          <select id="expires">
+            <option value="never">never</option>
+            <option value="1h">in 1 hour</option>
+            <option value="1d">in 1 day</option>
+            <option value="7d">in 7 days</option>
+            <option value="30d">in 30 days</option>
+            <option value="custom">a date and time…</option>
+          </select>
+          <input id="expiresAt" type="datetime-local" hidden aria-label="expiry date and time">
+          <span class="hint" id="expiryHint">the link stops resolving and the bytes are freed</span>
+        </div>
+      </div>
       <div class="bar" id="bar"><i id="barFill"></i></div>
       <div class="status" id="status" role="status" aria-live="polite"></div>
 
@@ -225,7 +251,9 @@
               <option value="1d">1 day</option>
               <option value="7d">7 days</option>
               <option value="30d">30 days</option>
+              <option value="custom">a date and time…</option>
             </select>
+            <input id="pasteExpiresAt" type="datetime-local" hidden aria-label="expiry date and time">
             <span class="count" id="pasteCount">0 KB</span>
             <button class="go" id="pasteGo" type="submit">create paste</button>
           </div>
@@ -294,6 +322,38 @@
     if (isNaN(d)) return '';
     return d.toISOString().slice(0, 10);
   }
+  function localInput(d){
+    var p = function(n){ return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  /* the selected deadline, as a preset or as the exact minute chosen */
+  function expiryValue(){
+    var sel = $('expires');
+    if (!sel) return 'never';
+    if (sel.value !== 'custom') return sel.value || 'never';
+    var v = $('expiresAt').value;
+    if (!v) return null;
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return null;
+    return d.toISOString();
+  }
+  $('expires').addEventListener('change', function(){
+    var custom = this.value === 'custom';
+    $('expiresAt').hidden = !custom;
+    if (custom) {
+      if (!$('expiresAt').value) $('expiresAt').value = localInput(new Date(Date.now() + 86400e3));
+      $('expiresAt').min = localInput(new Date(Date.now() + 60e3));
+      $('expiresAt').focus();
+    }
+  });
+  $('pasteExpires').addEventListener('change', function(){
+    var custom = this.value === 'custom';
+    $('pasteExpiresAt').hidden = !custom;
+    if (custom) {
+      if (!$('pasteExpiresAt').value) $('pasteExpiresAt').value = localInput(new Date(Date.now() + 86400e3));
+      $('pasteExpiresAt').min = localInput(new Date(Date.now() + 60e3));
+    }
+  });
 
   /* one fetch for the json operations: credentials in, json out, errors readable */
   function api(url, opts){
@@ -387,7 +447,8 @@
       return '<li class="item">' +
         '<div class="who"><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.url) + '</a>' +
         '<div class="sub">' + esc(String(f.mimetype || '').toUpperCase()) + ' &middot; ' + when(f.createdAt) +
-        (f.verdict && f.verdict !== 'allow' ? ' &middot; flagged' : '') + '</div></div>' +
+        (f.verdict && f.verdict !== 'allow' ? ' &middot; flagged' : '') +
+        (f.expired ? ' &middot; expired' : (f.expiresAt ? ' &middot; dies ' + when(f.expiresAt) : '')) + '</div></div>' +
         '<span class="sz">' + bytes(f.bytes) + '</span>' +
         '<button class="mini" type="button" data-copy="' + esc(f.url) + '">copy</button>' +
         '<button class="mini danger" type="button" data-drop-file="' + esc(f.id) + '">delete</button>' +
@@ -459,7 +520,9 @@
     say('reserving ' + file.name + ' — ' + bytes(file.size));
 
     var slug = $('slug').value.trim();
-    api('/api/upload?host=1&init=1', { json: { size: file.size, name: file.name, type: file.type, slug: slug || undefined } })
+    var expires = expiryValue();
+    if (expires === null) { say('Pick a date and time for the expiry.', 'err'); return; }
+    api('/api/upload?host=1&init=1', { json: { size: file.size, name: file.name, type: file.type, slug: slug || undefined, expires: expires } })
       .then(function(init){
         var chunk = init.chunkSize;
         var total = Math.max(1, Math.ceil(file.size / chunk));
@@ -478,7 +541,7 @@
                 if (res.status === 401) { showSignin(); throw { message: 'Sign in first.' }; }
                 if (!res.ok) {
                   return res.json().catch(function(){ return {}; }).then(function(b){
-                    throw { message: b.error || 'A slice failed to upload.' };
+                    throw { message: b.error || 'A slice failed to upload.', code: b.code || 'unavailable' };
                   });
                 }
                 say('sending ' + (idx + 1) + ' / ' + total + ' slices');
@@ -493,23 +556,55 @@
         });
       })
       .then(function(done){
-        barFill.style.width = '100%';
-        current = done.url;
-        linkEl.textContent = done.url;
-        metaEl.textContent = (done.mimetype || '') + ' · ' + bytes(done.bytes) +
-          (done.moderation === 'review' ? ' · flagged for review' : '');
-        card.classList.add('on');
-        say('done', 'ok');
-        $('slug').value = '';
-        load();
+        showDone(done);
       })
       .catch(function(err){
         bar.classList.remove('on');
+        /* our storage is refusing writes: a file small enough can still go to
+           the backup store, which is what the fallback is for */
+        if (file.size <= 4 * 1024 * 1024 && err && (err.code === 'host-unavailable' || err.code === 'unavailable')) {
+          say('our own storage is not answering — sending it to the backup store');
+          return blobUpload(file).catch(function(e2){
+            say((e2 && e2.message) || 'Upload failed.', 'err');
+          });
+        }
         say(err && err.message ? err.message : 'Upload failed.', 'err');
       })
       .then(function(){
         $('dropLabel').textContent = 'Drop a file, or click';
       });
+  }
+
+  function showDone(done){
+    barFill.style.width = '100%';
+    current = done.url;
+    linkEl.textContent = done.url;
+    metaEl.textContent = (done.mimetype || '') + ' · ' + bytes(done.bytes) +
+      (done.expiresAt ? ' · dies ' + when(done.expiresAt) : '') +
+      (done.moderation === 'review' ? ' · flagged for review' : '') +
+      (done.storage === 'blob' ? ' · backup store' : '');
+    card.classList.add('on');
+    say('done', 'ok');
+    $('slug').value = '';
+    load();
+  }
+
+  /* the emergency path: one request, the backup store. The row still resolves
+     through us, so deleting it still works */
+  function blobUpload(file){
+    var expires = expiryValue() || 'never';
+    return fetch('/api/upload?host=1&blob=1&expires=' + encodeURIComponent(expires), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(b){
+        if (res.status === 401) { showSignin(); throw { message: 'Sign in first.' }; }
+        if (!res.ok) throw { message: b.error || 'The backup store did not take it either.', code: b.code };
+        showDone(b);
+      });
+    });
   }
 
   input.onchange = function(){ upload(input.files && input.files[0]); input.value = ''; };
@@ -536,10 +631,22 @@
     if (!textEl.value.trim()) { say('nothing to paste', 'err'); return; }
     var go = $('pasteGo');
     go.disabled = true;
+    var ex = 'never', exAt = null;
+    if (tier && tier.expiry) {
+      var pick = $('pasteExpires').value;
+      if (pick === 'custom') {
+        var d0 = new Date($('pasteExpiresAt').value);
+        if (isNaN(d0.getTime())) { go.disabled = false; say('Pick a date and time for the expiry.', 'err'); return; }
+        exAt = d0.toISOString();
+      } else {
+        ex = pick;
+      }
+    }
     api('/api/paste', { json: {
       title: $('pasteTitle').value,
       body: textEl.value,
-      expires: tier && tier.expiry ? $('pasteExpires').value : 'never'
+      expires: ex,
+      expiresAt: exAt
     } }).then(function(d){
       go.disabled = false;
       textEl.value = ''; $('pasteTitle').value = '';

@@ -511,7 +511,7 @@ async function hostList(req, res) {
     const tier = await hostTier(session.user.id);
     const [filesR, usedR, pastesR] = await Promise.all([
       pool.query(
-        `SELECT id, mimetype, bytes, verdict, status, created_at
+        `SELECT id, mimetype, bytes, verdict, status, created_at, expires_at
            FROM host_files
           WHERE user_id = $1 AND status <> 'deleted'
           ORDER BY created_at DESC LIMIT 100`,
@@ -548,7 +548,9 @@ async function hostList(req, res) {
         bytes: Number(f.bytes),
         verdict: f.verdict,
         status: f.status,
-        createdAt: f.created_at
+        createdAt: f.created_at,
+        expiresAt: f.expires_at,
+        expired: !!(f.expires_at && new Date(f.expires_at).getTime() <= Date.now())
       })),
       pastes: pastesR.rows.map(p => ({
         id: p.id,
@@ -634,9 +636,20 @@ async function pasteCreate(req, res) {
       });
     }
 
-    /* expiry is a hoster extra; anyone else asking for one is ignored */
-    const days = tier.expiry ? (PASTE_EXPIRY_DAYS[String(body.expires || 'never')] || 0) : 0;
-    const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    /* A preset, or a real timestamp when someone wants an exact deadline.
+       A paste that dies on its own is one less thing to remember. */
+    let expiresAt = null;
+    const days = PASTE_EXPIRY_DAYS[String(body.expires || 'never')] || 0;
+    if (days) {
+      expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+    } else if (body.expiresAt) {
+      const when = new Date(String(body.expiresAt));
+      const ms = when.getTime() - Date.now();
+      if (isNaN(when.getTime()) || ms < 60_000 || ms > 366 * 86400000) {
+        return res.status(400).json({ message: 'Pick a deadline in the next year.', code: 'expiry' });
+      }
+      expiresAt = when.toISOString();
+    }
 
     const id = crypto.randomBytes(5).toString('hex');
     await pool.query(

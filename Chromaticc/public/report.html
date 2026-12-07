@@ -102,6 +102,11 @@
   button[type="submit"]:hover{background:var(--btn-hover)}
   button[type="submit"]:active{transform:scale(.98)}
   button[type="submit"][disabled]{opacity:.5;cursor:default}
+  /* page or hosted file: one control, because a report is about one thing */
+  .seg{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line2);border-radius:999px;background:var(--field)}
+  .seg button{border:0;background:none;color:var(--dim);font:700 11.5px var(--ui);letter-spacing:.02em;padding:8px 14px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+  .seg button:hover{color:var(--fg)}
+  .seg button.on{background:var(--btn-bg);color:var(--btn-fg)}
   .note{font-size:11.5px;color:var(--dim2);line-height:1.6;margin:4px 0 0}
   .note.bad{color:#b3261e}
   html[data-theme="dark"] .note.bad{color:#ff8b7a}
@@ -136,13 +141,22 @@
     </button>
   </div>
 
-  <h1>Report a page<span class="d">.</span></h1>
+  <h1>Report something<span class="d">.</span></h1>
   <p class="sub">Tell us what's wrong and we'll look at it. Reports about imagery involving a minor go straight to the top of the queue.</p>
 
   <form id="reportForm">
     <div>
-      <label for="page">Page handle</label>
-      <input class="field" id="page" name="page" placeholder="username" maxlength="40" autocomplete="off" spellcheck="false" required>
+      <label>What are you reporting</label>
+      <div class="seg" id="kindSeg" role="radiogroup" aria-label="What are you reporting">
+        <button type="button" data-kind="page" class="on" role="radio" aria-checked="true">a page</button>
+        <button type="button" data-kind="file" role="radio" aria-checked="false">a hosted file</button>
+      </div>
+    </div>
+
+    <div>
+      <label for="page" id="targetLabel">Page handle</label>
+      <input class="field" id="page" name="page" placeholder="username" maxlength="300" autocomplete="off" spellcheck="false" required>
+      <p class="note" id="targetNote" hidden></p>
     </div>
 
     <div>
@@ -202,9 +216,49 @@
 
   var params = new URLSearchParams(location.search);
   var pageInput = document.getElementById('page');
-  var prefill = (params.get('u') || params.get('page') || '').replace(/^@/, '').toLowerCase();
-  if (/^[a-z0-9_.-]{1,40}$/.test(prefill)) pageInput.value = prefill;
-  else pageInput.focus();
+  var targetLabel = document.getElementById('targetLabel');
+  var targetNote = document.getElementById('targetNote');
+  var seg = document.getElementById('kindSeg');
+  var kind = 'page';
+
+  function setKind(next, keepValue){
+    kind = next === 'file' ? 'file' : 'page';
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
+      var on = b.dataset.kind === kind;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if (kind === 'file') {
+      targetLabel.textContent = 'File link';
+      pageInput.placeholder = 'chromaticc.com/f/… or the id';
+      targetNote.textContent = 'Paste the /f/ link or its id. Files that were never hosted here cannot be reported through this form.';
+      targetNote.hidden = false;
+    } else {
+      targetLabel.textContent = 'Page handle';
+      pageInput.placeholder = 'username';
+      targetNote.hidden = true;
+    }
+    if (!keepValue) pageInput.value = '';
+  }
+  seg.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button[data-kind]') : null;
+    if (b) setKind(b.dataset.kind);
+  });
+
+  var filePrefill = params.get('f') || params.get('file') || '';
+  var pagePrefill = (params.get('u') || params.get('page') || '').replace(/^@/, '').toLowerCase();
+  if (filePrefill) {
+    setKind('file', true);
+    pageInput.value = filePrefill;
+  } else if (/\/f\//.test(pagePrefill)) {
+    setKind('file', true);
+    pageInput.value = pagePrefill;
+  } else if (pagePrefill) {
+    setKind('page', true);
+    pageInput.value = pagePrefill;
+  } else {
+    pageInput.focus();
+  }
 
   var form = document.getElementById('reportForm');
   var status = document.getElementById('status');
@@ -214,12 +268,15 @@
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    var target = pageInput.value.trim().replace(/^@/, '').toLowerCase();
     var payload = {
-      page: pageInput.value.trim().replace(/^@/, '').toLowerCase(),
+      kind: kind,
+      page: target,
+      file: kind === 'file' ? target : undefined,
       reason: document.getElementById('reason').value,
       details: document.getElementById('details').value.trim()
     };
-    if (!payload.page) return pageInput.focus();
+    if (!target) return pageInput.focus();
     if (!payload.reason) { status.classList.add('bad'); status.textContent = 'Pick a reason.'; return; }
 
     status.classList.remove('bad');
