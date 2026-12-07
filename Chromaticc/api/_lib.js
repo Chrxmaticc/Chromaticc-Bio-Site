@@ -118,6 +118,60 @@ export function ensureUserSchema() {
         );
         CREATE INDEX IF NOT EXISTS notifications_user_idx
           ON notifications (user_id, created_at DESC);
+
+        /* The feedback survey. It was only ever created by setup-db.sh, so a
+           deploy that landed before the script was run answered "surveys are
+           not set up yet" and the dashboard showed "feedback failed". */
+        CREATE TABLE IF NOT EXISTS surveys (
+          id         bigserial PRIMARY KEY,
+          user_id    bigint NOT NULL,
+          rating     smallint,
+          liked      text,
+          feedback   text,
+          interest   text,
+          wants      text,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        ALTER TABLE IF EXISTS surveys ADD COLUMN IF NOT EXISTS rating smallint;
+        ALTER TABLE IF EXISTS surveys ADD COLUMN IF NOT EXISTS liked text;
+        ALTER TABLE IF EXISTS surveys ADD COLUMN IF NOT EXISTS feedback text;
+        ALTER TABLE IF EXISTS surveys ADD COLUMN IF NOT EXISTS interest text;
+        ALTER TABLE IF EXISTS surveys ADD COLUMN IF NOT EXISTS wants text;
+        CREATE INDEX IF NOT EXISTS surveys_user_idx
+          ON surveys (user_id, created_at DESC);
+
+        /* The file host. Rows outlive the bytes: status is the kill switch. */
+        CREATE TABLE IF NOT EXISTS host_files (
+          id         text PRIMARY KEY,
+          user_id    bigint,
+          url        text NOT NULL,
+          hash       text,
+          mimetype   text NOT NULL,
+          bytes      bigint NOT NULL,
+          verdict    text NOT NULL DEFAULT 'allow',
+          status     text NOT NULL DEFAULT 'live',
+          ip_hash    text,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS host_files_user_idx
+          ON host_files (user_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS host_files_hash_idx
+          ON host_files (hash);
+
+        /* Pastes: the text side of the file host, for content hosters. */
+        CREATE TABLE IF NOT EXISTS pastes (
+          id         text PRIMARY KEY,
+          user_id    bigint NOT NULL,
+          title      text,
+          body       text NOT NULL,
+          bytes      integer NOT NULL,
+          views      integer NOT NULL DEFAULT 0,
+          status     text NOT NULL DEFAULT 'live',
+          expires_at timestamptz,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS pastes_user_idx
+          ON pastes (user_id, created_at DESC);
       `))
       .catch((err) => {
         userSchema = null; // let the next request try again
@@ -125,6 +179,33 @@ export function ensureUserSchema() {
       });
   }
   return userSchema;
+}
+
+/* ═════════ HOST TIERS ═════════
+   What a badge buys. Free is the baseline, premium multiplies it and adds
+   custom links, and content hoster adds pastes on top. The numbers are real
+   ceilings — a page that promised a petabyte and then refused a 30 MB clip
+   would be worse than one that is honest about 25 GB. */
+export const HOST_TIERS = {
+  free:    { key: 'free',    label: 'Free',           perDay: 20,  storage: 100 * 1024 * 1024,       pastes: 0,   vanity: false, expiry: false },
+  premium: { key: 'premium', label: 'Premium',        perDay: 60,  storage: 2 * 1024 * 1024 * 1024,  pastes: 0,   vanity: true,  expiry: false },
+  hoster:  { key: 'hoster',  label: 'Content Hoster', perDay: 250, storage: 25 * 1024 * 1024 * 1024, pastes: 500, vanity: true,  expiry: true },
+};
+
+export async function hostTier(userId) {
+  try {
+    const r = await pool.query(
+      `SELECT badge_id FROM user_badges WHERE user_id = $1 AND badge_id IN ('hoster','premium')`,
+      [userId]
+    );
+    const ids = r.rows.map(x => x.badge_id);
+    if (ids.includes('hoster')) return HOST_TIERS.hoster;
+    if (ids.includes('premium')) return HOST_TIERS.premium;
+  } catch (err) {
+    /* no user_badges yet is not an error worth failing an upload over */
+    console.error('[tier]', err.message);
+  }
+  return HOST_TIERS.free;
 }
 
 export async function getSession(req) {

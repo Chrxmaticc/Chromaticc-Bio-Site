@@ -61,6 +61,22 @@
       "destination": "/api/data?op=survey"
     },
     {
+      "source": "/api/host-list",
+      "destination": "/api/data?op=host-list"
+    },
+    {
+      "source": "/api/host-delete",
+      "destination": "/api/data?op=host-delete"
+    },
+    {
+      "source": "/api/paste",
+      "destination": "/api/data?op=paste"
+    },
+    {
+      "source": "/api/paste-delete",
+      "destination": "/api/data?op=paste-delete"
+    },
+    {
       "source": "/f/:id",
       "destination": "/api/upload?f=:id"
     },

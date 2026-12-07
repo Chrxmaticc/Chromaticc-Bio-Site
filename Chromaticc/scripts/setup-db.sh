@@ -112,6 +112,23 @@ CREATE INDEX IF NOT EXISTS host_files_live_idx
 CREATE INDEX IF NOT EXISTS host_files_hash_idx
   ON host_files (hash);
 
+-- Pastes: the text half of the file host, for content hosters. The row stays
+-- after a delete so the record survives; the body is blanked, the link dies.
+CREATE TABLE IF NOT EXISTS pastes (
+  id         text PRIMARY KEY,
+  user_id    bigint NOT NULL,
+  title      text,
+  body       text NOT NULL,
+  bytes      integer NOT NULL,
+  views      integer NOT NULL DEFAULT 0,
+  status     text NOT NULL DEFAULT 'live',
+  expires_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS pastes_user_idx
+  ON pastes (user_id, created_at DESC);
+
 -- Something worth telling someone about: a guestbook note, a badge, a reply.
 -- The dashboard polls the unread ones for the corner popup.
 CREATE TABLE IF NOT EXISTS notifications (

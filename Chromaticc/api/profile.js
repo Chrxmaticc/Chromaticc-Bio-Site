@@ -24,6 +24,106 @@ const userSchema = Promise.resolve()
   `))
   .catch((err) => console.error('[schema] users columns:', err.message));
 
+/* ═════════ PASTE VIEW ═════════
+   Public by design — the link is the secret. Expired, deleted, or owned by a
+   banned account all answer the same 404, and nothing is cached, so a takedown
+   is immediate. */
+async function renderPaste(res, id) {
+  const miss = () => {
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end('No such paste.');
+  };
+  if (!/^[a-f0-9]{6,32}$/.test(String(id || ''))) return miss();
+
+  let row;
+  try {
+    const r = await pool.query(
+      `SELECT p.id, p.title, p.body, p.bytes, p.views, p.created_at, p.expires_at,
+              u.username, u.banned_until, u.banned_permanent, u.terminated
+         FROM pastes p LEFT JOIN users u ON u.id = p.user_id
+        WHERE p.id = $1 AND p.status = 'live'
+          AND (p.expires_at IS NULL OR p.expires_at > NOW())
+        LIMIT 1`,
+      [id]
+    );
+    row = r.rows[0];
+  } catch (err) {
+    console.error('[paste:view]', err.message);
+    res.statusCode = 503;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.end('Pastes are not available right now.');
+  }
+
+  /* a banned account takes its pastes off the web with it */
+  const banned = row && (row.terminated === true || row.banned_permanent === true
+    || (row.banned_until && new Date(row.banned_until).getTime() > Date.now()));
+  if (!row || banned) return miss();
+
+  pool.query('UPDATE pastes SET views = views + 1 WHERE id = $1', [id]).catch(() => {});
+
+  const body = String(row.body || '');
+  const lines = body.split('\n').length;
+  const kb = (Number(row.bytes) / 1024).toFixed(Number(row.bytes) >= 10240 ? 0 : 1) + ' KB';
+  const when = new Date(row.created_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const exp = row.expires_at
+    ? 'expires ' + new Date(row.expires_at).toISOString().slice(0, 10)
+    : 'no expiry';
+  const title = row.title ? String(row.title) : 'untitled paste';
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.end(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>${esc(title)} — paste</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:#f2f2f2;font:400 15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+a{color:inherit}
+.wrap{width:min(860px,92vw);margin:0 auto;padding:34px 0 60px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.brand{font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
+.tag{font:600 10px/1 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 10px}
+.actions{margin-left:auto;display:flex;gap:8px}
+.actions button,.actions a{font:700 10px/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:10px 14px;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f2f2f2;text-decoration:none}
+.actions button:hover,.actions a:hover{border-color:#fff}
+h1{font-size:clamp(20px,3.4vw,28px);line-height:1.15;letter-spacing:-.02em;margin:0 0 8px;overflow-wrap:anywhere}
+.meta{font:500 11px/1.7 ui-monospace,monospace;color:#8a8a8a;letter-spacing:.03em;margin:0 0 20px}
+pre{margin:0;background:#0d0d0d;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;overflow:auto;
+  font:400 12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:74vh;tab-size:4}
+.foot{margin-top:22px;font:500 11px/1.8 ui-monospace,monospace;color:#6f6f6f}
+.foot a{color:#a9a9a9}
+</style></head><body><div class="wrap">
+  <div class="top">
+    <a class="brand" href="/">chromaticc</a><span class="tag">paste</span>
+    <div class="actions"><button type="button" id="copy">copy link</button><a href="/">site</a></div>
+  </div>
+  <h1>${esc(title)}</h1>
+  <p class="meta">@${esc(row.username || 'unknown')} &middot; ${kb} &middot; ${lines} lines &middot; ${Number(row.views || 0)} views &middot; ${esc(exp)} &middot; ${esc(when)}</p>
+  <pre>${esc(body)}</pre>
+  <div class="foot">Raw text, escaped — nothing here runs. Wrong? <a href="/report.html">Report it</a>.</div>
+</div>
+<script>
+(function(){
+  var b = document.getElementById('copy');
+  if (!b) return;
+  b.onclick = function(){
+    var t = location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function(){ b.textContent = 'copied'; });
+    } else { b.textContent = t; }
+  };
+})();
+</script>
+</body></html>`);
+}
+
 /* ═════════ HELPERS ═════════ */
 function esc(str) {
   return String(str ?? '')
@@ -1385,6 +1485,16 @@ export default async function handler(req, res) {
 
   const url = new URL(req.url, `http://${hostHeader || 'localhost'}`);
   const segments = url.pathname.split('/').filter(Boolean);
+
+  /* ═════════ PASTES: /p/<id> ═════════
+     A paste is text, so it is rendered escaped inside a <pre> and nothing else
+     runs on this origin. It is served here because the catch-all already sends
+     every non-API path to this file, and the API is capped at seven files. */
+  if (!onSubdomain && segments.length === 2 && String(segments[0]).toLowerCase() === 'p') {
+    let pasteId = '';
+    try { pasteId = decodeURIComponent(segments[1] || '').toLowerCase(); } catch (e) { pasteId = ''; }
+    return await renderPaste(res, pasteId);
+  }
 
   let slug, pageSlug;
   if (onSubdomain) {

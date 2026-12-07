@@ -4,69 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>file host — Chromaticc</title>
-<meta name="description" content="A short link for an image or a sound. Signed in, scanned, and killable.">
+<meta name="description" content="Host a file, a paste, a short link. Signed in, scanned, and killable.">
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0a0a0a; --fill-1:rgba(255,255,255,.03); --fill-2:rgba(255,255,255,.06);
+    --bg:#0a0a0a; --panel:#0d0d0d; --fill-1:rgba(255,255,255,.03); --fill-2:rgba(255,255,255,.06);
     --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
     --text:#f2f2f2; --muted:#8a8a8a; --ok:#7ee2a8; --warn:#ffcf6b; --danger:#ff7a7a;
-    --mono:ui-monospace,SFMono-Regular,JetBrains Mono,Menlo,monospace;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ui:'Poppins',Inter,system-ui,-apple-system,Segoe UI,sans-serif;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);}
-  body{font:400 15px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+  body{font:400 15px/1.55 var(--ui);min-height:100vh;display:flex;flex-direction:column;}
   a{color:var(--text);}
-  .wrap{width:min(680px,92vw);margin:0 auto;padding:48px 0 72px;flex:1;}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px;}
+  .wrap{width:min(720px,92vw);margin:0 auto;padding:44px 0 40px;flex:1;}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px;}
   .brand{font:700 13px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;}
   .brand i{color:var(--muted);font-style:normal;}
   .back{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;transition:.18s;}
   .back:hover{color:var(--text);border-color:var(--border-strong);}
-  h1{font-size:clamp(26px,5vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;}
+  h1{font-size:clamp(26px,5vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 8px;font-weight:800;}
   h1 span{color:var(--muted);}
-  .lede{color:var(--muted);margin:0 0 28px;max-width:52ch;}
-  .drop{
-    border:1px dashed var(--border-strong);border-radius:18px;background:var(--fill-1);
-    padding:44px 20px;text-align:center;cursor:pointer;transition:.2s;
-  }
+  .lede{color:var(--muted);margin:0 0 22px;max-width:56ch;font-size:14.5px;}
+
+  /* ── tier strip ── */
+  .tier{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:12px 14px;margin-bottom:22px;}
+  .chip{font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;border-radius:999px;padding:7px 11px;border:1px solid var(--border-strong);white-space:nowrap;}
+  .chip.t-premium{border-color:rgba(255,207,107,.55);color:var(--warn);}
+  .chip.t-hoster{border-color:rgba(126,226,168,.55);color:var(--ok);}
+  .quota{flex:1;min-width:190px;}
+  .quota .qlabel{display:flex;justify-content:space-between;gap:10px;font:500 10.5px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em;margin-bottom:6px;}
+  .qbar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;}
+  .qbar i{display:block;height:100%;width:0;background:#fff;transition:width .3s;}
+  .upsell{font:600 11px/1.5 var(--mono);color:var(--muted);text-decoration:none;border-bottom:1px solid var(--border-strong);padding-bottom:2px;white-space:nowrap;}
+
+  /* ── tabs ── */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;overflow-x:auto;}
+  .tab{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;white-space:nowrap;}
+  .tab:hover{color:var(--text);}
+  .tab.on{color:var(--text);border-bottom-color:#fff;}
+  .tab .n{color:var(--muted);margin-left:6px;}
+  .panel[hidden]{display:none;}
+
+  /* ── upload ── */
+  .drop{border:1px dashed var(--border-strong);border-radius:18px;background:var(--fill-1);padding:40px 18px;text-align:center;cursor:pointer;transition:.2s;display:block;}
   .drop:hover,.drop.over{background:var(--fill-2);border-color:#fff;}
   .drop b{display:block;font-size:15px;margin-bottom:6px;}
-  .drop small{color:var(--muted);font:500 11px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;}
+  .drop small{color:var(--muted);font:500 10.5px/1.6 var(--mono);letter-spacing:.05em;text-transform:uppercase;display:block;}
   .drop input{display:none;}
-  .bar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;margin-top:18px;display:none;}
+  .bar{height:4px;border-radius:99px;background:var(--fill-2);overflow:hidden;margin-top:16px;display:none;}
   .bar.on{display:block;}
   .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s;}
-  .status{margin-top:14px;font:500 12px/1.5 var(--mono);color:var(--muted);min-height:18px;}
+  .status{margin-top:12px;font:500 12px/1.5 var(--mono);color:var(--muted);min-height:18px;}
   .status.err{color:var(--danger);}
-  .card{
-    display:none;margin-top:22px;border:1px solid var(--border);border-radius:16px;
-    background:var(--fill-1);padding:18px;
-  }
+  .status.ok{color:var(--ok);}
+
+  .slug{margin-top:14px;}
+  .slug label{display:block;font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+  .slugline{display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:11px;background:#000;overflow:hidden;font:500 13px/1 var(--mono);}
+  .slugline span{padding:12px;color:var(--muted);border-right:1px solid var(--border);white-space:nowrap;}
+  .slugline input{flex:1;background:transparent;border:0;outline:none;color:var(--text);font:500 13px/1 var(--mono);padding:12px;min-width:0;}
+
+  .card{display:none;margin-top:18px;border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:16px;}
   .card.on{display:block;}
-  .card .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-  .card code{
-    flex:1;min-width:200px;font:500 13px/1.4 var(--mono);background:#000;
-    border:1px solid var(--border);border-radius:10px;padding:11px 12px;overflow:auto;white-space:nowrap;
-  }
-  button.copy{font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  code.link{flex:1;min-width:200px;font:500 12.5px/1.4 var(--mono);background:#000;border:1px solid var(--border);border-radius:10px;padding:11px 12px;overflow:auto;white-space:nowrap;}
+  button.copy{font:700 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;}
   button.copy:hover{opacity:.85;}
-  .meta{margin-top:10px;font:500 11px/1.6 var(--mono);color:var(--muted);letter-spacing:.04em;}
-  .rules{margin:34px 0 0;padding:0;list-style:none;border-top:1px solid var(--border);}
-  .rules li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--muted);}
-  .rules b{min-width:96px;color:var(--text);font:700 10px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;}
-  .recent{margin-top:38px;}
-  .recent h2{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;}
-  .recent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
-  .recent li{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:10px 12px;background:var(--fill-1);}
-  .recent a{flex:1;font:500 12px/1.4 var(--mono);text-decoration:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .recent a:hover{color:var(--text);}
-  .recent .sz{font:500 10px/1 var(--mono);color:var(--muted);white-space:nowrap;}
-  .foot{width:min(680px,92vw);margin:0 auto;padding:24px 0 40px;border-top:1px solid var(--border);font:500 11px/1.8 var(--mono);color:var(--muted);letter-spacing:.04em;}
-  .foot a{color:var(--muted);}
-  .signin{display:none;margin-top:22px;padding:16px;border:1px solid var(--warn);border-radius:14px;color:var(--warn);font-size:14px;}
+  .meta{margin-top:9px;font:500 10.5px/1.7 var(--mono);color:var(--muted);letter-spacing:.03em;}
+
+  /* ── lists ── */
+  .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .item{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:10px 12px;background:var(--fill-1);}
+  .item .who{flex:1;min-width:0;}
+  .item a{display:block;font:500 12px/1.4 var(--mono);text-decoration:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .item a:hover{color:var(--text);}
+  .item .sub{font:500 9.5px/1.5 var(--mono);color:#6f6f6f;letter-spacing:.04em;margin-top:2px;}
+  .item .sz{font:500 10px/1 var(--mono);color:var(--muted);white-space:nowrap;}
+  .mini{font:700 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;}
+  .mini:hover{color:var(--text);border-color:var(--border-strong);}
+  .mini.danger:hover{color:var(--danger);border-color:rgba(255,122,122,.5);}
+  .empty{border:1px dashed var(--border);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);font:500 11.5px/1.7 var(--mono);}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;}
+  .head h2{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0;}
+
+  /* ── paste form ── */
+  .pform{border:1px solid var(--border);border-radius:14px;background:var(--fill-1);padding:14px;margin-bottom:20px;}
+  .pform input[type=text],.pform textarea,.pform select{width:100%;background:#000;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font:400 13px/1.5 var(--ui);outline:none;}
+  .pform textarea{min-height:190px;resize:vertical;font:400 12.5px/1.6 var(--mono);margin-top:10px;}
+  .pform input:focus,.pform textarea:focus,.pform select:focus{border-color:var(--border-strong);}
+  .pform .foot{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .pform .foot select{width:auto;font:500 11px/1 var(--mono);padding:9px 10px;}
+  .pform .count{margin-left:auto;font:500 10.5px/1 var(--mono);color:var(--muted);}
+  .go{font:700 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:#fff;color:#000;border:0;border-radius:9px;padding:11px 15px;cursor:pointer;}
+  .go[disabled]{opacity:.5;cursor:default;}
+  .gate{border:1px solid rgba(255,207,107,.4);background:rgba(255,207,107,.06);border-radius:14px;padding:18px;color:var(--muted);font-size:14px;line-height:1.6;}
+  .gate b{display:block;color:var(--warn);font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px;}
+  .gate a{color:#fff;font-weight:600;}
+
+  .signin{display:none;margin-top:20px;padding:16px;border:1px solid var(--warn);border-radius:14px;color:var(--warn);font-size:14px;}
   .signin.on{display:block;}
   .signin a{color:#fff;font-weight:700;}
+
+  .rules{margin:30px 0 0;padding:0;list-style:none;border-top:1px solid var(--border);}
+  .rules li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13.5px;color:var(--muted);line-height:1.55;}
+  .rules b{min-width:92px;color:var(--text);font:700 9.5px/2.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;}
+  .foot-bar{width:min(720px,92vw);margin:0 auto;padding:22px 0 40px;border-top:1px solid var(--border);font:500 10.5px/1.8 var(--mono);color:var(--muted);letter-spacing:.04em;}
+  .foot-bar a{color:var(--muted);}
+  @media (max-width:560px){
+    .brand{white-space:nowrap;}
+    .brand i{display:none;}
+    .top{gap:10px;}
+  }
 </style>
 </head>
 <body>
@@ -76,130 +129,296 @@
       <a class="back" href="/">&larr; back to the site</a>
     </div>
 
-    <h1>One file,<br>one link<span>.</span></h1>
-    <p class="lede">Images and sounds, up to 12&nbsp;MB and 25&nbsp;MB. You get <code>/f/something</code> back. It stays until it is taken down, and taking it down actually works.</p>
+    <h1>Host a file<span>.</span></h1>
+    <p class="lede">One file, one short link. Or a paste. Everything here is signed in, scanned before it is stored, and can be pulled at any moment.</p>
 
-    <label class="drop" id="drop" for="file">
-      <b id="dropLabel">Drop a file, or click</b>
-      <small>png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a</small>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
-    </label>
-    <div class="bar" id="bar"><i id="barFill"></i></div>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="tier" id="tier" hidden>
+      <span class="chip" id="tierChip">free</span>
+      <div class="quota">
+        <div class="qlabel"><span id="qLabel">0 B</span><span id="qRight">0 / 20 today</span></div>
+        <div class="qbar"><i id="qFill"></i></div>
+      </div>
+      <a class="upsell" id="tierHint" href="/dashboard.html">get premium</a>
+    </div>
 
     <div class="signin" id="signin">
-      You need an account to host a file. <a href="/accounts.html">Sign in or make one</a> — it is free and takes a minute.
+      You need an account to host anything. <a href="/accounts.html">Sign in or make one</a> — it is free and takes a minute.
     </div>
 
-    <div class="card" id="card">
-      <div class="row">
-        <code id="link"></code>
-        <button class="copy" id="copy" type="button">copy</button>
+    <nav class="tabs" role="tablist" id="tabs" hidden>
+      <button class="tab on" type="button" data-tab="upload" role="tab">upload</button>
+      <button class="tab" type="button" data-tab="pastes" role="tab">pastes<span class="n" id="pasteN"></span></button>
+      <button class="tab" type="button" data-tab="files" role="tab">my files<span class="n" id="fileN"></span></button>
+    </nav>
+
+    <!-- ── upload ── -->
+    <section class="panel" id="panel-upload" hidden>
+      <label class="drop" id="drop" for="file">
+        <b id="dropLabel">Drop a file, or click</b>
+        <small>png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a</small>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
+      </label>
+      <div class="slug" id="slugRow" hidden>
+        <label for="slug">custom link (premium)</label>
+        <div class="slugline"><span id="slugPrefix">/f/</span><input id="slug" type="text" maxlength="24" placeholder="my-wallpaper" autocomplete="off" spellcheck="false"></div>
       </div>
-      <div class="meta" id="meta"></div>
-    </div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div class="card" id="card">
+        <div class="row">
+          <code class="link" id="link"></code>
+          <button class="copy" id="copy" type="button">copy</button>
+        </div>
+        <div class="meta" id="meta"></div>
+      </div>
+    </section>
+
+    <!-- ── pastes ── -->
+    <section class="panel" id="panel-pastes" hidden>
+      <div class="gate" id="pasteGate" hidden>
+        <b>content hoster only</b>
+        Pastes are the text half of the host: 100&nbsp;KB of anything, a short <code>/p/</code> link, view counts, optional expiry. They come with the content hoster tier.
+        <a href="/dashboard.html">ask about it</a>.
+      </div>
+
+      <div id="pasteBody" hidden>
+        <form class="pform" id="pasteForm">
+          <input type="text" id="pasteTitle" maxlength="120" placeholder="title (optional)" autocomplete="off">
+          <textarea id="pasteText" maxlength="100000" placeholder="paste anything — logs, configs, notes, code" spellcheck="false"></textarea>
+          <div class="foot">
+            <select id="pasteExpires" aria-label="expiry">
+              <option value="never">never expires</option>
+              <option value="1d">1 day</option>
+              <option value="7d">7 days</option>
+              <option value="30d">30 days</option>
+            </select>
+            <span class="count" id="pasteCount">0 KB</span>
+            <button class="go" id="pasteGo" type="submit">create paste</button>
+          </div>
+        </form>
+        <div class="head"><h2>your pastes</h2></div>
+        <div id="pasteList"></div>
+      </div>
+    </section>
+
+    <!-- ── files ── -->
+    <section class="panel" id="panel-files" hidden>
+      <div class="head"><h2>your files</h2><span class="sz" id="fileUse"></span></div>
+      <div id="fileList"></div>
+    </section>
 
     <ul class="rules">
       <li><b>signed in</b><span>Free account, so an upload has a name on it. Anonymous hosts get abused, and this is not one.</span></li>
       <li><b>scanned</b><span>Every image goes through the same moderation gate as a page upload before it is stored. Sound is logged, not classified — a sound cannot carry an image.</span></li>
-      <li><b>not video</b><span>Nothing here can look inside a video, and storing a file nobody looked at is the whole problem. Use an image for a still.</span></li>
-      <li><b>not svg</b><span>Nor HTML, nor PDF, nor archives. All of them can run code or hide what is inside from us.</span></li>
-      <li><b>killable</b><span>The link resolves through us, so a taken-down file stops resolving even though the bytes exist. Report anything: <a href="/report.html">/report</a>.</span></li>
+      <li><b>killable</b><span>The link resolves through us, so a deleted or taken-down file stops resolving even though the bytes exist. <a href="/report.html">Report a file</a>.</span></li>
+      <li><b>capacity</b><span>100&nbsp;MB free, 2&nbsp;GB premium, 25&nbsp;GB content hoster. Not a petabyte — that is a promise this stack cannot keep, and a limit that lies is worse than one that does not.</span></li>
     </ul>
-
-    <div class="recent" id="recentBox" hidden>
-      <h2>This browser's last links</h2>
-      <ul id="recent"></ul>
-    </div>
   </div>
 
-  <div class="foot">
-    Signed-in only · images scanned before storage · 20 files a day ·
+  <div class="foot-bar">
+    <span id="footTier">signed-in only</span> · images scanned before storage ·
     <a href="/report.html">report a file</a>
   </div>
 
 <script>
 (function(){
   'use strict';
-  var KEY = 'chroma_host_recent';
   var $ = function(id){ return document.getElementById(id); };
-  var drop = $('drop'), input = $('file'), bar = $('bar'), barFill = $('barFill');
-  var statusEl = $('status'), card = $('card'), linkEl = $('link'), metaEl = $('meta');
-  var signin = $('signin'), label = $('dropLabel');
-  var current = '';
+  var drop=$('drop'), input=$('file'), bar=$('bar'), barFill=$('barFill');
+  var statusEl=$('status'), card=$('card'), linkEl=$('link'), metaEl=$('meta');
+  var tier=null, files=[], pastes=[], current='';
 
-  function say(msg, bad){
+  function say(msg, kind){
     statusEl.textContent = msg || '';
-    statusEl.className = 'status' + (bad ? ' err' : '');
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
   }
   function bytes(n){
+    n = Number(n) || 0;
     if (!n) return '0 B';
-    var u = ['B','KB','MB','GB'], i = Math.floor(Math.log(n) / Math.log(1024));
-    i = Math.max(0, Math.min(u.length - 1, i));
+    var u = ['B','KB','MB','GB','TB'], i = Math.min(u.length - 1, Math.max(0, Math.floor(Math.log(n) / Math.log(1024))));
     return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i];
   }
-
-  /* recent links are local only — the server does not list your files back */
-  function recent(){
-    try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; }
-    catch (e) { return []; }
-  }
-  function saveRecent(list){
-    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
-  }
-  function paintRecent(){
-    var list = recent();
-    $('recentBox').hidden = !list.length;
-    $('recent').innerHTML = '';
-    list.forEach(function(item){
-      var li = document.createElement('li');
-      var a = document.createElement('a');
-      a.href = item.url; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = item.url;
-      var sz = document.createElement('span');
-      sz.className = 'sz'; sz.textContent = bytes(item.bytes);
-      var btn = document.createElement('button');
-      btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'copy';
-      btn.onclick = function(){ copy(item.url); };
-      li.appendChild(a); li.appendChild(sz); li.appendChild(btn);
-      $('recent').appendChild(li);
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
+  function when(iso){
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* one fetch for every operation: credentials in, json out, errors readable */
+  function api(url, opts){
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    if (opts.json) {
+      opts.method = opts.method || 'POST';
+      opts.headers = {'Content-Type':'application/json'};
+      opts.body = JSON.stringify(opts.json);
+      delete opts.json;
+    }
+    return fetch(url, opts).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if (res.status === 401) { showSignin(); throw { message: 'Sign in first.', status: 401 }; }
+        if (!res.ok) throw { message: body.message || body.error || 'That did not work.', code: body.code, status: res.status };
+        return body;
+      });
+    });
+  }
+
+  function showSignin(){
+    $('signin').classList.add('on');
+    $('tabs').hidden = true;
+    $('tier').hidden = true;
+    $('panel-upload').hidden = true;
+    $('panel-pastes').hidden = true;
+    $('panel-files').hidden = true;
+  }
+
+  /* ── tier + lists ── */
+  function paintTier(){
+    if (!tier) return;
+    var chip = $('tierChip');
+    chip.textContent = tier.label;
+    chip.className = 'chip t-' + tier.key;
+    var pct = tier.storage ? Math.min(100, Math.round((used / tier.storage) * 100)) : 0;
+    $('qFill').style.width = pct + '%';
+    $('qLabel').textContent = bytes(used) + ' of ' + bytes(tier.storage);
+    $('qRight').textContent = today + ' / ' + tier.perDay + ' today';
+    $('footTier').textContent = tier.label + ' tier';
+    var hint = $('tierHint');
+    if (tier.key === 'hoster') { hint.textContent = 'manage'; hint.href = '/dashboard.html'; }
+    else if (tier.key === 'premium') { hint.textContent = 'content hoster →'; }
+    else { hint.textContent = 'get premium'; }
+  }
+
+  var used = 0, today = 0;
+  function load(){
+    return api('/api/host-list').then(function(d){
+      tier = d.tier; used = d.used || 0; today = d.today || 0;
+      files = d.files || []; pastes = d.pastes || [];
+      $('tier').hidden = false;
+      $('tabs').hidden = false;
+      $('signin').classList.remove('on');
+      paintTier();
+      $('slugRow').hidden = !tier.vanity;
+      $('pasteGate').hidden = tier.pastes > 0;
+      $('pasteBody').hidden = tier.pastes <= 0;
+      $('pasteExpires').parentNode.style.display = tier.expiry ? '' : 'none';
+      $('fileN').textContent = files.length ? files.length : '';
+      $('pasteN').textContent = pastes.length ? pastes.length : '';
+      paintFiles();
+      paintPastes();
+    }).catch(function(err){
+      if (err && err.status === 401) return;
+      showSignin();
+      say(err && err.message ? err.message : 'The file host is not available right now.', 'err');
+    });
+  }
+
+  /* ── tabs ── */
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function(btn){
+    btn.onclick = function(){
+      Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function(b){ b.classList.toggle('on', b === btn); });
+      ['upload','pastes','files'].forEach(function(name){
+        $('panel-' + name).hidden = name !== btn.dataset.tab;
+      });
+    };
+  });
+
+  /* ── files ── */
+  function paintFiles(){
+    var box = $('fileList');
+    $('fileUse').textContent = files.length + ' file' + (files.length === 1 ? '' : 's');
+    if (!files.length) {
+      box.innerHTML = '<div class="empty">nothing hosted yet — drop a file in the upload tab</div>';
+      return;
+    }
+    box.innerHTML = '<ul class="list">' + files.map(function(f){
+      return '<li class="item">' +
+        '<div class="who"><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.url) + '</a>' +
+        '<div class="sub">' + esc(String(f.mimetype || '').toUpperCase()) + ' &middot; ' + when(f.createdAt) +
+        (f.verdict && f.verdict !== 'allow' ? ' &middot; flagged' : '') + '</div></div>' +
+        '<span class="sz">' + bytes(f.bytes) + '</span>' +
+        '<button class="mini" type="button" data-copy="' + esc(f.url) + '">copy</button>' +
+        '<button class="mini danger" type="button" data-drop-file="' + esc(f.id) + '">delete</button>' +
+      '</li>';
+    }).join('') + '</ul>';
+  }
+
+  /* ── pastes ── */
+  function paintPastes(){
+    var box = $('pasteList');
+    if (!pastes.length) {
+      box.innerHTML = '<div class="empty">no pastes yet</div>';
+      return;
+    }
+    box.innerHTML = '<ul class="list">' + pastes.map(function(p){
+      return '<li class="item">' +
+        '<div class="who"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.title || p.url) + '</a>' +
+        '<div class="sub">' + bytes(p.bytes) + ' &middot; ' + (p.views || 0) + ' views &middot; ' +
+        (p.expiresAt ? 'expires ' + when(p.expiresAt) : 'no expiry') + '</div></div>' +
+        '<button class="mini" type="button" data-copy="' + esc(p.url) + '">copy</button>' +
+        '<button class="mini danger" type="button" data-drop-paste="' + esc(p.id) + '">delete</button>' +
+      '</li>';
+    }).join('') + '</ul>';
+  }
+
+  /* copy + delete are delegated: the lists are re-rendered constantly */
+  document.addEventListener('click', function(e){
+    var el = e.target.closest ? e.target.closest('[data-copy],[data-drop-file],[data-drop-paste]') : null;
+    if (!el) return;
+    if (el.dataset.copy) return copy(el.dataset.copy);
+    if (el.dataset.dropFile) {
+      if (!confirm('Delete that link? It stops working immediately.')) return;
+      el.disabled = true;
+      api('/api/host-delete', { json: { id: el.dataset.dropFile } })
+        .then(function(){ return load(); })
+        .catch(function(err){ el.disabled = false; alert(err.message || 'Could not delete that.'); });
+      return;
+    }
+    if (el.dataset.dropPaste) {
+      if (!confirm('Delete that paste? The text is erased.')) return;
+      el.disabled = true;
+      api('/api/paste-delete', { json: { id: el.dataset.dropPaste } })
+        .then(function(){ return load(); })
+        .catch(function(err){ el.disabled = false; alert(err.message || 'Could not delete that.'); });
+    }
+  });
+
   function copy(text){
     if (!text) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function(){ say('copied'); }, function(){ say('select it and copy', true); });
+      navigator.clipboard.writeText(text).then(function(){ say('copied', 'ok'); }, function(){ say('select it and copy', 'err'); });
     } else {
       var t = document.createElement('textarea');
       t.value = text; document.body.appendChild(t); t.select();
-      try { document.execCommand('copy'); say('copied'); } catch (e) { say('select it and copy', true); }
+      try { document.execCommand('copy'); say('copied', 'ok'); } catch (e) { say('select it and copy', 'err'); }
       document.body.removeChild(t);
     }
   }
   $('copy').onclick = function(){ copy(current); };
 
-  function errFor(res, body){
-    if (res.status === 401) { signin.classList.add('on'); return 'Sign in first.'; }
-    if (body && body.error) return body.error;
-    if (res.status === 413) return 'That file is too big.';
-    return 'Upload failed.';
-  }
-
+  /* ── upload ── */
   function upload(file){
     if (!file) return;
-    signin.classList.remove('on');
     card.classList.remove('on');
     say('uploading ' + file.name + ' — ' + bytes(file.size));
-    label.textContent = file.name;
+    $('dropLabel').textContent = file.name;
     bar.classList.add('on'); barFill.style.width = '0%';
 
     var fd = new FormData();
     fd.append('file', file, file.name);
+    var slug = $('slug').value.trim();
+    if (slug && !$('slugRow').hidden) fd.append('slug', slug);
 
     var xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/upload?host=1', true);
     xhr.withCredentials = true;
-
     xhr.upload.onprogress = function(e){
       if (e.lengthComputable) barFill.style.width = Math.round((e.loaded / e.total) * 92) + '%';
     };
@@ -213,26 +432,27 @@
         metaEl.textContent = (body.mimetype || '') + ' · ' + bytes(body.bytes || file.size) +
           (body.moderation === 'review' ? ' · flagged for review' : '');
         card.classList.add('on');
-        say('done');
-        var list = recent();
-        list.unshift({ url: body.url, bytes: body.bytes || file.size, at: Date.now() });
-        saveRecent(list); paintRecent();
+        say('done', 'ok');
+        $('slug').value = '';
+        load();
+      } else if (xhr.status === 401) {
+        bar.classList.remove('on');
+        showSignin();
       } else {
         bar.classList.remove('on');
-        say(errFor(xhr, body), true);
+        say(body.error || body.message || 'Upload failed.', 'err');
       }
-      label.textContent = 'Drop a file, or click';
+      $('dropLabel').textContent = 'Drop a file, or click';
     };
     xhr.onerror = function(){
       bar.classList.remove('on');
-      say('Network error. Try again.', true);
-      label.textContent = 'Drop a file, or click';
+      say('Network error. Try again.', 'err');
+      $('dropLabel').textContent = 'Drop a file, or click';
     };
     xhr.send(fd);
   }
 
   input.onchange = function(){ upload(input.files && input.files[0]); input.value = ''; };
-
   ['dragenter','dragover'].forEach(function(ev){
     drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
   });
@@ -241,14 +461,41 @@
   });
   drop.addEventListener('drop', function(e){
     e.preventDefault(); drop.classList.remove('over');
-    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    upload(f);
+    upload(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
   });
-  /* the label wraps a hidden input, so drop needs to not also fire a click */
   window.addEventListener('dragover', function(e){ e.preventDefault(); });
   window.addEventListener('drop', function(e){ e.preventDefault(); });
 
-  paintRecent();
+  /* ── paste form ── */
+  var textEl = $('pasteText');
+  textEl.addEventListener('input', function(){
+    var n = new Blob([textEl.value]).size;
+    $('pasteCount').textContent = bytes(n);
+  });
+  $('pasteForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var text = textEl.value;
+    if (!text.trim()) { say('nothing to paste', 'err'); return; }
+    var go = $('pasteGo');
+    go.disabled = true;
+    api('/api/paste', { json: {
+      title: $('pasteTitle').value,
+      body: text,
+      expires: tier && tier.expiry ? $('pasteExpires').value : 'never'
+    } }).then(function(d){
+      go.disabled = false;
+      textEl.value = ''; $('pasteTitle').value = '';
+      $('pasteCount').textContent = '0 KB';
+      say('paste created — ' + d.url, 'ok');
+      copy(d.url);
+      load();
+    }).catch(function(err){
+      go.disabled = false;
+      say(err.message || 'Could not create that paste.', 'err');
+    });
+  });
+
+  load();
 })();
 </script>
 </body>

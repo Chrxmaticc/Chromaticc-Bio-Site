@@ -13,14 +13,14 @@
 // reaches blob storage: the temp file is deleted and only a hash + metadata row
 // is kept.
 
-import { put } from '@vercel/blob';
+import { put, del } from '@vercel/blob';
 import formidable from 'formidable';
 import crypto from 'crypto';
 import fs from 'fs';
 import {
   pool,
   getSession, scanUpload, recordEvent, clientIp, throttle, tooMany,
-  banState, banResponse,
+  banState, banResponse, hostTier,
   BLOCK, REVIEW, ALLOW, IMAGE_SCAN_LIMIT, VIDEO_SCAN_LIMIT
 } from './_lib.js';
 
@@ -67,8 +67,15 @@ const HOST_TYPES = {
   'audio/mp4':  '.m4a',
 };
 const HOST_MAX_AUDIO = 25 * 1024 * 1024;
-const HOST_PER_DAY = 20;          // uploads per account per rolling day
-const HOST_MAX_QUEUE = 40;        // unresolved uploads per account
+
+/* Words that must never become a short link: they either shadow a real path or
+   they are the kind of link someone would forge to look official. */
+const HOST_RESERVED = new Set([
+  'api', 'www', 'admin', 'dashboard', 'account', 'accounts', 'report', 'host',
+  'p', 'f', 'login', 'signup', 'logout', 'terms', 'privacy', 'support',
+  'moderation', 'staff', 'chromaticc', 'index', 'help', 'new', 'edit', 'delete',
+  'static', 'assets', 'cdn', 'files', 'file', 'paste', 'pastes'
+]);
 
 function sniffType(buf) {
   const at = (o, n) => buf.subarray(o, o + n).toString('latin1');
@@ -126,19 +133,25 @@ async function handleHostUpload(req, res) {
   const burst = throttle('host-burst', String(userId) + '|' + clientIp(req), 1, 5000);
   if (!burst.ok) return tooMany(res, burst, 'One file at a time, please.');
 
+  const tier = await hostTier(userId);
+  let usedBytes = 0;
+
   try {
     /* authoritative quota lives in the database, not in one lambda's memory */
-    const recent = await pool.query(
-      `SELECT COUNT(*)::int AS n FROM host_files
-        WHERE user_id = $1 AND created_at > NOW() - INTERVAL '24 hours'`,
+    const usage = await pool.query(
+      `SELECT COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS today,
+              COALESCE(SUM(bytes), 0)::bigint AS used
+         FROM host_files
+        WHERE user_id = $1 AND status <> 'deleted'`,
       [userId]
     );
-    if (recent.rows[0].n >= HOST_PER_DAY) {
+    if (usage.rows[0].today >= tier.perDay) {
       return res.status(429).json({
-        error: 'That is ' + HOST_PER_DAY + ' files in a day. Try again tomorrow.',
+        error: 'That is ' + tier.perDay + ' files in a day on ' + tier.label + '. Try again tomorrow.',
         code: 'quota'
       });
     }
+    usedBytes = Number(usage.rows[0].used) || 0;
   } catch (err) {
     console.error('[host] quota check failed:', err.message);
     return res.status(503).json({ error: 'The file host is not set up yet.', code: 'host-unavailable' });
@@ -148,7 +161,7 @@ async function handleHostUpload(req, res) {
   let tempPath = null;
 
   try {
-    const [, files] = await form.parse(req);
+    const [fields, files] = await form.parse(req);
     const file = files.file?.[0];
     if (!file) return res.status(400).json({ error: 'No file uploaded', code: 'empty' });
     tempPath = file.filepath;
@@ -192,6 +205,15 @@ async function handleHostUpload(req, res) {
       });
     }
 
+    /* the tier's total ceiling, checked on the real byte count */
+    if (usedBytes + buffer.length > tier.storage) {
+      return res.status(413).json({
+        error: 'That would pass the ' + (tier.storage / (1024 * 1024 * 1024)).toFixed(0) +
+          ' GB the ' + tier.label + ' tier gets. Delete a file first.',
+        code: 'storage'
+      });
+    }
+
     /* ── moderation, identical gate to a page upload ── */
     let verdictId = null;
     let verdict = 'allow';
@@ -222,7 +244,28 @@ async function handleHostUpload(req, res) {
       });
     }
 
-    const id = crypto.randomBytes(7).toString('hex');           // 14 hex chars
+    /* a random link by default; premium and hoster may name their own */
+    let id = crypto.randomBytes(7).toString('hex');             // 14 hex chars
+    /* formidable hands fields back as arrays in v3 and as strings earlier */
+    const slugField = fields && fields.slug;
+    const wanted = String(Array.isArray(slugField) ? (slugField[0] || '') : (slugField || '')).trim().toLowerCase();
+    if (wanted) {
+      if (!tier.vanity) {
+        return res.status(403).json({ error: 'Custom links are a premium feature.', code: 'tier' });
+      }
+      if (!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(wanted)) {
+        return res.status(400).json({ error: 'Links are 3–24 characters: letters, numbers, - or _.', code: 'slug' });
+      }
+      if (HOST_RESERVED.has(wanted)) {
+        return res.status(409).json({ error: 'That word is not available as a link.', code: 'slug' });
+      }
+      const taken = await pool.query('SELECT 1 FROM host_files WHERE id = $1 LIMIT 1', [wanted]);
+      if (taken.rows[0]) {
+        return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
+      }
+      id = wanted;
+    }
+
     const safeName = 'host-' + id + HOST_TYPES[type];
     const blob = await put(safeName, buffer, {
       access: 'public',
@@ -234,11 +277,20 @@ async function handleHostUpload(req, res) {
       .update(clientIp(req) + '|' + (process.env.REPORT_SALT || 'chromaticc'))
       .digest('hex').slice(0, 16);
 
-    await pool.query(
-      `INSERT INTO host_files (id, user_id, url, hash, mimetype, bytes, verdict, status, ip_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'live',$8)`,
-      [id, userId, blob.url, fileHash, type, buffer.length, verdict, ipHash]
-    );
+    try {
+      await pool.query(
+        `INSERT INTO host_files (id, user_id, url, hash, mimetype, bytes, verdict, status, ip_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'live',$8)`,
+        [id, userId, blob.url, fileHash, type, buffer.length, verdict, ipHash]
+      );
+    } catch (err) {
+      /* two people picked the same custom link at the same moment */
+      if (err.code === '23505') {
+        await del(blob.url).catch(() => {});
+        return res.status(409).json({ error: 'That link is taken.', code: 'slug' });
+      }
+      throw err;
+    }
 
     const origin = publicOrigin(req);
     return res.status(201).json({
@@ -264,7 +316,8 @@ async function handleHostUpload(req, res) {
    the blob still exists, so a takedown does not depend on finding the blob. */
 async function resolveHostFile(req, res) {
   const id = String(req.query.f || '').trim().toLowerCase();
-  if (!/^[a-f0-9]{8,32}$/.test(id)) {
+  /* random ids are 14 hex chars; custom links are 3–24 of [a-z0-9_-] */
+  if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id)) {
     return res.status(400).json({ error: 'That is not a file link.' });
   }
 

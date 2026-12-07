@@ -8,7 +8,11 @@
 //   /api/guestbook       → /api/data?op=guestbook
 //   /api/pages           → /api/data?op=pages
 
-import { pool, requireAuth, readRawToken, clientIp, throttle, tooMany, screenMedia, ensureUserSchema, banState, banResponse } from './_lib.js';
+import crypto from 'crypto';
+import {
+  pool, requireAuth, readRawToken, clientIp, throttle, tooMany,
+  screenMedia, ensureUserSchema, banState, banResponse, hostTier
+} from './_lib.js';
 
 /* ───────── read a user from the session cookie (or a legacy bearer token) ───────── */
 async function userFromToken(req) {
@@ -477,7 +481,204 @@ async function survey(req, res) {
     return res.status(200).json({ ok: true, id: r.rows[0].id });
   } catch (err) {
     console.error('[survey]', err.message);
-    return res.status(503).json({ message: 'Surveys are not set up yet.', code: 'unavailable' });
+    return res.status(503).json({ message: 'Feedback could not be saved — try again in a moment.', code: 'unavailable' });
+  }
+}
+
+/* ───────── content host: your own files, your own pastes ─────────
+   Uploading lives in upload.js (same allowlist, same scans). This is the read
+   and delete side: see what you are hosting, copy a link again, or pull a file
+   without asking staff. Pastes are the text half, and they belong to content
+   hosters — a paste can be 100 KB of anything, so the tier that gets it is the
+   one that paid for the moderation queue. */
+const PASTE_MAX_BYTES = 100 * 1024;
+const PASTE_TITLE_MAX = 120;
+const PASTE_EXPIRY_DAYS = { '1d': 1, '7d': 7, '30d': 30 };
+
+function publicOrigin(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const safeProto = proto === 'http' ? 'http' : 'https';
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) return '';
+  return safeProto + '://' + host;
+}
+
+async function hostList(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  try {
+    const tier = await hostTier(session.user.id);
+    const [filesR, usedR, pastesR] = await Promise.all([
+      pool.query(
+        `SELECT id, mimetype, bytes, verdict, status, created_at
+           FROM host_files
+          WHERE user_id = $1 AND status <> 'deleted'
+          ORDER BY created_at DESC LIMIT 100`,
+        [session.user.id]
+      ),
+      pool.query(
+        `SELECT COALESCE(SUM(bytes),0)::bigint AS used,
+                COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS today
+           FROM host_files
+          WHERE user_id = $1 AND status <> 'deleted'`,
+        [session.user.id]
+      ),
+      tier.pastes > 0
+        ? pool.query(
+            `SELECT id, title, bytes, views, expires_at, created_at
+               FROM pastes
+              WHERE user_id = $1 AND status = 'live'
+              ORDER BY created_at DESC LIMIT 200`,
+            [session.user.id]
+          )
+        : Promise.resolve({ rows: [] }),
+    ]);
+
+    const origin = publicOrigin(req);
+    return res.status(200).json({
+      ok: true,
+      tier: { key: tier.key, label: tier.label, perDay: tier.perDay, storage: tier.storage, pastes: tier.pastes, vanity: tier.vanity, expiry: tier.expiry },
+      used: Number(usedR.rows[0].used) || 0,
+      today: Number(usedR.rows[0].today) || 0,
+      files: filesR.rows.map(f => ({
+        id: f.id,
+        url: origin + '/f/' + f.id,
+        mimetype: f.mimetype,
+        bytes: Number(f.bytes),
+        verdict: f.verdict,
+        status: f.status,
+        createdAt: f.created_at
+      })),
+      pastes: pastesR.rows.map(p => ({
+        id: p.id,
+        url: origin + '/p/' + p.id,
+        title: p.title,
+        bytes: Number(p.bytes),
+        views: Number(p.views) || 0,
+        expiresAt: p.expires_at,
+        createdAt: p.created_at
+      })),
+    });
+  } catch (err) {
+    console.error('[host:list]', err.message);
+    return res.status(503).json({ message: 'The file host is not set up yet.', code: 'unavailable' });
+  }
+}
+
+async function hostDelete(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const id = String((req.body && req.body.id) || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id)) {
+    return res.status(400).json({ message: 'That is not one of your files.' });
+  }
+
+  try {
+    /* the row is the kill switch, so this is the whole takedown */
+    const r = await pool.query(
+      `UPDATE host_files SET status = 'deleted'
+        WHERE id = $1 AND user_id = $2 AND status <> 'deleted'
+        RETURNING id`,
+      [id, session.user.id]
+    );
+    if (!r.rows[0]) return res.status(404).json({ message: 'That link is already gone.' });
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[host:delete]', err.message);
+    return res.status(503).json({ message: 'Could not delete that just now.' });
+  }
+}
+
+async function pasteCreate(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const tier = await hostTier(session.user.id);
+  if (tier.key !== 'hoster' || tier.pastes <= 0) {
+    return res.status(403).json({
+      message: 'Pastes come with the content hoster tier.',
+      code: 'tier'
+    });
+  }
+
+  const pace = throttle('paste', String(session.user.id), 12, 10 * 60_000);
+  if (!pace.ok) return tooMany(res, pace, 'That is a lot of pastes. Give it a minute.');
+
+  const body = req.body || {};
+  /* newlines are the point of a paste; control characters are not */
+  const text = String(body.body == null ? '' : body.body)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  if (!text.trim()) return res.status(400).json({ message: 'There is nothing to paste.', code: 'empty' });
+
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes > PASTE_MAX_BYTES) {
+    return res.status(413).json({ message: 'Pastes are capped at 100 KB.', code: 'too-large' });
+  }
+
+  const title = String(body.title || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, PASTE_TITLE_MAX) || null;
+
+  try {
+    const countR = await pool.query(
+      `SELECT COUNT(*)::int AS n FROM pastes WHERE user_id = $1 AND status <> 'deleted'`,
+      [session.user.id]
+    );
+    if (countR.rows[0].n >= tier.pastes) {
+      return res.status(429).json({
+        message: 'That is ' + tier.pastes + ' pastes. Delete one first.',
+        code: 'quota'
+      });
+    }
+
+    /* expiry is a hoster extra; anyone else asking for one is ignored */
+    const days = tier.expiry ? (PASTE_EXPIRY_DAYS[String(body.expires || 'never')] || 0) : 0;
+    const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
+
+    const id = crypto.randomBytes(5).toString('hex');
+    await pool.query(
+      `INSERT INTO pastes (id, user_id, title, body, bytes, expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [id, session.user.id, title, text, bytes, expiresAt]
+    );
+
+    return res.status(201).json({
+      ok: true,
+      id,
+      url: publicOrigin(req) + '/p/' + id,
+      title,
+      bytes,
+      expiresAt
+    });
+  } catch (err) {
+    console.error('[paste:create]', err.message);
+    return res.status(503).json({ message: 'Pastes are not set up yet.', code: 'unavailable' });
+  }
+}
+
+async function pasteDelete(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const id = String((req.body && req.body.id) || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{6,32}$/.test(id)) {
+    return res.status(400).json({ message: 'That is not one of your pastes.' });
+  }
+
+  try {
+    /* the row stays for the record, the text does not */
+    const r = await pool.query(
+      `UPDATE pastes SET status = 'deleted', body = ''
+        WHERE id = $1 AND user_id = $2 AND status <> 'deleted'
+        RETURNING id`,
+      [id, session.user.id]
+    );
+    if (!r.rows[0]) return res.status(404).json({ message: 'That paste is already gone.' });
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[paste:delete]', err.message);
+    return res.status(503).json({ message: 'Could not delete that just now.' });
   }
 }
 
@@ -797,6 +998,10 @@ export default async function handler(req, res) {
       case 'guestbook': return await guestbook(req, res);
       case 'notifications': return await notifications(req, res);
       case 'survey': return await survey(req, res);
+      case 'host-list': return await hostList(req, res);
+      case 'host-delete': return await hostDelete(req, res);
+      case 'paste': return await pasteCreate(req, res);
+      case 'paste-delete': return await pasteDelete(req, res);
       case 'pages': return await pages(req, res);
       case 'enrich': return await enrich(req, res);
       default: return res.status(404).json({ message: 'Unknown data operation' });

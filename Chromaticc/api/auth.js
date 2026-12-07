@@ -308,6 +308,10 @@ async function deleteAccount(req, res) {
     await pool.query('DELETE FROM user_badges WHERE user_id = $1', [id]).catch(() => {});
     await pool.query('DELETE FROM guestbook WHERE user_id = $1', [id]).catch(() => {});
     await pool.query('DELETE FROM profiles WHERE user_id = $1', [id]).catch(() => {});
+    /* pastes go with the account; hosted files keep their row as the record of
+       what was served, but stop resolving */
+    await pool.query("UPDATE pastes SET status = 'deleted', body = '' WHERE user_id = $1", [id]).catch(() => {});
+    await pool.query("UPDATE host_files SET status = 'deleted' WHERE user_id = $1", [id]).catch(() => {});
   } catch (err) {
     console.error('[delete-account] error:', err.message);
     return res.status(500).json({ message: 'Internal server error' });
