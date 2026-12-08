@@ -182,6 +182,9 @@ ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS terminated_at timestamptz;
 -- A hosted file can be given a deadline, and a report says what it is about.
 ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS storage text NOT NULL DEFAULT 'blob';
 ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS reviewed boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS host_files_reviewed_idx
+  ON host_files (reviewed, created_at DESC);
 ALTER TABLE IF EXISTS host_uploads ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 ALTER TABLE IF EXISTS reports ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'page';
 

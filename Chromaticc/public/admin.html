@@ -219,6 +219,7 @@ input,select,textarea{font-family:inherit;}
     <button class="topbar-btn active" id="tabUsers" type="button">users</button>
     <button class="topbar-btn" id="tabAudit" type="button">audit</button>
     <button class="topbar-btn" id="tabSurveys" type="button">surveys</button>
+    <button class="topbar-btn" id="tabFiles" type="button">files</button>
     <button class="topbar-btn" id="tabSystem" type="button">system</button>
     <button class="topbar-btn" id="refreshBtn" type="button">refresh</button>
     <button class="topbar-btn danger" id="logoutBtn" type="button">exit</button>
@@ -274,6 +275,23 @@ input,select,textarea{font-family:inherit;}
           <span id="surveyCount" style="font-size:0.6rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;">—</span>
         </div>
         <div id="surveyList" class="audit-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILES TAB -->
+  <div class="layout full" id="filesLayout" style="display:none;">
+    <div style="padding:24px;">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Hosted files — manual review</span>
+          <span style="display:flex;gap:8px;align-items:center;">
+            <span id="fileCount" style="font-size:0.6rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;">—</span>
+            <button class="btn btn-outline" id="reloadFiles" type="button" style="padding:5px 10px;font-size:0.62rem;">reload</button>
+          </span>
+        </div>
+        <p style="font-size:0.72rem;color:var(--muted);font-family:'Poppins',sans-serif;margin-bottom:14px;line-height:1.6;">// every upload is here, newest unreviewed first. flagged means the scanner was unhappy, could not read it, or was not configured. open it, then remove it or mark it reviewed.</p>
+        <div id="fileList" class="audit-list"><div class="detail-empty" style="padding:20px;">// loading…</div></div>
       </div>
     </div>
   </div>
@@ -452,7 +470,7 @@ $('#logoutBtn').onclick = () => {
 
 /* ── TABS ── */
 function showTab(name){
-  ['users','audit','surveys','system'].forEach(t => {
+  ['users','audit','surveys','files','system'].forEach(t => {
     const btn = $('#tab' + t.charAt(0).toUpperCase() + t.slice(1));
     const layout = $('#' + t + 'Layout');
     if (btn) btn.classList.toggle('active', t === name);
@@ -460,11 +478,13 @@ function showTab(name){
   });
   if (name === 'audit') loadAudit();
   if (name === 'surveys') loadSurveys();
+  if (name === 'files') loadHostFiles();
   if (name === 'system') loadHealth();
 }
 $('#tabUsers').onclick = () => showTab('users');
 $('#tabAudit').onclick = () => showTab('audit');
 $('#tabSurveys').onclick = () => showTab('surveys');
+$('#tabFiles').onclick = () => showTab('files');
 $('#tabSystem').onclick = () => showTab('system');
 
 $('#refreshBtn').onclick = () => {
@@ -473,6 +493,7 @@ $('#refreshBtn').onclick = () => {
   if (active === 'tabUsers') loadUsers($('#userSearch').value.trim());
   if (active === 'tabAudit') loadAudit();
   if (active === 'tabSurveys') loadSurveys();
+  if (active === 'tabFiles') loadHostFiles();
   if (active === 'tabSystem') loadHealth();
 };
 
@@ -503,6 +524,100 @@ async function loadSurveys(){
     `).join('');
   } catch(e) { toast('surveys failed: ' + e.message, 'err'); }
 }
+
+/* ── HOSTED FILES ── */
+function fileSize(n){
+  n = Number(n) || 0;
+  const u = ['B','KB','MB','GB'];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + ' ' + u[i];
+}
+
+async function loadHostFiles(){
+  const list = $('#fileList');
+  try {
+    const d = await api('host-files');
+    const rows = d.files || [];
+    $('#fileCount').textContent = (d.unreviewed || 0) + ' to review · ' + (d.total || 0) + ' total';
+
+    if (!rows.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;padding:8px 2px;">// nothing hosted yet</div>';
+      return;
+    }
+
+    list.innerHTML = rows.map(f => {
+      const flagged = f.verdict !== 'allow';
+      const color = f.verdict === 'block' ? 'var(--danger)' : (flagged ? '#e0a43c' : 'var(--success)');
+      const isImage = String(f.mimetype || '').startsWith('image/');
+      return `
+      <div class="audit-row" style="align-items:flex-start;gap:12px;">
+        <div style="flex:0 0 54px;width:54px;height:54px;border-radius:8px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;">
+          ${isImage
+            ? `<img src="${esc(f.url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`
+            : `<span style="font-size:0.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;">${esc(String(f.mimetype || '?').split('/')[1] || '?')}</span>`}
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <a class="audit-action" href="${esc(f.url)}" target="_blank" rel="noopener" style="color:#fff;">/f/${esc(f.id)}</a>
+            <span class="audit-target">@${esc(f.username || String(f.user_id || 'unknown'))}</span>
+            <span class="audit-target" style="flex:0 0 auto;">${esc(f.mimetype || '')} · ${esc(fileSize(f.bytes))}</span>
+            <span class="audit-target" style="flex:0 0 auto;color:${color};">${esc(f.verdict || 'allow')}${f.reviewed ? ' · reviewed' : ''}</span>
+            <span class="audit-time">${esc(new Date(f.created_at).toLocaleString())}</span>
+          </div>
+          ${f.reason ? `<div class="audit-target" style="white-space:normal;">reason: ${esc(f.reason)}</div>` : ''}
+          ${f.expires_at ? `<div class="audit-target">expires ${esc(new Date(f.expires_at).toLocaleString())}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline" type="button" data-copy="${esc(location.origin + f.url)}" style="padding:5px 10px;font-size:0.62rem;">copy link</button>
+            <button class="btn btn-outline" type="button" data-review="${esc(f.id)}" data-to="${f.reviewed ? '0' : '1'}" style="padding:5px 10px;font-size:0.62rem;">${f.reviewed ? 'reopen' : 'mark reviewed'}</button>
+            <button class="btn btn-danger" type="button" data-remove="${esc(f.id)}" style="padding:5px 10px;font-size:0.62rem;">remove</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = `<div style="color:var(--danger);font-family:'JetBrains Mono',monospace;font-size:0.72rem;padding:8px 2px;">// ${esc(e.message)}</div>`;
+    toast('files failed: ' + e.message, 'err');
+  }
+}
+
+$('#reloadFiles').onclick = () => loadHostFiles();
+
+$('#fileList').addEventListener('click', async (e) => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.copy); toast('link copied', 'ok'); }
+    catch (err) { toast('copy failed', 'err'); }
+    return;
+  }
+
+  const rev = e.target.closest('[data-review]');
+  if (rev) {
+    const reviewed = rev.dataset.to === '1';
+    try {
+      await api('host-review', { body: { id: rev.dataset.review, reviewed } });
+      toast(reviewed ? 'marked reviewed' : 'back in the queue', 'ok');
+      loadHostFiles();
+    } catch (err) { toast('failed: ' + err.message, 'err'); }
+    return;
+  }
+
+  const rem = e.target.closest('[data-remove]');
+  if (rem) {
+    const ok = await modal({
+      title: 'Remove /f/' + rem.dataset.remove + '?',
+      body: 'The link stops resolving immediately and the stored bytes are deleted. This cannot be undone.',
+      confirmText: 'remove',
+      danger: true
+    });
+    if (!ok) return;
+    try {
+      await api('host-remove', { body: { id: rem.dataset.remove, reason: 'removed from review queue' } });
+      toast('file removed', 'ok');
+      loadHostFiles();
+    } catch (err) { toast('failed: ' + err.message, 'err'); }
+  }
+});
 
 /* ── STATS ── */
 async function loadStats(){

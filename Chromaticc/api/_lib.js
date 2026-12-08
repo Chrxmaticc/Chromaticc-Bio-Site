@@ -163,6 +163,11 @@ export function ensureUserSchema() {
         /* A file can carry a deadline. The row is still the kill switch, so an
            expired file is refused at serve time and its slices are freed. */
         ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+        /* review-first: every file is listed for a human, and this is the
+           switch that says one was looked at */
+        ALTER TABLE IF EXISTS host_files ADD COLUMN IF NOT EXISTS reviewed boolean NOT NULL DEFAULT false;
+        CREATE INDEX IF NOT EXISTS host_files_reviewed_idx
+          ON host_files (reviewed, created_at DESC);
         ALTER TABLE IF EXISTS host_uploads ADD COLUMN IF NOT EXISTS expires_at timestamptz;
         /* what a report is about: a page, or a file we host */
         ALTER TABLE IF EXISTS reports ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'page';
@@ -402,12 +407,6 @@ export function hashBuffer(buffer) {
 
 export function isConfigured() {
   return Boolean(SE_USER && SE_SECRET);
-}
-
-// For callers that record their own "nothing was scanned" event and still want
-// the same strict/lenient decision scanUpload would have made.
-export function moderationEnforced() {
-  return ENFORCE;
 }
 
 function num(v) {

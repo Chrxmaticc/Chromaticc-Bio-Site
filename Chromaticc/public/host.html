@@ -271,7 +271,7 @@
 
     <ul class="rules">
       <li><b>ours</b><span>Bytes land in our database, sliced at 3&nbsp;MB per request and streamed back out at <code>/f/</code>. No blob store, no third-party origin, no 4.5&nbsp;MB ceiling in the way.</span></li>
-      <li><b>scanned</b><span>Images and video are scanned before the link goes live when a moderation provider is configured, and a failed scan is never stored. Without one, the upload is recorded as unscanned. Sound is logged, not classified.</span></li>
+      <li><b>reviewed</b><span>Every upload is stored and listed for a human. Images and video are scanned when a moderation provider is configured; a flagged or unscanned file still goes live and appears in the admin queue, where it can be opened and removed.</span></li>
       <li><b>killable</b><span>The link resolves through us, so a deleted or taken-down file stops resolving and the bytes are dropped. <a href="/report.html">Report a file</a>.</span></li>
       <li><b>capacity</b><span id="capText">50&nbsp;MB per file free · 500&nbsp;MB of storage · content hoster: 200&nbsp;MB a file, 50&nbsp;GB total, your own <code>/f/name</code>. The database is the real ceiling; these are the caps we enforce.</span></li>
     </ul>
@@ -582,6 +582,7 @@
     metaEl.textContent = (done.mimetype || '') + ' · ' + bytes(done.bytes) +
       (done.expiresAt ? ' · dies ' + when(done.expiresAt) : '') +
       (done.moderation === 'review' ? ' · flagged for review' : '') +
+      (done.moderation === 'block' ? ' · flagged for review' : '') +
       (done.moderation === 'unscanned' ? ' · not scanned' : '') +
       (done.storage === 'blob' ? ' · backup store' : '');
     card.classList.add('on');

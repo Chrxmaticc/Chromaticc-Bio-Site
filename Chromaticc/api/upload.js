@@ -27,7 +27,7 @@ import {
   pool,
   getSession, scanUpload, recordEvent, clientIp, throttle, tooMany,
   banState, banResponse, hostTier, HOST_CHUNK_BYTES, HOST_BLOB_MAX,
-  isConfigured, moderationEnforced,
+  isConfigured,
   BLOCK, REVIEW, ALLOW, IMAGE_SCAN_LIMIT, VIDEO_SCAN_LIMIT
 } from './_lib.js';
 
@@ -443,61 +443,46 @@ async function hostFinish(req, res) {
       });
     }
 
-    const scannable = type.startsWith('image/') || type.startsWith('video/');
-    const ceiling = type.startsWith('video/') ? VIDEO_SCAN_LIMIT : IMAGE_SCAN_LIMIT;
+    const isImage = type.startsWith('image/');
+    const isVideo = type.startsWith('video/');
+    const scanCeiling = isVideo ? VIDEO_SCAN_LIMIT : IMAGE_SCAN_LIMIT;
 
+    /* Review-first, not gate-first: the file is stored and listed for a human,
+       and a scan only decides how loudly it is flagged. The type allowlist
+       above is the check that cannot be skipped — it is what keeps script off
+       our origin — but a model's opinion cannot be what decides whether a
+       50 MB image or a video is allowed to exist. The admin Files tab shows
+       every row and can remove one; that is the moderation here. */
     let verdict = ALLOW;
     let fileHash = null;
     let unscanned = false;
-    if (!scannable) {
+    if (!isImage && !isVideo) {
       await recordEvent({
         hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
-        provider: 'none', mimetype: type, bytes: total, userId, page: null
+        provider: 'none', mimetype: type, bytes: total, userId, page: 'f/' + uid
       });
     } else if (!isConfigured()) {
-      /* A scan only exists when there is a provider to run it. Refusing every
-         image and video forever because none is configured is not moderation,
-         it is a host that does not work — so the file is accepted, the gap is
-         recorded, and MODERATION_ENFORCE=1 keeps the strict behaviour. What
-         still holds is the part that needs no model: the bytes proved they are
-         one of the media types above, and they are served as that type under
-         nosniff, so nothing here can run on our origin. */
-      const strict = moderationEnforced();
-      await recordEvent({
-        hash: null, verdict: strict ? BLOCK : ALLOW, reason: 'moderation-not-configured',
-        provider: 'none', mimetype: type, bytes: total, userId, page: null
-      });
-      if (strict) {
-        await dropUpload(uid);
-        return res.status(422).json({ error: 'Moderation is enforced but no scanner is configured, so nothing can be stored right now.', code: 'unscanned' });
-      }
       unscanned = true;
+      await recordEvent({
+        hash: null, verdict: ALLOW, reason: 'moderation-not-configured',
+        provider: 'none', mimetype: type, bytes: total, userId, page: 'f/' + uid
+      });
+    } else if (total > scanCeiling) {
+      /* past the provider's ceiling there is nothing to run: keep the file and
+         record why it was not read, instead of refusing a size the tier sold */
+      verdict = REVIEW;
+      await recordEvent({
+        hash: null, verdict: REVIEW, reason: 'too-large-to-scan',
+        provider: 'size', mimetype: type, bytes: total, userId, page: 'f/' + uid
+      });
     } else {
-      if (total > ceiling) {
-        await dropUpload(uid);
-        const kind = type.startsWith('video/') ? 'Videos' : 'Images';
-        return res.status(413).json({
-          error: kind + ' are capped at ' + fmtBytes(ceiling) + ' with a scanner on — past that it cannot read them, and storing what was never read is the hole this host closes.',
-          code: 'too-large'
-        });
-      }
-      /* the whole file, only for a type a model will actually look at, and
-         only after the ceiling held */
       const all = await pool.query('SELECT bytes FROM host_chunks WHERE id = $1 ORDER BY idx', [uid]);
       const buffer = Buffer.concat(all.rows.map(r2 => Buffer.from(r2.bytes)));
-      const scan = await scanUpload({ buffer, mimetype: type, filename: originalName, userId, page: null });
-      if (scan.verdict === BLOCK) {
-        await dropUpload(uid);
-        return res.status(422).json({ error: 'That file was refused by automated moderation.', code: 'rejected' });
-      }
-      /* a scan that did not happen is not a pass */
-      if (scan.unscanned || /^provider-error/.test(String(scan.reason || ''))) {
-        await dropUpload(uid);
-        return res.status(422).json({ error: 'That file could not be scanned, so it was not stored.', code: 'unscanned' });
-      }
-      verdict = scan.verdict;
+      const scan = await scanUpload({ buffer, mimetype: type, filename: originalName, userId, page: 'f/' + uid });
+      verdict = scan.verdict || ALLOW;
       fileHash = scan.hash || null;
-      res.setHeader('X-Moderation', verdict);
+      unscanned = Boolean(scan.unscanned);
+      if (verdict !== ALLOW) res.setHeader('X-Moderation', verdict);
     }
 
     const ipHash = crypto.createHash('sha256')
@@ -692,40 +677,33 @@ async function hostBlob(req, res) {
   const expiresAt = parseExpiry(req.query.expires);
   if (expiresAt === 'bad') return res.status(400).json({ error: 'Pick a deadline in the next year.', code: 'expiry' });
 
-  const scannable = type.startsWith('image/') || type.startsWith('video/');
+  const id = crypto.randomBytes(7).toString('hex');
+
+  /* The fallback is capped at 4 MB, so it always fits the provider's ceiling;
+     the same review-first rule as the sliced path applies here. */
+  const isImage = type.startsWith('image/');
+  const isVideo = type.startsWith('video/');
   let verdict = ALLOW;
   let fileHash = null;
   let unscanned = false;
-  if (!scannable) {
+  if (!isImage && !isVideo) {
     await recordEvent({
       hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
-      provider: 'none', mimetype: type, bytes: buf.length, userId, page: null
+      provider: 'none', mimetype: type, bytes: buf.length, userId, page: 'f/' + id
     });
   } else if (!isConfigured()) {
-    /* same rule as the sliced path: no provider, nothing to run, accept and
-       record unless the operator turned on strict mode */
-    const strict = moderationEnforced();
-    await recordEvent({
-      hash: null, verdict: strict ? BLOCK : ALLOW, reason: 'moderation-not-configured',
-      provider: 'none', mimetype: type, bytes: buf.length, userId, page: null
-    });
-    if (strict) {
-      return res.status(422).json({ error: 'Moderation is enforced but no scanner is configured, so nothing can be stored right now.', code: 'unscanned' });
-    }
     unscanned = true;
+    await recordEvent({
+      hash: null, verdict: ALLOW, reason: 'moderation-not-configured',
+      provider: 'none', mimetype: type, bytes: buf.length, userId, page: 'f/' + id
+    });
   } else {
-    const scan = await scanUpload({ buffer: buf, mimetype: type, filename: 'fallback', userId, page: null });
-    if (scan.verdict === BLOCK) {
-      return res.status(422).json({ error: 'That file was refused by automated moderation.', code: 'rejected' });
-    }
-    if (scan.unscanned || /^provider-error/.test(String(scan.reason || ''))) {
-      return res.status(422).json({ error: 'That file could not be scanned, so it was not stored.', code: 'unscanned' });
-    }
-    verdict = scan.verdict;
+    const scan = await scanUpload({ buffer: buf, mimetype: type, filename: 'fallback', userId, page: 'f/' + id });
+    verdict = scan.verdict || ALLOW;
     fileHash = scan.hash || null;
+    unscanned = Boolean(scan.unscanned);
+    if (verdict !== ALLOW) res.setHeader('X-Moderation', verdict);
   }
-
-  const id = crypto.randomBytes(7).toString('hex');
   try {
     const blob = await put(id + HOST_TYPES[type], buf, {
       access: 'public', contentType: type, addRandomSuffix: false

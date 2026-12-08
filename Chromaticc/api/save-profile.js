@@ -1,6 +1,7 @@
 // api/save-profile.js
 import { Pool } from 'pg';
 import crypto from 'crypto';
+import { del } from '@vercel/blob';
 import { requireAuth, screenMedia, ensureUserSchema } from './_lib.js';
 
 const pool = new Pool({
@@ -514,6 +515,107 @@ async function handleAdmin(req, res) {
         ).catch(() => ({ rows: [{ n: 0 }] }));
 
         return res.status(200).json({ surveys: r.rows, total: totalR.rows[0]?.n || 0, limit, offset });
+      }
+
+      /* ─── HOSTED FILES: the manual review queue ─── */
+      case 'host-files': {
+        const limit = Math.min(parseInt(req.query.limit) || 100, 500);
+        const offset = parseInt(req.query.offset) || 0;
+        const only = req.query.only === 'unreviewed';
+
+        let rows;
+        try {
+          const r = await pool.query(
+            `SELECT f.id, f.user_id, f.mimetype, f.bytes, f.verdict, f.status,
+                    f.storage, f.expires_at, f.reviewed, f.created_at,
+                    u.username, u.email,
+                    (SELECT e.reason FROM moderation_events e
+                      WHERE e.page = 'f/' || f.id
+                      ORDER BY e.created_at DESC LIMIT 1) AS reason
+               FROM host_files f
+               LEFT JOIN users u ON u.id = f.user_id
+              WHERE f.status = 'live'${only ? ' AND f.reviewed = false' : ''}
+              ORDER BY f.reviewed ASC, f.created_at DESC
+              LIMIT $1 OFFSET $2`,
+            [limit, offset]
+          );
+          rows = r.rows;
+        } catch (err) {
+          /* a deploy that lands before the reviewed column exists still lists */
+          const r = await pool.query(
+            `SELECT f.id, f.user_id, f.mimetype, f.bytes, f.verdict, f.status,
+                    f.storage, f.expires_at, f.created_at,
+                    u.username, u.email, false AS reviewed, NULL AS reason
+               FROM host_files f
+               LEFT JOIN users u ON u.id = f.user_id
+              WHERE f.status = 'live'
+              ORDER BY f.created_at DESC LIMIT $1 OFFSET $2`,
+            [limit, offset]
+          );
+          rows = r.rows;
+        }
+
+        const totalR = await pool.query(
+          `SELECT COUNT(*)::int AS n,
+                  COUNT(*) FILTER (WHERE reviewed = false)::int AS unreviewed
+             FROM host_files WHERE status = 'live'`
+        ).catch(() => ({ rows: [{ n: rows.length, unreviewed: 0 }] }));
+
+        return res.status(200).json({
+          files: rows.map(f => ({
+            ...f,
+            bytes: Number(f.bytes) || 0,
+            url: '/f/' + f.id
+          })),
+          total: totalR.rows[0]?.n || 0,
+          unreviewed: totalR.rows[0]?.unreviewed || 0,
+          limit, offset
+        });
+      }
+
+      /* ─── MARK A HOSTED FILE REVIEWED (or put it back in the queue) ─── */
+      case 'host-review': {
+        const id = String(body.id || '').trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id)) return res.status(400).json({ error: 'invalid id' });
+        const reviewed = body.reviewed !== false;
+        await pool.query('UPDATE host_files SET reviewed = $1 WHERE id = $2', [reviewed, id]);
+        await pool.query(
+          'UPDATE moderation_events SET reviewed = $1, reviewed_by = $2 WHERE page = $3',
+          [reviewed, reviewed ? 'admin' : null, 'f/' + id]
+        ).catch(() => {});
+        await audit('host-review', null, { file: id, reviewed });
+        return res.status(200).json({ ok: true });
+      }
+
+      /* ─── REMOVE A HOSTED FILE (block the link, free the bytes) ─── */
+      case 'host-remove': {
+        const id = String(body.id || '').trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id)) return res.status(400).json({ error: 'invalid id' });
+
+        const before = await pool.query(
+          'SELECT url, storage, user_id FROM host_files WHERE id = $1', [id]
+        );
+        if (!before.rows.length) return res.status(404).json({ error: 'file not found' });
+        const row = before.rows[0];
+
+        /* the row is the switch: blocked answers 451 and stops resolving */
+        await pool.query(
+          "UPDATE host_files SET status = 'blocked', reviewed = true WHERE id = $1", [id]
+        );
+        await pool.query('DELETE FROM host_chunks WHERE id = $1', [id]).catch(() => {});
+        await pool.query('DELETE FROM host_uploads WHERE id = $1', [id]).catch(() => {});
+
+        /* a legacy row still points at blob storage; take that copy down too */
+        if (String(row.storage) !== 'db' && /^https:\/\//.test(String(row.url || ''))) {
+          try { await del(row.url); }
+          catch (err) { console.error('[admin:host-remove] blob:', err.message); }
+        }
+
+        await audit('host-remove', row.user_id ? Number(row.user_id) : null, {
+          file: id,
+          reason: String(body.reason || '').slice(0, 300)
+        });
+        return res.status(200).json({ ok: true });
       }
 
       /* ─── STATS ─── */

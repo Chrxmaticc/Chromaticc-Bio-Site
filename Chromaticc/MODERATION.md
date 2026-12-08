@@ -36,14 +36,15 @@ Every file and every hotlinked image that can appear on a page, one path each:
 | Page background (uploaded file) | yes | `/api/upload` |
 | Widget image / video / audio (uploaded file) | yes | `/api/upload`, same handler for every widget |
 | Cursor, favicon, OG image (uploaded file) | yes | `/api/upload` |
-| File hosted at `/f/<id>` | yes for images, logged for audio | `/api/upload?host=1` |
+| File hosted at `/f/<id>` | when a provider is configured and it fits the ceiling — the result is advisory | `/api/upload?host=1`, then the admin **files** queue |
 | Avatar pasted as a URL | yes | fetched and scanned on profile save |
 | `seo.ogImage` pasted as a URL | yes | fetched and scanned on profile save |
 | Background / image widget pasted as a URL | yes | fetched and scanned on layout save |
 | Audio | logged, not classified | sound cannot carry an image |
 | Raw HTML/CSS/JS in the `code` widget | limited | the frame may only load media from the blob store — see below |
 
-Hard limits, because a scan that cannot run must never be reported as a pass:
+Hard limits on **page media** (`/api/upload`), because a scan that cannot run
+must never be reported as a pass:
 
 - Images above **12 MB** are refused *with a scanner configured*. That is
   Sightengine's documented image ceiling (`check.json`); past it the API errors,
@@ -52,13 +53,13 @@ Hard limits, because a scan that cannot run must never be reported as a pass:
 - Videos above **50 MB** are refused with a scanner on, and go to
   `video/check-sync.json`, not `check.json`. `check.json` is image-only, so
   every video previously came back as a provider error and was stored unscanned.
-- A media file whose scan *fails* (provider 5xx, timeout) is refused, not
-  stored. `review` is only for a real low-confidence verdict.
-- With **no provider configured** there is nothing to run, so images and video
-  are accepted and the event is logged as `moderation-not-configured`;
-  `MODERATION_ENFORCE=1` makes that a refusal instead. The file host used to
-  refuse them unconditionally, which meant no image or video could ever be
-  hosted on a deployment without Sightengine keys.
+- A page media file whose scan *fails* (provider 5xx, timeout) is refused, not
+  stored. `review` is only for a real low-confidence verdict. The file host has
+  no such refusal: it is review-first and queues everything instead.
+- On **page media** (`/api/upload`), with no provider configured, images and
+  video are accepted and the event is logged as `moderation-not-configured`;
+  `MODERATION_ENFORCE=1` makes that a refusal instead. The file host is
+  review-first and never refuses on a scan — see below.
 - Only `image/*`, `video/*` and `audio/*` are accepted. SVG is refused because
   an SVG can carry script.
 - Uploading needs a signed-in session. It used to be anonymous, which let anyone
@@ -123,7 +124,7 @@ moment someone threatens to upload something, then investigate.
    | `MODERATION_GORE_THRESHOLD` | no | `0.6` |
    | `MODERATION_NSFW_THRESHOLD` | no | `0.65` |
    | `MODERATION_SUGGESTIVE_THRESHOLD` | no | `0.9` |
-   | `MODERATION_ENFORCE` | no | off — `1` refuses uploads that can't be scanned |
+   | `MODERATION_ENFORCE` | no | off — `1` makes page media that can't be scanned a refusal (the file host is review-first and ignores it) |
    | `MODERATION_WEBHOOK_URL` | no | Discord webhook for flags |
    | `REPORT_SALT` | no | salts the reporter hash |
 
@@ -149,9 +150,10 @@ VALUES ('<hash from the row above>', 'gore', 'review #123');
 UPDATE moderation_events SET reviewed = true, reviewed_by = 'you' WHERE id = 123;
 ```
 
-A `block` verdict is refused at upload. A `review` verdict is stored and
-flagged — that is deliberate, so that a false positive on a suggestive photo
-doesn't break someone's page. Look at the queue.
+A `block` verdict refuses page media at upload; on the file host it is stored
+and flagged in the admin queue instead. A `review` verdict is stored and flagged
+— that is deliberate, so that a false positive on a suggestive photo doesn't
+break someone's page. Look at the queue.
 
 ## The file host
 
@@ -167,10 +169,11 @@ It is **not** a general file host:
 | Signed in | yes — a free account, so every upload has an owner |
 | Types | PNG, JPEG, GIF, WebP, MP4, WebM, MOV, MP3, OGG, WAV, FLAC, M4A — decided by magic bytes, never by the filename |
 | Refused outright | SVG, HTML/XML, PDF, ZIP and other archives, executables |
-| Size | 50 MB a file free / 200 MB content hoster; *with a scanner on*, images are capped at 12 MB and video at 50 MB because past that it cannot read them |
+| Size | 50 MB a file free / 200 MB content hoster — nothing is refused for being too large to scan |
 | Volume | 20 files per account per rolling 24 hours, one at a time |
-| Images and video | the same `scanUpload` gate as `/api/upload` when a provider is configured; without one the upload is recorded as unscanned and accepted |
+| Images and video | scanned with `scanUpload` when a provider is configured and the file is inside its 12 MB / 50 MB ceiling; the result is advisory |
 | Audio | logged, not classified |
+| Review | every row is listed in the admin **files** tab; remove one and the link answers 451 and its slices are freed |
 
 Why those limits:
 
@@ -183,11 +186,20 @@ Why those limits:
 
 The bytes are stored and served with the content type **we** derived from them,
 under `nosniff`, so a file named `.png` that is really an HTML page is refused
-rather than served. If no scanner is configured there is nothing to run: the
-upload is logged as `moderation-not-configured` and accepted, the same rule as
-the rest of the site, unless `MODERATION_ENFORCE=1` is set, in which case it is
-refused. Refusing unconditionally is what made images and video impossible to
-host without provider keys, which is the bug this section now describes.
+rather than served.
+
+The host is **review-first, not gate-first**. A scan is advisory: it stamps the
+row `allow`, `review` or `block`, records why, and the file is stored either
+way. A file past the provider's ceiling is stored with `too-large-to-scan`; a
+deployment with no keys records `moderation-not-configured`. Nothing is refused
+for a scan that could not run — the type allowlist is the check that cannot be
+skipped, because it is what keeps script off our origin.
+
+Every upload is in the admin **files** tab, newest unreviewed first, with its
+owner, type, size, verdict and reason. `mark reviewed` clears it from the
+queue; `remove` blocks the link (451), deletes the stored slices and deletes an
+old blob copy. That queue is the manual verification — the model is a hint, not
+the gate.
 
 ### Takedown
 
