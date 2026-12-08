@@ -1753,7 +1753,7 @@ export default async function handler(req, res) {
     globalStyles += fontLink;
     if (settings.cursor) globalStyles += `<style>body{cursor:url('${settings.cursor}'),auto;}</style>`;
     if (settings.favicon) globalStyles += `<link rel="icon" href="${settings.favicon}">`;
-    else globalStyles += `<link rel="icon" type="image/png" href="/Chromaticc.png">`;
+    else globalStyles += `<link rel="icon" type="image/svg+xml" href="/chromaticc-cat.svg">`;
 
     /* ── Background ── */
     let bodyStyle = 'background:#000;';
@@ -2162,6 +2162,7 @@ ${auroraCSS}
   <\/script>
   <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"
      style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;font:600 9.5px/1 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.34);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">report</a>
+  <script src="/cat.js" defer></script>
 </body>
 </html>`;
 
