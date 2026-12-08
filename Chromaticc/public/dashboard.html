@@ -825,6 +825,22 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .bg-psocials{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px}
 .bg-psocial{width:28px;height:28px;border-radius:9px;border:1px solid var(--border);background:var(--fill-2);display:grid;place-items:center;font-size:.58rem;color:var(--muted);font-family:'Poppins',sans-serif;overflow:hidden}
 .bg-psocial img{width:16px;height:16px;object-fit:contain}
+/* free-canvas card: size to the block and drop slots that would be unreadable,
+   mirroring the published page so the editor shows the same result */
+.canvas-widget[data-card-fit]{container-type:size}
+.canvas-widget[data-card-fit] .bg-avatar{width:min(76px,32cqh);height:min(76px,32cqh);font-size:clamp(10px,5cqh,1.5rem)}
+.canvas-widget[data-card-fit] .bg-pname{font-size:clamp(11px,8cqh,1.16rem)}
+.canvas-widget[data-card-fit] .bg-ptag{font-size:clamp(8px,4cqh,.73rem);line-height:1.35}
+.canvas-widget[data-card-fit] .bg-phandle{font-size:clamp(6px,2.6cqh,.6rem)}
+.canvas-widget[data-card-fit] .bg-profile{gap:1.4cqh;padding:1cqh 2px}
+@container (max-height:340px){
+  .canvas-widget[data-card-fit] .bg-ploc,
+  .canvas-widget[data-card-fit] .bg-psocials{display:none}
+}
+@container (max-height:210px){
+  .canvas-widget[data-card-fit] .bg-ptag,
+  .canvas-widget[data-card-fit] .dbw-badges{display:none}
+}
 .bg-card{position:relative;margin:5px 0;border-radius:16px;transition:box-shadow .18s,outline-color .18s;outline:2px solid transparent;outline-offset:2px;cursor:pointer}
 .bg-card:hover{outline-color:var(--border);z-index:6}
 .bg-card.selected{outline-color:var(--ink);box-shadow:0 0 0 4px var(--ring);z-index:7}
@@ -2173,6 +2189,9 @@ function renderFreeCanvas(){
     el.style.cssText += buildWidgetStyle(w);
     if (w.children && w.children.length) el.classList.add('is-container');
     el.classList.add('rendered');
+    /* a profile card is scaled to fit its free-canvas block, exactly like the
+       published page, so the editor never shows it hanging over the next block */
+    if (w.type === 'profile-card') el.setAttribute('data-card-fit', '1');
     el.innerHTML = '<span class="doc-grip" title="Drag to move" aria-hidden="true">\u283f</span>' +
       '<button class="doc-plus" type="button" aria-label="Insert block below">+</button>' +
       '<span class="doc-kind">' + esc(blockName(w.type)) + '</span>' +
@@ -2219,12 +2238,41 @@ function renderFreeCanvas(){
   });
   $('#canvasCount').textContent = layout.length + ' widget' + (layout.length !== 1 ? 's' : '');
   updateDocStats();
+  fitFreeCards();
   const svg = $('#wireSvg');
   const overlay = $('#wireOverlay');
   if (svg) svg.innerHTML = '';
   if (overlay) overlay.classList.toggle('on', wireMode);
   if (wireMode) drawWires();
 }
+
+/* the same fit the published page runs, against the same kind of fixed block */
+function fitFreeCards(){
+  if (!canvas) return;
+  canvas.querySelectorAll('.canvas-widget[data-card-fit]').forEach(box => {
+    const content = box.querySelector('.canvas-widget-body > .bg-profile');
+    if (!content) return;
+    content.style.transform = '';
+    content.style.marginTop = '';
+    content.style.width = '100%';
+    const cs = getComputedStyle(box);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const bw = box.clientWidth - padX;
+    const bh = box.clientHeight - padY;
+    if (bw < 4 || bh < 4) return;
+    content.style.width = bw + 'px';
+    const ch = Math.max(1, content.scrollHeight);
+    const k = Math.min(1, bh / ch);
+    if (k >= 0.999) { content.style.width = '100%'; return; }
+    content.style.width = (bw / k) + 'px';
+    content.style.transformOrigin = 'top left';
+    content.style.transform = 'scale(' + k.toFixed(4) + ')';
+    content.style.marginTop = Math.max(0, (bh - ch * k) / 2) + 'px';
+  });
+}
+
+window.addEventListener('resize', fitFreeCards, { passive: true });
 
 function paintFreeType(){
   const btn = $('#freeTypeBtn');
@@ -2553,6 +2601,7 @@ function attachInteract(el, widget){
         widget.x = x; widget.y = y; widget.w = w; widget.h = bh;
         el.style.left = x + '%'; el.style.top = y + '%';
         el.style.width = w + '%'; el.style.height = bh + '%';
+        fitFreeCards();
         markDirty();
       }}
     });
@@ -4461,7 +4510,7 @@ function pagePreview(w){
       if (slots.includes('name')) parts.push('<div class="bg-pname">' + esc(dname) + '</div>');
       if (slots.includes('badges') && badges.length) parts.push('<div class="dbw-badges">' + badges.slice(0, 6).map(id => badgeSvg(id, 22, badgePaintFor(id, badgeStyle))).join('') + '</div>');
       if (slots.includes('tagline') && profileData.tagline) parts.push('<div class="bg-ptag">' + esc(profileData.tagline) + '</div>');
-      if (slots.includes('location') && profileData.location) parts.push('<div class="bg-phandle">' + esc(profileData.location) + '</div>');
+      if (slots.includes('location') && profileData.location) parts.push('<div class="bg-phandle bg-ploc">' + esc(profileData.location) + '</div>');
       if (slots.includes('socials') && socials.length) parts.push('<div class="bg-psocials">' + socials.slice(0, 5).map(so => '<span class="bg-psocial">' + (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(domain(so.url).charAt(0).toUpperCase())) + '</span>').join('') + '</div>');
       if (slots.includes('views')) parts.push('<div class="bg-phandle">' + fmt(views) + ' views</div>');
       return '<div class="bg-profile" style="padding:4px 0;cursor:default;">' + parts.join('') + '</div>';

@@ -82,6 +82,12 @@
       'zzz... treats...',
       'i am not sleeping. i am thinking.'
     ],
+    calm: [
+      'okay. i am calm. continue.',
+      'fine. we are cool.',
+      'deep breaths. i am a cat.',
+      'we do not speak of that.'
+    ],
     idle: [
       'meow. (translated: nice gradient)',
       'the human is typing. how embarrassing.',
@@ -189,6 +195,7 @@
   var leapTimer = null;
   var blinkTimer = null;
   var chatTimer = null;
+  var calmTimer = null;
   var sayTimer = null;
   var lastSay = 0;
   var surveyShown = false;
@@ -239,15 +246,17 @@
     clearTimeout(sayTimer);
     bubble.classList.remove('on');
     bubble.textContent = text;
-    root.classList.toggle('say-below', root.getBoundingClientRect().top < 92);
-    bubble.style.setProperty('--cc-dx', '0px');
+    var catRect = root.getBoundingClientRect();
+    root.classList.toggle('say-below', catRect.top < 92);
 
-    /* measure while transparent, then nudge it back inside the viewport */
-    var br = bubble.getBoundingClientRect();
+    /* offsetWidth is the untransformed width: work out where the bubble would
+       sit centred over the cat, then slide it back inside the viewport */
     var v = viewport();
+    var bw = bubble.offsetWidth;
+    var left = catRect.left + W / 2 - bw / 2;
     var dx = 0;
-    if (br.right > v.w - 8) dx -= br.right - (v.w - 8);
-    if (br.left + dx < 8) dx += 8 - (br.left + dx);
+    if (left + bw > v.w - 8) dx -= (left + bw) - (v.w - 8);
+    if (left + dx < 8) dx += 8 - (left + dx);
     bubble.style.setProperty('--cc-dx', Math.round(dx) + 'px');
 
     bubble.classList.add('on');
@@ -452,22 +461,32 @@
     })();
   }
 
+  /* after the tenth pet the cat is grumpy for a moment, then settles back
+     down and starts counting from zero again */
+  function calmDown() {
+    clearTimeout(calmTimer);
+    calmTimer = setTimeout(function () {
+      if (!alive) return;
+      root.classList.remove('annoyed');
+      pets = 0;
+      say(pick(LINES.calm), 2600, true);
+      armIdle();
+    }, 9000);
+  }
+
   function pet() {
     pets++;
     wake();
 
     /* ten pets is the line. the cat has had enough. */
-    if (pets === 10) {
-      say('please, stop FUCKING PETTING ME.', 5200, true);
-      root.classList.add('annoyed');
-      setTimeout(function () { root.classList.remove('annoyed'); }, 9000);
-      armIdle();
-      return;
-    }
-    if (pets > 10) {
-      hearts(1);
-      wiggle();
-      if (Math.random() < 0.45) say(pick(LINES.annoyed), 2600);
+    if (pets >= 10) {
+      if (pets === 10) {
+        say('please, stop FUCKING PETTING ME.', 5200, true);
+        root.classList.add('annoyed');
+      } else if (Math.random() < 0.45) {
+        say(pick(LINES.annoyed), 2400);
+      }
+      calmDown();
       armIdle();
       return;
     }

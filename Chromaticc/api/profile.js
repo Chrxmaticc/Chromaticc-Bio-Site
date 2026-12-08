@@ -526,10 +526,7 @@ function buildWidgetStyleString(w) {
 
 function wrapStyled(widget, inner, ctx) {
   const st = widget.style || {};
-  /* a profile card is content, not a picture frame: its block may be shorter
-     than the avatar, name and stats together, so it must not clip them */
-  const openCard = widget.type === 'profile-card' && !(ctx && ctx.stack) ? 'w-open' : '';
-  const classes = ['chroma-widget', buildWidgetClasses(st), openCard].filter(Boolean).join(' ');
+  const classes = ['chroma-widget', buildWidgetClasses(st)].filter(Boolean).join(' ');
   /* stack mode publishes blocks as a botghost-style column: same order, full width */
   const base = ctx && ctx.stack
     ? `position:relative;left:auto;top:auto;width:100%;height:auto;min-height:${Math.max(38, Math.round((Number(widget.h) || 12) * 6))}px;transform:none;`
@@ -545,7 +542,22 @@ function wrapStyled(widget, inner, ctx) {
 /* ═════════ GLOBAL CSS ═════════ */
 const GLOBAL_WIDGET_CSS = `<style>
   .chroma-widget { position: absolute; overflow: hidden; }
-  .chroma-widget.w-open { overflow: visible; }
+  .pc-fit { transform-origin:top left; }
+  /* free-canvas cards size to their block. a short block drops the slots that
+     would only be unreadable tiny, then the fit script scales the remainder. */
+  [data-card-fit] { container-type:size; }
+  .pc-free .pc-part { margin-bottom:1.6cqh !important; }
+  .pc-free .pc-name { margin-bottom:.7cqh !important; }
+  .pc-free .pc-stats { margin-top:2cqh !important; }
+  .pc-free .pc-stat { min-width:0; padding:1.5cqh 3.2cqw; gap:.6cqh; }
+  .pc-free .pc-stat b { font-size:clamp(9px,4.4cqh,14px); }
+  .pc-free .pc-stat span { font-size:clamp(4.5px,1.7cqh,8px); letter-spacing:.1em; }
+  @container (max-height:340px) {
+    .pc-free .pc-loc, .pc-free .pc-soc-row { display:none !important; }
+  }
+  @container (max-height:210px) {
+    .pc-free .pc-tag, .pc-free .pc-badges { display:none !important; }
+  }
   .w-anim-float { animation: wFloat 4s ease-in-out infinite; }
   .w-anim-pulse { animation: wPulse 2.4s ease-in-out infinite; }
   .w-anim-shimmer { animation: wShimmer 4s linear infinite; background-size:300% 300% !important; }
@@ -898,46 +910,52 @@ function renderWidgetInner(widget, s, ctx) {
       const parts = [];
 
       if (slots.includes('avatar')) {
-        const sz = preset === 'discord-focused' ? 'clamp(64px,24vw,112px)' : 'clamp(58px,21vw,100px)';
-        parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 14px;flex-shrink:0;">
+        const sz = !ctx.stack ? 'min(21vw, 100px, 44cqh)'
+          : preset === 'discord-focused' ? 'clamp(64px,24vw,112px)' : 'clamp(58px,21vw,100px)';
+        parts.push(`<div class="pc-part pc-avatar" style="position:relative;width:${sz};height:${sz};margin:0 auto 14px;flex-shrink:0;">
           <span aria-hidden="true" style="position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 140deg,rgba(255,255,255,.92),rgba(255,255,255,.06),rgba(255,255,255,.55),rgba(255,255,255,.05),rgba(255,255,255,.92));opacity:.7;"></span>
           <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:contain;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
         </div>`);
       }
       if (showName) {
-        parts.push(`<div style="font-size:clamp(21px,6vw,31px);font-weight:800;letter-spacing:-.03em;line-height:1.08;text-align:center;margin-bottom:5px;color:#fff;background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.68));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">${esc(displayName)}</div>`);
+        const nameSize = ctx.stack ? 'clamp(21px,6vw,31px)' : 'clamp(13px, min(6vw, 9.5cqh), 31px)';
+        parts.push(`<div class="pc-part pc-name" style="font-size:${nameSize};font-weight:800;letter-spacing:-.03em;line-height:1.08;text-align:center;margin-bottom:5px;color:#fff;background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.68));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">${esc(displayName)}</div>`);
       }
       if (showHandle) {
-        parts.push(`<div style="font-size:clamp(10px,2.7vw,12px);font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.42);text-align:center;margin-bottom:12px;">${esc(handle)}</div>`);
+        const handleSize = ctx.stack ? 'clamp(10px,2.7vw,12px)' : 'clamp(8px, 3.2cqh, 12px)';
+        parts.push(`<div class="pc-part pc-handle" style="font-size:${handleSize};font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.42);text-align:center;margin-bottom:12px;">${esc(handle)}</div>`);
       }
       if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
-        parts.push(`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges, 22, ctx.badgeStyle)}</div>`);
+        parts.push(`<div class="pc-part pc-badges" style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges, 22, ctx.badgeStyle)}</div>`);
       }
       if (slots.includes('tagline') && tagline) {
-        parts.push(`<div style="font-size:clamp(11px,2.9vw,15px);color:rgba(255,255,255,.68);text-align:center;line-height:1.55;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
+        const tagSize = ctx.stack ? 'clamp(11px,2.9vw,15px)' : 'clamp(9px, 3.9cqh, 15px)';
+        parts.push(`<div class="pc-part pc-tag" style="font-size:${tagSize};color:rgba(255,255,255,.68);text-align:center;line-height:1.55;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
       }
       if (slots.includes('location') && location) {
-        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.78rem;color:rgba(255,255,255,.5);margin-bottom:14px;">
+        const locSize = ctx.stack ? '.78rem' : 'clamp(8px, 2.8cqh, 12px)';
+        parts.push(`<div class="pc-part pc-loc" style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:${locSize};color:rgba(255,255,255,.5);margin-bottom:14px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(location)}
         </div>`);
       }
       if (slots.includes('socials') && socials.length) {
-        parts.push(`<div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">${socials.map(so => `<a class="pc-soc" href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" aria-label="${esc(domainOf(so.url) || 'link')}" style="width:clamp(36px,10vw,44px);height:clamp(36px,10vw,44px);border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" alt="" style="width:64%;height:64%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:17px;height:17px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
+        const socSize = ctx.stack ? 'clamp(36px,10vw,44px)' : 'clamp(22px, 11cqh, 44px)';
+        parts.push(`<div class="pc-part pc-soc-row" style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">${socials.map(so => `<a class="pc-soc" href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" aria-label="${esc(domainOf(so.url) || 'link')}" style="width:${socSize};height:${socSize};border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" alt="" style="width:64%;height:64%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:17px;height:17px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
       }
       if (showStats) {
-        parts.push(`<div class="pc-stats" style="margin-top:14px;">
+        parts.push(`<div class="pc-stats pc-part" style="margin-top:14px;">
           <div class="pc-stat"><b>${num(ctx.stats?.followers)}</b><span>followers</span></div>
           <div class="pc-stat"><b>${num(ctx.stats?.following)}</b><span>following</span></div>
           <div class="pc-stat"><b>${num(u.views)}</b><span>views</span></div>
         </div>`);
       }
 
-      /* the card is taller than most blocks it is dropped into. let it start at
-         the top of its block and grow down with its content, so the avatar is
-         never pushed above the block and cut off */
-      const boxSize = 'min-height:100%;height:auto;';
-      return `<div style="position:relative;width:100%;${boxSize}display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:8px;overflow:visible;">
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;flex:none;">${parts.join('')}</div>
+      /* a free-canvas block has a fixed height that is often shorter than the
+         card. in stack mode the block grows; in free mode a small script scales
+         the card down until it fits, so nothing hangs over the block below. */
+      const boxSize = ctx.stack ? 'min-height:100%;height:auto;' : 'height:100%;';
+      return `<div${ctx.stack ? '' : ' data-card-fit'} style="position:relative;width:100%;${boxSize}display:flex;align-items:flex-start;justify-content:center;box-sizing:border-box;padding:8px;overflow:hidden;">
+        <div class="pc-fit${ctx.stack ? '' : ' pc-free'}" style="display:flex;flex-direction:column;align-items:center;width:100%;flex:none;">${parts.join('')}</div>
       </div>`;
     }
 
@@ -2167,6 +2185,40 @@ ${auroraCSS}
   <\/script>
   <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"
      style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;font:600 9.5px/1 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.34);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">report</a>
+  <script>
+  (function(){
+    /* fit a profile card inside its block instead of letting it spill over the
+       block below. measures once the fonts are in, then on every resize. */
+    function fitCard(box){
+      var content = box.querySelector('.pc-fit');
+      if(!content) return;
+      content.style.transform = '';
+      content.style.marginTop = '';
+      content.style.width = '100%';
+      var cs = getComputedStyle(box);
+      var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      var padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+      var bw = box.clientWidth - padL - padR;
+      var bh = box.clientHeight - padT - padB;
+      if(bw < 4 || bh < 4) return;
+      content.style.width = bw + 'px';
+      var ch = Math.max(1, content.scrollHeight);
+      var k = Math.min(1, bh / ch);
+      if(k >= 0.999){ content.style.width = '100%'; return; }
+      content.style.width = (bw / k) + 'px';
+      content.style.transform = 'scale(' + k.toFixed(4) + ')';
+      content.style.marginTop = Math.max(0, (bh - ch * k) / 2) + 'px';
+    }
+    function fitAll(){
+      var list = document.querySelectorAll('[data-card-fit]');
+      for(var i = 0; i < list.length; i++) fitCard(list[i]);
+    }
+    fitAll();
+    window.addEventListener('resize', fitAll, { passive:true });
+    window.addEventListener('orientationchange', fitAll);
+    if(document.fonts && document.fonts.ready){ document.fonts.ready.then(fitAll).catch(function(){}); }
+  })();
+  <\/script>
   ${settings.catEnabled === false ? '' : '<script src="/cat.js" defer></script>'}
 </body>
 </html>`;
