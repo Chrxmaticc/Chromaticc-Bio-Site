@@ -526,7 +526,10 @@ function buildWidgetStyleString(w) {
 
 function wrapStyled(widget, inner, ctx) {
   const st = widget.style || {};
-  const classes = ['chroma-widget', buildWidgetClasses(st)].filter(Boolean).join(' ');
+  /* a profile card is content, not a picture frame: its block may be shorter
+     than the avatar, name and stats together, so it must not clip them */
+  const openCard = widget.type === 'profile-card' && !(ctx && ctx.stack) ? 'w-open' : '';
+  const classes = ['chroma-widget', buildWidgetClasses(st), openCard].filter(Boolean).join(' ');
   /* stack mode publishes blocks as a botghost-style column: same order, full width */
   const base = ctx && ctx.stack
     ? `position:relative;left:auto;top:auto;width:100%;height:auto;min-height:${Math.max(38, Math.round((Number(widget.h) || 12) * 6))}px;transform:none;`
@@ -542,6 +545,7 @@ function wrapStyled(widget, inner, ctx) {
 /* ═════════ GLOBAL CSS ═════════ */
 const GLOBAL_WIDGET_CSS = `<style>
   .chroma-widget { position: absolute; overflow: hidden; }
+  .chroma-widget.w-open { overflow: visible; }
   .w-anim-float { animation: wFloat 4s ease-in-out infinite; }
   .w-anim-pulse { animation: wPulse 2.4s ease-in-out infinite; }
   .w-anim-shimmer { animation: wShimmer 4s linear infinite; background-size:300% 300% !important; }
@@ -928,9 +932,10 @@ function renderWidgetInner(widget, s, ctx) {
         </div>`);
       }
 
-      /* the card may be taller than the block it was placed in: in stack mode
-         the block grows with it instead of cropping the avatar or the stats */
-      const boxSize = ctx.stack ? 'min-height:100%;' : 'height:100%;';
+      /* the card is taller than most blocks it is dropped into. let it start at
+         the top of its block and grow down with its content, so the avatar is
+         never pushed above the block and cut off */
+      const boxSize = 'min-height:100%;height:auto;';
       return `<div style="position:relative;width:100%;${boxSize}display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:8px;overflow:visible;">
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;flex:none;">${parts.join('')}</div>
       </div>`;
@@ -2162,7 +2167,7 @@ ${auroraCSS}
   <\/script>
   <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"
      style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;font:600 9.5px/1 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.34);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);">report</a>
-  <script src="/cat.js" defer></script>
+  ${settings.catEnabled === false ? '' : '<script src="/cat.js" defer></script>'}
 </body>
 </html>`;
 

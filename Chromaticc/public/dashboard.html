@@ -1446,6 +1446,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
       <div class="field-row"><span>glass</span><div class="switch on" id="swGlass" data-toggle></div></div>
       <div class="field-row"><span>hover lift</span><div class="switch on" id="swHover" data-toggle></div></div>
       <div class="field-row"><span>shimmer</span><div class="switch" id="swShimmer" data-toggle></div></div>
+      <div class="field-row"><span>cat mascot</span><div class="switch on" id="swCat" data-toggle></div></div>
+      <p class="page-note">the little cat that sits on your buttons. turn it off and your profile stays quiet.</p>
     </div>
     <div class="panel">
       <div class="panel-head"><div><div class="panel-title">Background</div></div></div>
@@ -3621,6 +3623,7 @@ function loadSettings(){
   $('#swGlass').classList.toggle('on', a.glass !== false);
   $('#swHover').classList.toggle('on', a.hover !== false);
   $('#swShimmer').classList.toggle('on', !!a.shimmer);
+  $('#swCat').classList.toggle('on', s.catEnabled !== false);
   $('#simpBgType').value = s.background?.type || 'css';
   $('#simpBgValue').value = s.background?.value || '';
   const darken = s.backgroundDarken || 0;
@@ -3735,6 +3738,7 @@ $('#saveSettingsBtn').onclick = async () => {
     shimmer: $('#swShimmer').classList.contains('on')
   };
   pageSettings.promo = { enabled: $('#swPromo').classList.contains('on') };
+  pageSettings.catEnabled = $('#swCat').classList.contains('on');
   profileData.hidden = {
     enabled: $('#swHidden').classList.contains('on'),
     aliasStyle: $('#hiddenAliasStyle').value,
