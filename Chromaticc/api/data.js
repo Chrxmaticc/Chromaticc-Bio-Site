@@ -1035,6 +1035,91 @@ async function followToggle(req, res) {
   return res.status(200).json({ ok: true, ...state });
 }
 
+/* ───────── public profile ───────── */
+/* Read-only JSON for one public page: the same things the page shows, with no
+   session and no cookies, so another site or a tool can display a profile.
+   Only live accounts answer — deleted, banned and terminated 404 like the page. */
+async function publicProfile(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+
+  const target = await followTarget(req.query.user);
+  if (!target) return res.status(404).json({ error: 'No such profile.' });
+
+  let row = {};
+  try {
+    const r = await pool.query(
+      `SELECT u.profile_data, u.alias, u.created_at, u.banned_until, u.banned_permanent, u.terminated,
+              p.view_count
+         FROM users u LEFT JOIN profiles p ON p.user_id = u.id
+        WHERE u.id = $1 LIMIT 1`,
+      [target.id]
+    );
+    row = r.rows[0] || {};
+  } catch (err) {
+    console.error('[public-profile]', err.message);
+    return res.status(503).json({ error: 'Profile data is not available right now.' });
+  }
+
+  const banned = row.terminated === true || row.banned_permanent === true
+    || (row.banned_until && new Date(row.banned_until).getTime() > Date.now());
+  if (banned) return res.status(404).json({ error: 'No such profile.' });
+
+  const profile = typeof row.profile_data === 'string'
+    ? (() => { try { return JSON.parse(row.profile_data); } catch (e) { return {}; } })()
+    : (row.profile_data || {});
+
+  /* hidden mode keeps the real handle off the web. The page 404s for it, and
+     this API must not hand it out either: answer with the public alias only. */
+  const hidden = profile.hidden || {};
+  const hiddenOn = hidden.enabled === true;
+  const alias = String(row.alias || '').trim();
+  const requested = String(req.query.user || '').trim().toLowerCase();
+  if (hiddenOn && !alias && requested === target.username.toLowerCase() && hidden['404RealUsername'] !== false) {
+    return res.status(404).json({ error: 'No such profile.' });
+  }
+  const publicUsername = hiddenOn ? (alias || null) : target.username;
+
+  const [counts, badges] = await Promise.all([
+    Promise.all([
+      pool.query('SELECT COUNT(*)::int AS n FROM follows WHERE following_id = $1', [target.id]),
+      pool.query('SELECT COUNT(*)::int AS n FROM follows WHERE follower_id = $1', [target.id])
+    ]).then(([a, b]) => ({ followers: a.rows[0]?.n || 0, following: b.rows[0]?.n || 0 }))
+      .catch(() => ({ followers: 0, following: 0 })),
+    computeBadges(target.id).catch(() => [])
+  ]);
+
+  const socials = (Array.isArray(profile.socials) ? profile.socials : [])
+    .map(x => (typeof x === 'string' ? x : x && x.url))
+    .filter(Boolean)
+    .map(url => ({ url: String(url) }));
+
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'chromaticc.com').split(',')[0].trim();
+
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+  return res.status(200).json({
+    ok: true,
+    user: {
+      username: publicUsername,
+      displayName: profile.displayName || publicUsername || 'anonymous',
+      tagline: profile.tagline || '',
+      bio: profile.bio || '',
+      location: profile.location || '',
+      pronouns: profile.pronouns || '',
+      avatar: profile.avatar || '',
+      createdAt: row.created_at || null,
+      url: publicUsername ? 'https://' + host + '/' + encodeURIComponent(publicUsername) : null
+    },
+    stats: {
+      followers: counts.followers || 0,
+      following: counts.following || 0,
+      views: row.view_count || 0
+    },
+    badges,
+    socials
+  });
+}
+
 /* ───────── router ───────── */
 
 /* The session is a cookie, so a cross-origin site must never get credentials
@@ -1084,6 +1169,7 @@ export default async function handler(req, res) {
       case 'survey': return await survey(req, res);
       case 'follow-state': return await followState(req, res);
       case 'follow': return await followToggle(req, res);
+      case 'public-profile': return await publicProfile(req, res);
       case 'host-list': return await hostList(req, res);
       case 'host-delete': return await hostDelete(req, res);
       case 'paste': return await pasteCreate(req, res);

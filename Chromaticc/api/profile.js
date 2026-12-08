@@ -280,7 +280,7 @@ function hiddenAliasFor(userRow, hidden) {
 /* ═════════ AUTO BADGES ═════════ */
 function computeAutoBadges(userRow, profileData, layout) {
   const auto = new Set(['bot']);
-  /* December 2026 only: everyone gets the tree. */
+  /* December 2026 only: everyone gets the badge. */
   auto.add('christmas-2026');
   if (userRow.discord_id || profileData.discordId) auto.add('discord-member');
   if (JSON.stringify(layout).includes('"type":"code"')) auto.add('coder');
@@ -887,45 +887,62 @@ function renderWidgetInner(widget, s, ctx) {
 
     case 'profile-card': {
       const preset = s.preset || 'minimal';
-      const slots = toArr(s.slots || 'avatar,name,badges,tagline,location,socials,views');
+      const slots = toArr(s.slots || 'avatar,name,handle,badges,tagline,location,socials,stats');
       const u = ctx.user, p = ctx.profile;
       const avatar = p.avatar || u.avatar || '';
       const displayName = p.displayName || u.username;
+      const handle = '@' + String(u.username || '');
       const tagline = p.tagline || '';
       const location = p.location || '';
       const socials = (p.socials || []).filter(x => x.url);
+      const num = n => Number(n || 0).toLocaleString('en-US');
       const parts = [];
 
       if (slots.includes('avatar')) {
-        const sz = preset === 'discord-focused' ? 'clamp(52px,20vw,96px)' : 'clamp(48px,18vw,88px)';
-        parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 10px;flex-shrink:0;">
-          <img src="${esc(avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.35);box-shadow:0 0 32px rgba(255,255,255,0.2);display:block;">
+        const sz = preset === 'discord-focused' ? 'clamp(64px,24vw,112px)' : 'clamp(58px,21vw,100px)';
+        parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 14px;flex-shrink:0;">
+          <span aria-hidden="true" style="position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 140deg,rgba(255,255,255,.92),rgba(255,255,255,.06),rgba(255,255,255,.55),rgba(255,255,255,.05),rgba(255,255,255,.92));opacity:.7;"></span>
+          <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
         </div>`);
       }
       if (slots.includes('name')) {
-        parts.push(`<div style="font-size:clamp(18px,5.4vw,27px);font-weight:800;letter-spacing:-0.5px;line-height:1.15;text-align:center;margin-bottom:8px;color:#fff;">${esc(displayName)}</div>`);
+        parts.push(`<div style="font-size:clamp(21px,6vw,31px);font-weight:800;letter-spacing:-.03em;line-height:1.08;text-align:center;margin-bottom:5px;color:#fff;background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.68));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">${esc(displayName)}</div>`);
+      }
+      if (slots.includes('handle')) {
+        parts.push(`<div style="font-size:clamp(10px,2.7vw,12px);font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.42);text-align:center;margin-bottom:12px;">${esc(handle)}</div>`);
       }
       if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
         parts.push(`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges, 22, ctx.badgeStyle)}</div>`);
       }
       if (slots.includes('tagline') && tagline) {
-        parts.push(`<div style="font-size:clamp(11px,2.9vw,15px);color:rgba(255,255,255,0.72);text-align:center;line-height:1.5;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
+        parts.push(`<div style="font-size:clamp(11px,2.9vw,15px);color:rgba(255,255,255,.68);text-align:center;line-height:1.55;margin-bottom:12px;max-width:92%;margin-left:auto;margin-right:auto;">${esc(tagline)}</div>`);
       }
       if (slots.includes('location') && location) {
-        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.82rem;color:rgba(255,255,255,0.55);margin-bottom:16px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(location)}
+        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.78rem;color:rgba(255,255,255,.5);margin-bottom:14px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(location)}
         </div>`);
       }
       if (slots.includes('socials') && socials.length) {
-        parts.push(`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">${socials.map(so => `<a href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" style="width:clamp(30px,9vw,40px);height:clamp(30px,9vw,40px);border-radius:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" style="width:70%;height:70%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
+        parts.push(`<div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">${socials.map(so => `<a class="pc-soc" href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" aria-label="${esc(domainOf(so.url) || 'link')}" style="width:clamp(36px,10vw,44px);height:clamp(36px,10vw,44px);border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" alt="" style="width:64%;height:64%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:17px;height:17px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
       }
-      if (slots.includes('views')) {
-        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:rgba(255,255,255,0.5);font-weight:600;margin-top:4px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>${(ctx.user.views || 0).toLocaleString()}
+      if (slots.includes('stats')) {
+        parts.push(`<div class="pc-stats" style="margin-top:14px;">
+          <div class="pc-stat"><b>${num(ctx.stats?.followers)}</b><span>followers</span></div>
+          <div class="pc-stat"><b>${num(ctx.stats?.following)}</b><span>following</span></div>
+          <div class="pc-stat"><b>${num(u.views)}</b><span>views</span></div>
+        </div>`);
+      } else if (slots.includes('views')) {
+        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:rgba(255,255,255,0.5);font-weight:600;margin-top:6px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>${num(u.views)}
         </div>`);
       }
 
-      return `<div style="position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;">${parts.join('')}</div>`;
+      /* the card may be taller than the block it was placed in: in stack mode
+         the block grows with it instead of cropping the avatar or the stats */
+      const boxSize = ctx.stack ? 'min-height:100%;' : 'height:100%;';
+      return `<div style="position:relative;width:100%;${boxSize}display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:8px;overflow:visible;">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;flex:none;">${parts.join('')}</div>
+      </div>`;
     }
 
     case 'badges':
@@ -1625,6 +1642,18 @@ export default async function handler(req, res) {
       currentViews = vr.rows[0]?.view_count || 0;
     } catch (e) {}
 
+    /* Follow counts are public and shown on the card. A deploy that predates
+       the follows table still renders — it just shows zero. */
+    let followerCount = 0, followingCount = 0;
+    try {
+      const [fr, fg] = await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS n FROM follows WHERE following_id = $1', [userRow.id]),
+        pool.query('SELECT COUNT(*)::int AS n FROM follows WHERE follower_id = $1', [userRow.id])
+      ]);
+      followerCount = fr.rows[0]?.n || 0;
+      followingCount = fg.rows[0]?.n || 0;
+    } catch (e) {}
+
     const avatar = profileData.avatar
       || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(publicSlug)}&backgroundColor=1a1a1a&textColor=ffffff`;
 
@@ -1670,7 +1699,7 @@ export default async function handler(req, res) {
         discordId: discordId || null,
       },
       discord: discordPresence || {},
-      stats: { views: currentViews, widgets: widgets.length },
+      stats: { views: currentViews, widgets: widgets.length, followers: followerCount, following: followingCount },
       badges,
       badgeStyle: (profileData.badgeStyle && typeof profileData.badgeStyle === 'object') ? profileData.badgeStyle : {},
     };
@@ -1857,6 +1886,15 @@ ${auroraCSS}
   .profile-canvas{position:relative;width:100vw;height:100vh;overflow:hidden;}
   a{color:inherit;-webkit-tap-highlight-color:transparent;}
   img{max-width:100%;}
+  /* profile card — the hero at the top of a page */
+  .pc-soc{transition:transform .18s ease,background .18s ease,border-color .18s ease;}
+  .pc-soc:hover,.pc-soc:focus-visible{transform:translateY(-2px);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);}
+  .pc-stats{display:inline-flex;align-items:stretch;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);border-radius:999px;overflow:hidden;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+  .pc-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:68px;padding:8px 13px;}
+  .pc-stat+.pc-stat{border-left:1px solid rgba(255,255,255,.1);}
+  .pc-stat b{font-size:.86rem;font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums;color:#fff;}
+  .pc-stat span{font-size:.5rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.42);line-height:1;}
+  @media(prefers-reduced-motion:reduce){.pc-soc{transition:none;}}
   @media(max-width:768px){ .profile-canvas{font-size:90%;} }
   /* page tabs */
   .pnav{position:fixed;top:0;left:0;right:0;height:54px;z-index:9990;display:flex;align-items:center;gap:14px;padding:0 16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.1);font-family:Inter,system-ui,sans-serif;overflow-x:auto;scrollbar-width:none;}
@@ -1872,6 +1910,9 @@ ${auroraCSS}
   html[data-layout="stack"] .profile-canvas.with-nav{height:calc(100dvh - 54px);margin-top:54px;}
   html[data-layout="stack"] .profile-canvas .chroma-widget,
   html[data-layout="stack"] .page-slide .chroma-widget{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;transform:none!important;}
+  /* a top-level block keeps its full height instead of being squeezed by the column */
+  html[data-layout="stack"] .profile-canvas > .chroma-widget,
+  html[data-layout="stack"] .page-slide > .chroma-widget{flex:none!important;}
   html[data-layout="stack"] .page-slide{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:10px;padding:26px 16px 48px;}
   /* page deck — one page per screen, scroll / swipe / arrow to move */
   .page-deck{position:fixed;inset:0;overflow:hidden;z-index:1;}
@@ -2082,10 +2123,6 @@ ${auroraCSS}
     window.addEventListener('scroll', hideTip, { passive:true });
   })();
   <\/script>
-  ${(new Date().getUTCMonth() === 11 && new Date().getUTCFullYear() === 2026) ? `
-  <div aria-hidden="true" style="position:fixed;right:12px;bottom:10px;z-index:9998;pointer-events:none;opacity:.5;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));">
-    <svg width="44" height="58" viewBox="0 0 24 26" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.4l4.1 5.8h-2.3l3.5 4.8h-2.5l4.1 5.3H5.1l4.1-5.3H6.7l3.5-4.8H7.9z"/><path d="M12 18.3v3.4M9.4 21.7h5.2"/></svg>
-  </div>` : ''}
   <a id="followBtn" href="/accounts.html" data-user="${esc(publicSlug)}" aria-label="Follow @${esc(publicSlug)}" aria-pressed="false" style="position:fixed;left:10px;bottom:10px;z-index:9999;font:600 10px/1 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .18s,color .18s;">follow</a>
   <script>
   (function(){
