@@ -896,6 +896,11 @@ function renderWidgetInner(widget, s, ctx) {
       const location = p.location || '';
       const socials = (p.socials || []).filter(x => x.url);
       const num = n => Number(n || 0).toLocaleString('en-US');
+      /* A saved card that predates these slots still gets them: the handle rides
+         with the name, and anyone who wanted a view count gets the full pill. */
+      const showName = slots.includes('name');
+      const showHandle = slots.includes('handle') || showName;
+      const showStats = slots.includes('stats') || slots.includes('views');
       const parts = [];
 
       if (slots.includes('avatar')) {
@@ -905,10 +910,10 @@ function renderWidgetInner(widget, s, ctx) {
           <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
         </div>`);
       }
-      if (slots.includes('name')) {
+      if (showName) {
         parts.push(`<div style="font-size:clamp(21px,6vw,31px);font-weight:800;letter-spacing:-.03em;line-height:1.08;text-align:center;margin-bottom:5px;color:#fff;background:linear-gradient(180deg,#fff 35%,rgba(255,255,255,.68));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">${esc(displayName)}</div>`);
       }
-      if (slots.includes('handle')) {
+      if (showHandle) {
         parts.push(`<div style="font-size:clamp(10px,2.7vw,12px);font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.42);text-align:center;margin-bottom:12px;">${esc(handle)}</div>`);
       }
       if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
@@ -925,15 +930,11 @@ function renderWidgetInner(widget, s, ctx) {
       if (slots.includes('socials') && socials.length) {
         parts.push(`<div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">${socials.map(so => `<a class="pc-soc" href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" aria-label="${esc(domainOf(so.url) || 'link')}" style="width:clamp(36px,10vw,44px);height:clamp(36px,10vw,44px);border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" alt="" style="width:64%;height:64%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:17px;height:17px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
       }
-      if (slots.includes('stats')) {
+      if (showStats) {
         parts.push(`<div class="pc-stats" style="margin-top:14px;">
           <div class="pc-stat"><b>${num(ctx.stats?.followers)}</b><span>followers</span></div>
           <div class="pc-stat"><b>${num(ctx.stats?.following)}</b><span>following</span></div>
           <div class="pc-stat"><b>${num(u.views)}</b><span>views</span></div>
-        </div>`);
-      } else if (slots.includes('views')) {
-        parts.push(`<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;color:rgba(255,255,255,0.5);font-weight:600;margin-top:6px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>${num(u.views)}
         </div>`);
       }
 
