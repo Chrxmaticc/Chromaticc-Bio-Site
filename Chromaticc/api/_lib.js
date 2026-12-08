@@ -119,6 +119,17 @@ export function ensureUserSchema() {
         CREATE INDEX IF NOT EXISTS notifications_user_idx
           ON notifications (user_id, created_at DESC);
 
+        /* Follows: one row per direction. The pair is the primary key, so a
+           double click cannot make two rows. */
+        CREATE TABLE IF NOT EXISTS follows (
+          follower_id  bigint NOT NULL,
+          following_id bigint NOT NULL,
+          created_at   timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (follower_id, following_id)
+        );
+        CREATE INDEX IF NOT EXISTS follows_following_idx
+          ON follows (following_id);
+
         /* The feedback survey. It was only ever created by setup-db.sh, so a
            deploy that landed before the script was run answered "surveys are
            not set up yet" and the dashboard showed "feedback failed". */

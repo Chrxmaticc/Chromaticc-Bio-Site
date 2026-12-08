@@ -246,6 +246,7 @@ async function computeBadges(userId) {
 
   const auto = new Set();
   auto.add('bot'); // default for everyone
+  auto.add('christmas-2026'); // December 2026, everyone
 
   if (discordId) auto.add('discord-member');
 
@@ -966,6 +967,74 @@ async function enrich(req, res) {
   return res.status(200).json(body);
 }
 
+/* ───────── follows ───────── */
+/* A follow is a pair of user ids. The request names the public slug — the same
+   one the profile URL uses — so a username and a hidden alias both resolve. */
+async function followTarget(slug) {
+  const s = String(slug || '').trim().toLowerCase();
+  if (!s) return null;
+  const r = await pool.query(
+    `SELECT id, username FROM users
+      WHERE (LOWER(username) = $1 OR LOWER(alias) = $1) AND deleted_at IS NULL
+      LIMIT 1`,
+    [s]
+  );
+  return r.rows[0] || null;
+}
+
+async function followCounts(targetId, viewerId) {
+  const [countR, mineR] = await Promise.all([
+    pool.query('SELECT COUNT(*)::int AS n FROM follows WHERE following_id = $1', [targetId]),
+    viewerId
+      ? pool.query('SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2 LIMIT 1', [viewerId, targetId])
+      : Promise.resolve({ rows: [] })
+  ]);
+  return { followers: countR.rows[0]?.n || 0, following: Boolean(mineR.rows[0]) };
+}
+
+async function followState(req, res) {
+  const target = await followTarget(req.query.user);
+  if (!target) return res.status(404).json({ error: 'No such profile.' });
+  const viewer = await userFromToken(req).catch(() => null);
+  const state = await followCounts(target.id, viewer && viewer.id);
+  return res.status(200).json({ ok: true, ...state });
+}
+
+async function followToggle(req, res) {
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const target = await followTarget((req.body || {}).user);
+  if (!target) return res.status(404).json({ error: 'No such profile.' });
+  if (Number(target.id) === Number(session.user.id)) {
+    return res.status(400).json({ error: 'You cannot follow yourself.' });
+  }
+
+  const removed = await pool.query(
+    'DELETE FROM follows WHERE follower_id = $1 AND following_id = $2 RETURNING 1',
+    [session.user.id, target.id]
+  );
+
+  let following;
+  if (removed.rows.length) {
+    following = false;
+  } else {
+    await pool.query(
+      'INSERT INTO follows (follower_id, following_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+      [session.user.id, target.id]
+    );
+    following = true;
+    await pool.query(
+      `INSERT INTO notifications (user_id, kind, title, body, link)
+       VALUES ($1, 'follow', $2, $3, 'profile')`,
+      [target.id, '@' + session.user.username + ' followed you', 'Open their page to see who they are.' ]
+    ).catch(() => {});
+  }
+
+  const state = await followCounts(target.id, session.user.id);
+  return res.status(200).json({ ok: true, ...state });
+}
+
 /* ───────── router ───────── */
 
 /* The session is a cookie, so a cross-origin site must never get credentials
@@ -1013,6 +1082,8 @@ export default async function handler(req, res) {
       case 'guestbook': return await guestbook(req, res);
       case 'notifications': return await notifications(req, res);
       case 'survey': return await survey(req, res);
+      case 'follow-state': return await followState(req, res);
+      case 'follow': return await followToggle(req, res);
       case 'host-list': return await hostList(req, res);
       case 'host-delete': return await hostDelete(req, res);
       case 'paste': return await pasteCreate(req, res);

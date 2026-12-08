@@ -356,6 +356,7 @@ const BADGE_ART = {
   'ppa': '<path class="bf" d="M12 2.7l7.6 4.4v9.8L12 21.3l-7.6-4.4V7.1z"/><path d="M9 15.9V8.1h3a2.45 2.45 0 010 4.9H9"/>',
   'staff': '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
   'owner': '<path class="bf" d="M3.4 8l4.2 3.3L12 5l4.4 6.3L20.6 8l-1.7 9.6H5.1z"/><path d="M5.4 20.2h13.2"/><circle class="bs" cx="12" cy="13.9" r=".95"/>',
+  'christmas-2026': '<path class="bf" d="M12 2.3l4.1 5.8h-2.3l3.5 4.8h-2.5l4.1 5.3H5.1l4.1-5.3H6.7l3.5-4.8H7.9z"/><path d="M12 18.2v3.3M9.4 21.5h5.2"/><circle class="bs" cx="12" cy="2.9" r="1.1"/>',
   'hidden': '<path class="bf" d="M2.6 12S6.4 6.2 12 6.2 21.4 12 21.4 12 17.6 17.8 12 17.8 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4.7 19.3L19.3 4.7"/>',
   'banned': '<circle class="bf" cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
   'terminated': '<path class="bf" d="M8.4 2.9h7.2l5.4 5.4v7.2l-5.4 5.4H8.4l-5.4-5.4V8.3z"/><path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>'
@@ -382,6 +383,7 @@ const BADGES = [
   { id:'ppa', name:'PPA', rarity:'epic' },
   { id:'staff', name:'Staff', rarity:'epic' },
   { id:'owner', name:'Owner', rarity:'mythic' },
+  { id:'christmas-2026', name:'Christmas 2026', rarity:'special', req:'everyone, December 2026' },
   { id:'hidden', name:'Hidden', rarity:'special' },
   { id:'banned', name:'Banned', rarity:'special' },
   { id:'terminated', name:'Terminated', rarity:'special' }
@@ -550,16 +552,21 @@ async function loadHostFiles(){
       const flagged = f.verdict !== 'allow';
       const color = f.verdict === 'block' ? 'var(--danger)' : (flagged ? '#e0a43c' : 'var(--success)');
       const isImage = String(f.mimetype || '').startsWith('image/');
+      /* a thumbnail is a fetch of the whole file — /f/ streams, it cannot
+         resize — so only small ones get a preview and everything else is a
+         type tile. A 200 MB upload must not cost 200 MB to look at. */
+      const thumbable = isImage && Number(f.bytes) <= 2 * 1024 * 1024;
+      const kind = String(f.mimetype || '?').split('/')[1] || '?';
       return `
       <div class="audit-row" style="align-items:flex-start;gap:12px;">
-        <div style="flex:0 0 54px;width:54px;height:54px;border-radius:8px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;">
-          ${isImage
-            ? `<img src="${esc(f.url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;">`
-            : `<span style="font-size:0.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;">${esc(String(f.mimetype || '?').split('/')[1] || '?')}</span>`}
+        <div style="flex:0 0 54px;width:54px;height:54px;border-radius:8px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.06);">
+          ${thumbable
+            ? `<img src="${esc(f.url)}" alt="" loading="lazy" decoding="async" width="54" height="54" style="width:100%;height:100%;object-fit:cover;display:block;">`
+            : `<span style="font-size:0.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;text-align:center;line-height:1.35;">${esc(kind)}${Number(f.bytes) > 2 * 1024 * 1024 ? '<br>large' : ''}</span>`}
         </div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <a class="audit-action" href="${esc(f.url)}" target="_blank" rel="noopener" style="color:#fff;">/f/${esc(f.id)}</a>
+            <a class="audit-action" href="${esc(f.url)}" target="_blank" rel="noopener" style="color:#fff;text-transform:none;letter-spacing:0;">/f/${esc(f.id)}</a>
             <span class="audit-target">@${esc(f.username || String(f.user_id || 'unknown'))}</span>
             <span class="audit-target" style="flex:0 0 auto;">${esc(f.mimetype || '')} · ${esc(fileSize(f.bytes))}</span>
             <span class="audit-target" style="flex:0 0 auto;color:${color};">${esc(f.verdict || 'allow')}${f.reviewed ? ' · reviewed' : ''}</span>

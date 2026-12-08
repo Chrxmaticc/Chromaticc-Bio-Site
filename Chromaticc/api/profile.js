@@ -175,7 +175,8 @@ const BADGE_ART = {
   'owner': '<path class="bf" d="M3.4 8l4.2 3.3L12 5l4.4 6.3L20.6 8l-1.7 9.6H5.1z"/><path d="M5.4 20.2h13.2"/><circle class="bs" cx="12" cy="13.9" r=".95"/>',
   'hidden': '<path class="bf" d="M2.6 12S6.4 6.2 12 6.2 21.4 12 21.4 12 17.6 17.8 12 17.8 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4.7 19.3L19.3 4.7"/>',
   'banned': '<circle class="bf" cx="12" cy="12" r="8.6"/><path d="M5.9 18.1L18.1 5.9"/>',
-  'terminated': '<path class="bf" d="M8.4 2.9h7.2l5.4 5.4v7.2l-5.4 5.4H8.4l-5.4-5.4V8.3z"/><path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>'
+  'terminated': '<path class="bf" d="M8.4 2.9h7.2l5.4 5.4v7.2l-5.4 5.4H8.4l-5.4-5.4V8.3z"/><path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>',
+  'christmas-2026': '<path class="bf" d="M12 2.3l4.1 5.8h-2.3l3.5 4.8h-2.5l4.1 5.3H5.1l4.1-5.3H6.7l3.5-4.8H7.9z"/><path d="M12 18.2v3.3M9.4 21.5h5.2"/><circle class="bs" cx="12" cy="2.9" r="1.1"/>'
 };
 const BADGES = {
   'bot':            { name: 'Bot',            rarity: 'common' },
@@ -193,6 +194,7 @@ const BADGES = {
   'hidden':         { name: 'Hidden',         rarity: 'special' },
   'banned':         { name: 'Banned',         rarity: 'special' },
   'terminated':     { name: 'Terminated',     rarity: 'special' },
+  'christmas-2026': { name: 'Christmas 2026', rarity: 'special' },
 };
 
 /* ═════════ BADGE PAINT — white by default, solid or gradient when asked ═════════ */
@@ -219,6 +221,7 @@ function badgeDesc(b) {
   if (b.id === 'premium') return 'Premium member.';
   if (b.id === 'hoster') return 'Runs a content host.';
   if (b.id === 'verified') return 'Verified creator.';
+  if (b.id === 'christmas-2026') return 'Here for Christmas 2026.';
   const r = String(b.rarity || 'common');
   return r.charAt(0).toUpperCase() + r.slice(1) + ' badge';
 }
@@ -277,6 +280,8 @@ function hiddenAliasFor(userRow, hidden) {
 /* ═════════ AUTO BADGES ═════════ */
 function computeAutoBadges(userRow, profileData, layout) {
   const auto = new Set(['bot']);
+  /* December 2026 only: everyone gets the tree. */
+  auto.add('christmas-2026');
   if (userRow.discord_id || profileData.discordId) auto.add('discord-member');
   if (JSON.stringify(layout).includes('"type":"code"')) auto.add('coder');
   const socials = Array.isArray(profileData.socials) ? profileData.socials : [];
@@ -2075,6 +2080,33 @@ ${auroraCSS}
       e.preventDefault(); showTip(svg);
     });
     window.addEventListener('scroll', hideTip, { passive:true });
+  })();
+  <\/script>
+  ${(new Date().getUTCMonth() === 11 && new Date().getUTCFullYear() === 2026) ? `
+  <div aria-hidden="true" style="position:fixed;right:12px;bottom:10px;z-index:9998;pointer-events:none;opacity:.5;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));">
+    <svg width="44" height="58" viewBox="0 0 24 26" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.4l4.1 5.8h-2.3l3.5 4.8h-2.5l4.1 5.3H5.1l4.1-5.3H6.7l3.5-4.8H7.9z"/><path d="M12 18.3v3.4M9.4 21.7h5.2"/></svg>
+  </div>` : ''}
+  <a id="followBtn" href="/accounts.html" data-user="${esc(publicSlug)}" aria-label="Follow @${esc(publicSlug)}" aria-pressed="false" style="position:fixed;left:10px;bottom:10px;z-index:9999;font:600 10px/1 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .18s,color .18s;">follow</a>
+  <script>
+  (function(){
+    var b = document.getElementById('followBtn');
+    if (!b) return;
+    var u = b.getAttribute('data-user');
+    function paint(d){
+      b.classList.toggle('on', !!d.following);
+      b.textContent = (d.following ? 'following' : 'follow') + (d.followers ? ' \u00b7 ' + d.followers : '');
+      b.setAttribute('aria-pressed', d.following ? 'true' : 'false');
+      b.style.background = d.following ? 'rgba(255,255,255,.92)' : 'rgba(0,0,0,.45)';
+      b.style.color = d.following ? '#000' : 'rgba(255,255,255,.85)';
+    }
+    fetch('/api/data?op=follow-state&user=' + encodeURIComponent(u), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if (d) paint(d); }).catch(function(){});
+    b.addEventListener('click', function(e){
+      e.preventDefault();
+      fetch('/api/data?op=follow', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: u }) })
+        .then(function(r){ if (r.status === 401) { location.href = '/accounts.html'; throw new Error('auth'); } return r.ok ? r.json() : null; })
+        .then(function(d){ if (d) paint(d); }).catch(function(){});
+    });
   })();
   <\/script>
   <a href="${onSubdomain ? `https://${wildcardBase}/report.html` : '/report.html'}?u=${encodeURIComponent(publicSlug)}" rel="nofollow"

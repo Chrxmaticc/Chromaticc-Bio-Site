@@ -18,7 +18,7 @@ function parseProfile(value) {
   }
   return value;
 }
-const VALID_BADGES = ['bot','member','premium','hoster','verified','discord-member','coder','developer','bug-hunter','ppa','staff','owner','hidden','banned','terminated'];
+const VALID_BADGES = ['bot','member','premium','hoster','verified','discord-member','coder','developer','bug-hunter','ppa','staff','owner','hidden','banned','terminated','christmas-2026'];
 
 function hashPassword(password) {
   return new Promise((resolve, reject) => {

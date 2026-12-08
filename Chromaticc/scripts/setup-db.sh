@@ -85,6 +85,16 @@ CREATE INDEX IF NOT EXISTS reports_open_idx
   ON reports (severity DESC, created_at DESC)
   WHERE status = 'open';
 
+-- Follows: one row per direction, the pair is the primary key.
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id  bigint NOT NULL,
+  following_id bigint NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, following_id)
+);
+CREATE INDEX IF NOT EXISTS follows_following_idx
+  ON follows (following_id);
+
 -- The content host. A row per file, keyed by the id in /f/<id>, so a link can
 -- be killed without hunting down the blob it points at. status: live | blocked
 -- | deleted. The url is blob storage; the shortlink is the switch.
