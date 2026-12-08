@@ -493,16 +493,19 @@ function buildWidgetStyleString(w) {
   else if (bg.type === 'flowing') {
     css.push(`background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent,rgba(255,255,255,0.15))`);
     css.push(`background-size:300% 300%`);
-  } else if (bg.type === 'none') {
+  } else if (bg.type === 'none' || bg.type === 'glass') {
+    /* the bare look is the default: a block draws no box unless it asked for one.
+       glass stays available in the style panel, but it is no longer the default. */
     css.push(`background:transparent`);
   } else {
-    css.push(`background:rgba(255,255,255,0.08)`);
-    css.push(`backdrop-filter:blur(${bg.blur || 12}px)`);
-    css.push(`-webkit-backdrop-filter:blur(${bg.blur || 12}px)`);
+    css.push(`background:transparent`);
   }
   css.push(`opacity:${bg.opacity ?? 1}`);
   css.push(`border-radius:${clear ? 0 : (b.radius ?? 14)}px`);
-  if (!clear && b.style && b.style !== 'none' && b.width > 0) css.push(`border:${b.width}px ${b.style} ${b.color}`);
+  /* the old default ring (1px solid rgba(255,255,255,.15)) is bare now, like the
+     rest of the bare look; any other border the owner picks still draws */
+  const legacyRing = b.style === 'solid' && Number(b.width) === 1 && /rgba\(255,\s*255,\s*255,\s*0?\.15\)/.test(String(b.color || ''));
+  if (!clear && !legacyRing && b.style && b.style !== 'none' && b.width > 0) css.push(`border:${b.width}px ${b.style} ${b.color}`);
   css.push(`padding:${clear ? 0 : (st.padding ?? 0)}px`);
   css.push(`z-index:${st.zIndex ?? 1}`);
   if (clear) { /* no drop shadow on a clear block */ }
@@ -612,10 +615,12 @@ const GLOBAL_WIDGET_CSS = `<style>
   .badge-ic { cursor:pointer; transition:scale .18s ease; }
   .badge-ic:hover { scale:1.12; }
   .badge-ic:focus-visible { outline:1px solid rgba(255,255,255,.5); outline-offset:2px; border-radius:4px; }
-  .badge-tip { position:fixed; z-index:10000; pointer-events:none; display:none; transform:translate(-50%,-100%); background:rgba(0,0,0,.92); border:1px solid rgba(255,255,255,.16); border-radius:10px; padding:7px 11px; box-shadow:0 10px 30px rgba(0,0,0,.55); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); text-align:center; max-width:220px; }
+  /* no box, no fill — the tip is just its text, in the small mono face. The font
+     is set here, so it still applies when the page runs a custom font. */
+  .badge-tip { position:fixed; z-index:10000; pointer-events:none; display:none; transform:translate(-50%,-100%); background:transparent; border:0; border-radius:0; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; text-align:center; max-width:220px; font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
   .badge-tip.on { display:block; }
-  .badge-tip b { display:block; font:700 11px/1.3 Inter,system-ui,sans-serif; color:#fff; letter-spacing:.01em; }
-  .badge-tip span { display:block; margin-top:2px; font:500 9.5px/1.4 'JetBrains Mono',monospace; color:rgba(255,255,255,.55); }
+  .badge-tip b { display:block; font:700 10px/1.35 'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#fff; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 1px 6px rgba(0,0,0,.9); }
+  .badge-tip span { display:block; margin-top:3px; font:500 9.5px/1.45 'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:rgba(255,255,255,.7); text-shadow:0 1px 6px rgba(0,0,0,.9); }
 
   /* level widget */
   .lv-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; gap:8px; padding:6px; }
@@ -661,30 +666,15 @@ const GLOBAL_WIDGET_CSS = `<style>
 </style>`;
 
 function buildChromaticcCSS(a) {
-  const accent = a.accent || '#ffffff';
   const glowMap = { low: '16px', medium: '32px', high: '55px', extreme: '80px' };
   const glow = glowMap[a.glow] || '32px';
-  const speedMap = { slow: '6s', normal: '3s', fast: '1.5s' };
-  const dur = speedMap[a.speed] || '3s';
-  const glass = a.glass ? 'backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);' : '';
-  const shimmer = a.shimmer ? `
-    .chroma-widget:not(.w-clear):not(.w-nobg):not(.w-bg)::after { content:''; position:absolute; top:0; left:-100%; width:100%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent); animation:auroraShimmer ${dur} infinite; pointer-events:none; border-radius:inherit; }
-    @keyframes auroraShimmer { to { left:100%; } }
-  ` : '';
-  /* the global chrome only dresses widgets that did not pick their own look:
-     a clear / no-bg / custom-background block keeps exactly what the owner set */
+  /* Aurora is light only now. It never paints a ring, a fill or a pane over a
+     block — a box is something the style panel adds, not something the site
+     adds. Bare blocks stay bare; a block with its own background gets a soft
+     glow so the theme still reads as on. */
   return `<style>
-    .chroma-widget:not(.w-clear):not(.w-nobg):not(.w-bg) { border:1.5px solid transparent !important; background-clip:padding-box,border-box !important; background-origin:border-box !important;
-      background-image: linear-gradient(rgba(0,0,1,0.4),rgba(0,0,1,0.4)), linear-gradient(135deg, ${accent}, #ffffff, ${accent}, #ffffff, ${accent}) !important;
-      background-size:100% 100%, 300% 300% !important;
-      ${glass} box-shadow:0 0 ${glow} rgba(255,255,255,0.3), 0 8px 24px rgba(0,0,0,0.4) !important;
-      animation: auroraBorder ${dur} ease infinite, auroraPulse ${dur} ease infinite !important; }
-    /* an explicit border-off beats the site chrome: no gradient ring around the block */
-    .chroma-widget.w-noborder:not(.w-clear):not(.w-nobg):not(.w-bg) { border:0 !important; background-image:linear-gradient(rgba(0,0,1,0.4),rgba(0,0,1,0.4)) !important; animation:none !important; }
-    ${a.hover ? `.chroma-widget:not(.w-clear):hover { transform:translateY(-3px) !important; box-shadow:0 0 ${glow} rgba(255,255,255,0.6), 0 12px 32px rgba(0,0,0,0.5) !important; transition: transform 0.25s ease, box-shadow 0.25s ease; }` : ''}
-    @keyframes auroraBorder { 0%,100% { background-position:0% 50%,0% 50%; } 50% { background-position:0% 50%,100% 50%; } }
-    @keyframes auroraPulse { 0%,100% { box-shadow:0 0 ${glow} rgba(255,255,255,0.25); } 50% { box-shadow:0 0 ${glow} rgba(255,255,255,0.65); } }
-    ${shimmer}
+    .chroma-widget.w-bg:not(.w-clear):not(.w-nobg) { box-shadow:0 0 ${glow} rgba(255,255,255,0.22), 0 10px 28px rgba(0,0,0,0.4) !important; }
+    ${a.hover ? `.chroma-widget.w-bg:not(.w-clear):hover { transform:translateY(-3px) !important; box-shadow:0 0 ${glow} rgba(255,255,255,0.5), 0 12px 32px rgba(0,0,0,0.5) !important; transition: transform 0.25s ease, box-shadow 0.25s ease; }` : ''}
   </style>`;
 }
 
@@ -724,7 +714,7 @@ function renderWidgetInner(widget, s, ctx) {
 
     /* ═══ MEDIA ═══ */
     case 'image':
-      return `<img src="${esc(s.src)}" alt="${esc(s.alt || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.style.opacity='0.2'">`;
+      return `<img src="${esc(s.src)}" alt="${esc(s.alt || '')}" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block;" onerror="this.style.opacity='0.2'">`;
     case 'video':
       return `<video src="${esc(s.src)}" ${s.controls ? 'controls' : 'autoplay muted loop playsinline'} style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;"></video>`;
     case 'video-embed':
@@ -880,7 +870,7 @@ function renderWidgetInner(widget, s, ctx) {
       const avatar = rc('src') || ctx.user.avatar || '';
       const dot = s.showPresence !== false ? `<span style="position:absolute;bottom:6%;right:6%;width:16%;height:16%;border-radius:50%;background:#4ade80;border:2px solid #000;box-shadow:0 0 10px #4ade80;"></span>` : '';
       return `<div style="width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;">
-        <img src="${esc(avatar)}" style="width:100%;height:100%;border-radius:50%;border:3px solid ${esc(s.borderColor || '#fff')};object-fit:cover;box-shadow:0 0 24px rgba(255,255,255,0.35);display:block;">
+        <img src="${esc(avatar)}" style="width:100%;height:100%;border-radius:50%;border:3px solid ${esc(s.borderColor || '#fff')};object-fit:contain;box-shadow:0 0 24px rgba(255,255,255,0.35);display:block;">
         ${dot}
       </div>`;
     }
@@ -907,7 +897,7 @@ function renderWidgetInner(widget, s, ctx) {
         const sz = preset === 'discord-focused' ? 'clamp(64px,24vw,112px)' : 'clamp(58px,21vw,100px)';
         parts.push(`<div style="position:relative;width:${sz};height:${sz};margin:0 auto 14px;flex-shrink:0;">
           <span aria-hidden="true" style="position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 140deg,rgba(255,255,255,.92),rgba(255,255,255,.06),rgba(255,255,255,.55),rgba(255,255,255,.05),rgba(255,255,255,.92));opacity:.7;"></span>
-          <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
+          <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:contain;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
         </div>`);
       }
       if (showName) {
@@ -1788,11 +1778,18 @@ export default async function handler(req, res) {
     /* ── Click to enter ── */
     let clickEnterHTML = '';
 const hasClickEnterWidget = widgets.some(w => w.type === 'click-enter');
+const enterAudioUrl = settings.clickAudioUrl || settings.audioUrl || '';
+/* a link in the field is the intent. Browsers will not start sound without a
+   gesture anyway, so autoplay-off is not a reason to render no player at all. */
+const shouldPlayAudio = !!enterAudioUrl;
+/* no crossorigin here: a link served without CORS headers refuses to load (and
+   so refuses to play) once the media request is made in CORS mode */
+const enterAudioHTML = shouldPlayAudio
+  ? `<audio id="clickEnterAudio" src="${esc(enterAudioUrl)}" preload="auto" loop playsinline webkit-playsinline style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.001;pointer-events:none;"></audio>`
+  : '';
 if (settings.clickToEnter && !hasClickEnterWidget) {
-  const audioUrl = settings.clickAudioUrl || settings.audioUrl || '';
-  const shouldPlayAudio = audioUrl && (settings.autoplay !== false);
   clickEnterHTML = `
-    ${shouldPlayAudio ? `<audio id="clickEnterAudio" src="${esc(audioUrl)}" preload="auto" loop playsinline webkit-playsinline crossorigin="anonymous" style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.001;pointer-events:none;"></audio>` : ''}
+    ${enterAudioHTML}
     <div id="globalClickEnter" style="position:fixed;inset:0;background:rgba(0,0,0,0.96);display:flex;align-items:center;justify-content:center;z-index:9998;cursor:pointer;flex-direction:column;gap:16px;font-family:Inter,sans-serif;-webkit-tap-highlight-color:transparent;">
       <div style="font-size:1.4rem;font-weight:800;color:#fff;text-align:center;padding:0 20px;">${esc(settings.clickEnterMessage || 'Click anywhere to enter')}</div>
       <div style="font-size:0.75rem;color:rgba(255,255,255,0.5);">tap to continue</div>
@@ -1818,6 +1815,22 @@ if (settings.clickToEnter && !hasClickEnterWidget) {
         overlay.addEventListener('touchend', dismiss, { once: true });
         overlay.addEventListener('click', dismiss, { once: true });
         overlay.addEventListener('pointerup', dismiss, { once: true });
+      })();
+    <\/script>`;
+} else if (shouldPlayAudio) {
+  /* the same audio with no enter screen: browsers will not start sound on their
+     own, so the first tap, click or key starts the track */
+  clickEnterHTML = `${enterAudioHTML}
+    <script>
+      (function(){
+        var audio = document.getElementById('clickEnterAudio');
+        if (!audio) return;
+        function start(){
+          try { audio.volume = 1; audio.muted = false; var p = audio.play(); if (p && p.catch) p.catch(function(){}); } catch(e){}
+        }
+        ['pointerdown','keydown','touchstart'].forEach(function(k){
+          document.addEventListener(k, start, { once: true, passive: true });
+        });
       })();
     <\/script>`;
 }

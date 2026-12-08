@@ -95,10 +95,17 @@ function sniffType(buf) {
      so only the brands below are known video */
   if (buf.length >= 12 && at(4, 4) === 'ftyp') {
     const brand = at(8, 4);
-    if (brand === 'M4A ') return 'audio/mp4';
-    if (brand === 'qt  ') return 'video/quicktime';
-    if (MP4_VIDEO_BRANDS.has(brand)) return 'video/mp4';
-    return null;
+    if (brand === 'M4A ' || brand === 'M4B ') return 'audio/mp4';
+    if (MP4_VIDEO_BRANDS.has(brand)) {
+      /* an .m4a usually carries a plain MP4 brand (isom, mp42), not 'M4A '. A
+         file with an audio sample entry and no video one is sound, not video. */
+      const head = buf.subarray(0, 8192);
+      const hasAudio = head.includes('mp4a');
+      const hasVideo = head.includes('avc1') || head.includes('hev1') || head.includes('hvc1')
+        || head.includes('vp09') || head.includes('av01') || head.includes('vp08');
+      if (hasAudio && !hasVideo) return 'audio/mp4';
+      return 'video/mp4';
+    }
   }
   /* WebM and Matroska are the same container; the DocType near the start says
      which one, and only the WebM profile is on the list */
@@ -771,9 +778,24 @@ async function handleProfileUpload(req, res) {
     const page = (fields.page && String(fields.page).slice(0, 40)) || null;
 
     // ── only media, and only media that can actually be scanned ──────
-    const isImage = /^image\//i.test(mimetype);
-    const isVideo = /^video\//i.test(mimetype);
-    const isAudio = /^audio\//i.test(mimetype);
+    /* Browsers are inconsistent about sound: an .mp3 can arrive as
+       application/octet-stream, and an .m4a as video/mp4 because it shares the
+       MP4 container. A known audio extension counts as audio, and an MP4 that
+       was uploaded as sound is stored as audio/mp4 so <audio> plays it. */
+    const AUDIO_EXT = /\.(mp3|m4a|m4b|aac|ogg|oga|opus|wav|flac|aiff?|weba|wma|mid|midi)$/i;
+    const audioExt = AUDIO_EXT.test(safeName);
+    let isImage = /^image\//i.test(mimetype);
+    let isVideo = /^video\//i.test(mimetype);
+    let isAudio = /^audio\//i.test(mimetype) || audioExt;
+    if (isAudio) isVideo = false;
+    /* the type the file is stored and served with: sound never goes out as video */
+    const servedType = !isAudio ? mimetype
+      : (/^audio\//i.test(mimetype) ? mimetype
+        : /\.(m4a|m4b|mp4|aac)$/i.test(safeName) ? 'audio/mp4'
+        : /\.(ogg|oga|opus|weba)$/i.test(safeName) ? 'audio/ogg'
+        : /\.(wav)$/i.test(safeName) ? 'audio/wav'
+        : /\.(flac)$/i.test(safeName) ? 'audio/flac'
+        : 'audio/mpeg');
 
     if (!isImage && !isVideo && !isAudio) {
       return res.status(415).json({ error: 'Only images, video and audio can be uploaded.', code: 'type' });
@@ -798,7 +820,7 @@ async function handleProfileUpload(req, res) {
       // to see. It is still logged so the upload is on the record.
       await recordEvent({
         hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
-        provider: 'none', mimetype, bytes: buffer.length, userId, page
+        provider: 'none', mimetype: servedType, bytes: buffer.length, userId, page
       });
     } else {
       const verdict = await scanUpload({ buffer, mimetype, filename: originalName, userId, page });
@@ -826,7 +848,7 @@ async function handleProfileUpload(req, res) {
 
     const blob = await put(safeName, buffer, {
       access: 'public',
-      contentType: mimetype,
+      contentType: servedType,
       addRandomSuffix: true,
     });
 

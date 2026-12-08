@@ -328,7 +328,9 @@ html.banned-lock body{overflow:hidden;}
 .toolbar-divider{width:1px;height:22px;background:var(--border);margin:0 4px;}
 .toolbar-spacer{flex:1;}
 .canvas-count{font-size:0.66rem;color:var(--muted-2);font-weight:600;font-family:'Poppins',sans-serif;}
-.canvas-container{flex:1;background:var(--canvas-bg);border:1px dashed var(--border-strong);border-radius:14px;position:relative;overflow:hidden;min-height:560px;}
+/* the free canvas is edited at the shape of a real page (16:10), so a block placed
+   here lands the same way when the page is opened instead of stretching */
+.canvas-container{flex:0 0 auto;aspect-ratio:16/10;background:var(--canvas-bg);border:1px dashed var(--border-strong);border-radius:14px;position:relative;overflow:hidden;min-height:0;}
 .canvas-widget{position:absolute;background:var(--widget);backdrop-filter:blur(10px);border:1.5px solid var(--widget-border);border-radius:12px;cursor:move;user-select:none;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;color:var(--ink);overflow:visible;transition:box-shadow .2s,border-color .2s;min-width:40px;min-height:30px;padding:6px;font-family:'Poppins',sans-serif;}
 .canvas-widget:hover{border-color:var(--border-strong);box-shadow:0 0 18px var(--hair);}
 .canvas-widget.selected{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 0 30px var(--glow-ink);z-index:10;}
@@ -879,7 +881,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .dbw-bar i{display:block;height:100%;border-radius:99px;background:var(--bar-grad)}
 .dbw-media{width:100%;border-radius:11px;border:1px solid var(--border);background:#000}
 .dbw-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;padding:4px 0}
-.dbw-img{width:100%;border-radius:11px;border:1px solid var(--border);object-fit:cover;max-height:170px}
+.dbw-img{width:100%;border-radius:11px;border:1px solid var(--border);object-fit:contain;max-height:170px}
 .dbw-imgph{width:100%;padding:20px;border:1px dashed var(--border-strong);border-radius:11px;text-align:center;color:var(--muted-2);font-size:.6rem;font-family:'Poppins',sans-serif}
 .dbw-text{font-size:.86rem;line-height:1.5;width:100%}
 .dbw-quote{border-left:2px solid var(--border-strong);padding-left:10px;font-style:italic;color:var(--muted)}
@@ -900,6 +902,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
   .bg-stage{padding:10px 8px 8px}
   .bg-device{border-radius:30px;padding:6px}
   .bg-screen{height:min(560px,90vh);border-radius:25px;min-height:360px}
+  .canvas-container{aspect-ratio:auto;flex:1;min-height:520px}
 }
 
 /* pages view */
@@ -1467,7 +1470,7 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
       <div class="field-row"><span>click-to-enter</span><input type="checkbox" id="simpClickEnter" style="width:auto;"></div>
       <div class="field-row"><span>audio autoplay</span><input type="checkbox" id="simpAutoplay" style="width:auto;"></div>
       <div class="field"><label>click-to-enter message</label><input type="text" id="simpClickEnterMsg" value="Click anywhere to enter"></div>
-      <div class="field"><label>click audio url</label><input type="text" id="simpClickAudio" placeholder="https://…"><label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload audio<input type="file" id="simpClickAudioFile" accept="audio/*" style="display:none;"></label></div>
+      <div class="field"><label>click audio url</label><input type="text" id="simpClickAudio" placeholder="https://…"><label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload audio<input type="file" id="simpClickAudioFile" accept="audio/*,.mp3,.m4a,.mp4,.aac,.ogg,.oga,.opus,.wav,.flac,.aiff,.weba" style="display:none;"></label></div>
     </div>
     <div class="panel">
       <div class="panel-head"><div><div class="panel-title">Hidden mode</div><div class="panel-sub">// alias your identity</div></div></div>
@@ -1934,9 +1937,11 @@ const widgetTypes = [
 ];
 
 const WIDGET_STYLE_DEFAULTS = {
-  bg:{type:'glass', value:'', blur:12, opacity:1},
-  border:{width:1, color:'rgba(255,255,255,0.15)', style:'solid', radius:14},
-  padding:12,
+  /* bare by default: no fill, no border, no padding. every control below still
+     works — they are how a block opts back into a pane. */
+  bg:{type:'none', value:'', blur:12, opacity:1},
+  border:{width:0, color:'rgba(255,255,255,0.15)', style:'none', radius:0},
+  padding:0,
   shadow:{type:'none', color:'rgba(0,0,0,0.4)', blur:24, x:0, y:8},
   typography:{family:'inherit', size:14, weight:500, spacing:0, lineHeight:1.4, align:'left', color:'inherit'},
   transparent:false, blend:'normal',
@@ -2329,8 +2334,18 @@ function selectWidget(id, keepTab){
     const isNum = typeof def.defaults[key] === 'number';
     const isColor = ['color','borderColor','bgColor','highlightColor'].includes(key);
     if (isSrc) {
+      /* the picker has to match the block: an audio block offers audio files
+         (mp3, m4a, wav, ogg, flac, aac, opus) instead of whatever the OS lists first */
+      const AUDIO_ACCEPT = 'audio/*,.mp3,.m4a,.mp4,.aac,.ogg,.oga,.opus,.wav,.flac,.aiff,.weba';
+      const VIDEO_ACCEPT = 'video/*,.mp4,.webm,.mov';
+      const IMAGE_ACCEPT = 'image/*';
+      const imageKey = ['image','albumArt','avatar','iconUrl','ogImage','fallbackImage'].includes(key)
+        || (key === 'src' && ['image','image-carousel','profile-circle'].includes(w.type));
+      const audioBlock = ['audio','audio-embed','audio-player','audio-lyric','audio-viz'].includes(w.type);
+      const videoBlock = ['video','video-embed'].includes(w.type);
+      const accept = imageKey ? IMAGE_ACCEPT : audioBlock ? AUDIO_ACCEPT : videoBlock ? VIDEO_ACCEPT : '';
       html += `<div class="field"><label>${key}</label><input type="text" data-key="${key}" value="${esc(val)}" placeholder="https://…">
-        <label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload<input type="file" data-upload="${key}" style="display:none;"></label></div>`;
+        <label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload<input type="file" data-upload="${key}"${accept ? ` accept="${accept}"` : ''} style="display:none;"></label></div>`;
     } else if (isLong) html += `<div class="field"><label>${key}</label><textarea data-key="${key}" rows="3">${esc(val)}</textarea></div>`;
     else if (isBool) html += `<div class="field-row"><span>${key}</span><input type="checkbox" data-key="${key}" ${val?'checked':''} style="width:auto;"></div>`;
     else if (isNum) html += `<div class="field"><label>${key}</label><input type="number" data-key="${key}" value="${esc(val)}"></div>`;
@@ -2358,7 +2373,7 @@ function selectWidget(id, keepTab){
     <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.02))">sheen</button>
   </div>`;
   html += `<div class="style-section">background</div>`;
-  html += `<div class="style-row"><label>type</label><select data-style="bg.type">${['glass','none','color','gradient','image'].map(v=>`<option value="${v}" ${st.bg.type===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+  html += `<div class="style-row"><label>type</label><select data-style="bg.type">${['none','glass','color','gradient','image'].map(v=>`<option value="${v}" ${st.bg.type===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   if (st.bg.type === 'color') html += `<div class="style-row"><label>color</label><input type="color" data-style="bg.value" value="${st.bg.value||'#000000'}"></div>`;
   if (st.bg.type === 'gradient') html += `<div class="style-row"><label>css</label><input type="text" data-style="bg.value" value="${esc(st.bg.value)}"></div>`;
   if (st.bg.type === 'image') html += `<div class="style-row"><label>url</label><input type="text" data-style="bg.value" value="${esc(st.bg.value)}"></div>`;
