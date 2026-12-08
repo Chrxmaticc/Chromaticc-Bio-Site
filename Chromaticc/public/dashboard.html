@@ -2114,7 +2114,7 @@ function buildWidgetStyle(w){
   else if (bg.type === 'color') css += `background:${bg.value};`;
   else if (bg.type === 'gradient') css += `background:${bg.value};`;
   else if (bg.type === 'image') css += `background:url('${bg.value}') center/cover;`;
-  else if (bg.type === 'glass') css += `background:rgba(0,0,0,0.5);backdrop-filter:blur(${bg.blur}px);`;
+  else if (bg.type === 'glass') css += `background:transparent;`; /* legacy default, bare like the site */
   else if (bg.type === 'none') css += `background:transparent;`;
   css += `opacity:${bg.opacity ?? 1};`;
   if (!clear && b.style !== 'none' && b.width > 0) css += `border:${b.width}px ${b.style} ${b.color};`;
@@ -2373,7 +2373,10 @@ function selectWidget(id, keepTab){
     <button type="button" class="preset-btn" data-grad="linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.02))">sheen</button>
   </div>`;
   html += `<div class="style-section">background</div>`;
-  html += `<div class="style-row"><label>type</label><select data-style="bg.type">${['none','glass','color','gradient','image'].map(v=>`<option value="${v}" ${st.bg.type===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+  /* no dead option: the old glass default renders bare now, so it is not offered.
+     a fill is picked from the types that still draw one. */
+  const bgKind = st.bg.type === 'glass' ? 'none' : st.bg.type;
+  html += `<div class="style-row"><label>type</label><select data-style="bg.type">${['none','color','gradient','image'].map(v=>`<option value="${v}" ${bgKind===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
   if (st.bg.type === 'color') html += `<div class="style-row"><label>color</label><input type="color" data-style="bg.value" value="${st.bg.value||'#000000'}"></div>`;
   if (st.bg.type === 'gradient') html += `<div class="style-row"><label>css</label><input type="text" data-style="bg.value" value="${esc(st.bg.value)}"></div>`;
   if (st.bg.type === 'image') html += `<div class="style-row"><label>url</label><input type="text" data-style="bg.value" value="${esc(st.bg.value)}"></div>`;
