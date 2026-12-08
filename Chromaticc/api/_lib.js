@@ -404,6 +404,12 @@ export function isConfigured() {
   return Boolean(SE_USER && SE_SECRET);
 }
 
+// For callers that record their own "nothing was scanned" event and still want
+// the same strict/lenient decision scanUpload would have made.
+export function moderationEnforced() {
+  return ENFORCE;
+}
+
 function num(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;

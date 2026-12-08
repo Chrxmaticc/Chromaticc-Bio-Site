@@ -43,16 +43,22 @@ Every file and every hotlinked image that can appear on a page, one path each:
 | Audio | logged, not classified | sound cannot carry an image |
 | Raw HTML/CSS/JS in the `code` widget | limited | the frame may only load media from the blob store — see below |
 
-Hard limits, because a scan that cannot run must never end in storage:
+Hard limits, because a scan that cannot run must never be reported as a pass:
 
-- Images above **12 MB** are refused. That is Sightengine's documented image
-  ceiling (`check.json`); past it the API errors, and an error used to be logged
-  as `review` while the file was still written to blob storage.
-- Videos above **50 MB** are refused, and go to `video/check-sync.json`, not
-  `check.json`. `check.json` is image-only, so every video previously came back
-  as a provider error and was stored unscanned.
+- Images above **12 MB** are refused *with a scanner configured*. That is
+  Sightengine's documented image ceiling (`check.json`); past it the API errors,
+  and an error used to be logged as `review` while the file was still written to
+  blob storage.
+- Videos above **50 MB** are refused with a scanner on, and go to
+  `video/check-sync.json`, not `check.json`. `check.json` is image-only, so
+  every video previously came back as a provider error and was stored unscanned.
 - A media file whose scan *fails* (provider 5xx, timeout) is refused, not
   stored. `review` is only for a real low-confidence verdict.
+- With **no provider configured** there is nothing to run, so images and video
+  are accepted and the event is logged as `moderation-not-configured`;
+  `MODERATION_ENFORCE=1` makes that a refusal instead. The file host used to
+  refuse them unconditionally, which meant no image or video could ever be
+  hosted on a deployment without Sightengine keys.
 - Only `image/*`, `video/*` and `audio/*` are accepted. SVG is refused because
   an SVG can carry script.
 - Uploading needs a signed-in session. It used to be anonymous, which let anyone
@@ -151,34 +157,37 @@ doesn't break someone's page. Look at the queue.
 
 `/host` takes a file and hands back `/f/<id>`. It has a different risk profile
 from a page upload — a page image appears on a page a human made, while a
-hosted file is anonymous-by-link and can be dropped anywhere — so its rules are
-stricter, not the same.
+hosted file is anonymous-by-link and can be dropped anywhere — so its type
+rules are stricter, not the same.
 
 It is **not** a general file host:
 
 | | |
 |---|---|
 | Signed in | yes — a free account, so every upload has an owner |
-| Types | PNG, JPEG, GIF, WebP, MP3, OGG, WAV, FLAC, M4A — decided by magic bytes, never by the filename |
-| Refused outright | SVG, HTML/XML, PDF, ZIP and other archives, executables, and **all video** |
-| Size | 12 MB images (the scanner's ceiling), 25 MB audio |
+| Types | PNG, JPEG, GIF, WebP, MP4, WebM, MOV, MP3, OGG, WAV, FLAC, M4A — decided by magic bytes, never by the filename |
+| Refused outright | SVG, HTML/XML, PDF, ZIP and other archives, executables |
+| Size | 50 MB a file free / 200 MB content hoster; *with a scanner on*, images are capped at 12 MB and video at 50 MB because past that it cannot read them |
 | Volume | 20 files per account per rolling 24 hours, one at a time |
-| Images | the same `scanUpload` gate as `/api/upload`, and it **fails closed** |
+| Images and video | the same `scanUpload` gate as `/api/upload` when a provider is configured; without one the upload is recorded as unscanned and accepted |
 | Audio | logged, not classified |
 
-Why those absences:
+Why those limits:
 
-- **Video** cannot be looked inside by a serverless function. Every other path
-  in this project refuses what it cannot scan, and a public host is the worst
-  place to start making exceptions.
 - **HTML, SVG and PDF** can execute or embed on our own origin, which turns a
   file host into an XSS delivery service.
 - **Archives** move a hundred unscanned files through one request.
+- **Video** is accepted as MP4, WebM or MOV — a container, not a script — and is
+  scanned when a provider is configured. It is never served as anything but the
+  video type the bytes proved.
 
-The blob is written with the content type **we** derived from the bytes, so a
-file named `.png` that is really an HTML page is refused rather than served.
-Unlike `/api/upload`, an image here is also refused when moderation is not
-configured: a broken avatar is not a public hazard, an unscanned public file is.
+The bytes are stored and served with the content type **we** derived from them,
+under `nosniff`, so a file named `.png` that is really an HTML page is refused
+rather than served. If no scanner is configured there is nothing to run: the
+upload is logged as `moderation-not-configured` and accepted, the same rule as
+the rest of the site, unless `MODERATION_ENFORCE=1` is set, in which case it is
+refused. Refusing unconditionally is what made images and video impossible to
+host without provider keys, which is the bug this section now describes.
 
 ### Takedown
 

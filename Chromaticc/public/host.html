@@ -198,8 +198,8 @@
     <section class="panel" id="panel-upload" hidden>
       <label class="drop" id="drop" for="file">
         <b id="dropLabel">Drop a file, or click</b>
-        <small id="dropHint">png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a · up to 50 MB free</small>
-        <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
+        <small id="dropHint">png · jpeg · gif · webp · mp4 · webm · mov · mp3 · ogg · wav · flac · m4a · up to 50 MB free</small>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/ogg,audio/wav,audio/flac,audio/mp4">
       </label>
       <div class="slug" id="slugRow" hidden>
         <label for="slug">custom link</label>
@@ -271,7 +271,7 @@
 
     <ul class="rules">
       <li><b>ours</b><span>Bytes land in our database, sliced at 3&nbsp;MB per request and streamed back out at <code>/f/</code>. No blob store, no third-party origin, no 4.5&nbsp;MB ceiling in the way.</span></li>
-      <li><b>scanned</b><span>Images are reassembled and scanned before the link goes live. Sound cannot be scanned, so it is logged instead — and nothing goes live unscanned.</span></li>
+      <li><b>scanned</b><span>Images and video are scanned before the link goes live when a moderation provider is configured, and a failed scan is never stored. Without one, the upload is recorded as unscanned. Sound is logged, not classified.</span></li>
       <li><b>killable</b><span>The link resolves through us, so a deleted or taken-down file stops resolving and the bytes are dropped. <a href="/report.html">Report a file</a>.</span></li>
       <li><b>capacity</b><span id="capText">50&nbsp;MB per file free · 500&nbsp;MB of storage · content hoster: 200&nbsp;MB a file, 50&nbsp;GB total, your own <code>/f/name</code>. The database is the real ceiling; these are the caps we enforce.</span></li>
     </ul>
@@ -394,7 +394,7 @@
     $('qLabel').textContent = bytes(used) + ' of ' + bytes(tier.storage);
     $('qRight').textContent = today + ' / ' + tier.perDay + ' today';
     $('footTier').textContent = tier.label + ' tier';
-    $('dropHint').textContent = 'png · jpeg · gif · webp · mp3 · ogg · wav · flac · m4a · up to ' + bytes(tier.maxFile);
+    $('dropHint').textContent = 'png · jpeg · gif · webp · mp4 · webm · mov · mp3 · ogg · wav · flac · m4a · up to ' + bytes(tier.maxFile);
     var hint = $('tierHint');
     if (tier.key === 'hoster') { hint.textContent = 'manage'; hint.href = '/dashboard.html'; }
     else if (tier.key === 'premium') { hint.textContent = 'content hoster →'; }
@@ -582,6 +582,7 @@
     metaEl.textContent = (done.mimetype || '') + ' · ' + bytes(done.bytes) +
       (done.expiresAt ? ' · dies ' + when(done.expiresAt) : '') +
       (done.moderation === 'review' ? ' · flagged for review' : '') +
+      (done.moderation === 'unscanned' ? ' · not scanned' : '') +
       (done.storage === 'blob' ? ' · backup store' : '');
     card.classList.add('on');
     say('done', 'ok');

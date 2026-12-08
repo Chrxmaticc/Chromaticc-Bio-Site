@@ -14,9 +14,10 @@
 //                             ~302 to blob storage for old rows and as the
 //                             emergency fallback when our storage will not answer
 //
-// Every path stores nothing until moderation has seen it. A refused file never
-// reaches blob storage: the temp file is deleted and only a hash + metadata row
-// is kept.
+// A file moderation refuses never reaches storage: the temp file is deleted and
+// only a hash + metadata row is kept. When no scanner is configured there is
+// nothing to run, so media is accepted and recorded as unscanned — unless the
+// operator set MODERATION_ENFORCE=1, which makes that a refusal.
 
 import { put } from '@vercel/blob';
 import formidable from 'formidable';
@@ -26,6 +27,7 @@ import {
   pool,
   getSession, scanUpload, recordEvent, clientIp, throttle, tooMany,
   banState, banResponse, hostTier, HOST_CHUNK_BYTES, HOST_BLOB_MAX,
+  isConfigured, moderationEnforced,
   BLOCK, REVIEW, ALLOW, IMAGE_SCAN_LIMIT, VIDEO_SCAN_LIMIT
 } from './_lib.js';
 
@@ -56,21 +58,27 @@ function getExtension(name) {
    Content-Type: both are attacker-controlled and both are only a suggestion.
    Nothing on this list is executable, and nothing on it can carry script
    (which is why SVG, HTML and PDF are absent, and why archives — the usual
-   way to move a large set of files in one request — are absent too).
-   Video is absent on purpose: no serverless scan can look inside it, and
-   storing what was never looked at is exactly the hole the rest of this file
-   closes. */
+   way to move a large set of files in one request — are absent too). Every
+   type is stored and served with the type the bytes proved, under nosniff. */
 const HOST_TYPES = {
   'image/png':  '.png',
   'image/jpeg': '.jpg',
   'image/gif':  '.gif',
   'image/webp': '.webp',
+  'video/mp4':  '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
   'audio/mpeg': '.mp3',
   'audio/ogg':  '.ogg',
   'audio/wav':  '.wav',
   'audio/flac': '.flac',
   'audio/mp4':  '.m4a',
 };
+
+const MP4_VIDEO_BRANDS = new Set([
+  'isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'M4V ',
+  'dash', 'MSNV', 'mmp4'
+]);
 
 function sniffType(buf) {
   const at = (o, n) => buf.subarray(o, o + n).toString('latin1');
@@ -83,8 +91,21 @@ function sniffType(buf) {
   if (at(0, 4) === 'OggS') return 'audio/ogg';
   if (at(0, 3) === 'ID3') return 'audio/mpeg';
   if (buf.length >= 2 && buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0) return 'audio/mpeg';
-  /* m4a only — an mp4 video shares the box header, so the brand decides */
-  if (at(4, 4) === 'ftyp' && at(8, 4) === 'M4A ') return 'audio/mp4';
+  /* the MP4 box header is shared by audio and video — and by HEIC/AVIF stills —
+     so only the brands below are known video */
+  if (buf.length >= 12 && at(4, 4) === 'ftyp') {
+    const brand = at(8, 4);
+    if (brand === 'M4A ') return 'audio/mp4';
+    if (brand === 'qt  ') return 'video/quicktime';
+    if (MP4_VIDEO_BRANDS.has(brand)) return 'video/mp4';
+    return null;
+  }
+  /* WebM and Matroska are the same container; the DocType near the start says
+     which one, and only the WebM profile is on the list */
+  if (buf.length >= 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+    if (buf.subarray(0, 64).includes('webm')) return 'video/webm';
+    return null;
+  }
   return null;
 }
 
@@ -417,25 +438,51 @@ async function hostFinish(req, res) {
     if (!type || !HOST_TYPES[type]) {
       await dropUpload(uid);
       return res.status(415).json({
-        error: 'Only PNG, JPEG, GIF, WebP, MP3, OGG, WAV, FLAC and M4A can be hosted. Video cannot be scanned, so it is not accepted.',
+        error: 'Only PNG, JPEG, GIF, WebP, MP4, WebM, MOV, MP3, OGG, WAV, FLAC and M4A can be hosted.',
         code: 'type'
       });
     }
 
-    const isImage = type.startsWith('image/');
-    if (isImage && total > IMAGE_SCAN_LIMIT) {
-      await dropUpload(uid);
-      return res.status(413).json({
-        error: 'Images are capped at 12 MB — past that the scanner cannot read them, and storing what was never read is the hole this host closes.',
-        code: 'too-large'
-      });
-    }
+    const scannable = type.startsWith('image/') || type.startsWith('video/');
+    const ceiling = type.startsWith('video/') ? VIDEO_SCAN_LIMIT : IMAGE_SCAN_LIMIT;
 
-    let verdict = 'allow';
+    let verdict = ALLOW;
     let fileHash = null;
-    if (isImage) {
-      /* only an image is assembled, and only after the 12 MB ceiling held —
-         that is the one case where the scanner needs the whole file */
+    let unscanned = false;
+    if (!scannable) {
+      await recordEvent({
+        hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
+        provider: 'none', mimetype: type, bytes: total, userId, page: null
+      });
+    } else if (!isConfigured()) {
+      /* A scan only exists when there is a provider to run it. Refusing every
+         image and video forever because none is configured is not moderation,
+         it is a host that does not work — so the file is accepted, the gap is
+         recorded, and MODERATION_ENFORCE=1 keeps the strict behaviour. What
+         still holds is the part that needs no model: the bytes proved they are
+         one of the media types above, and they are served as that type under
+         nosniff, so nothing here can run on our origin. */
+      const strict = moderationEnforced();
+      await recordEvent({
+        hash: null, verdict: strict ? BLOCK : ALLOW, reason: 'moderation-not-configured',
+        provider: 'none', mimetype: type, bytes: total, userId, page: null
+      });
+      if (strict) {
+        await dropUpload(uid);
+        return res.status(422).json({ error: 'Moderation is enforced but no scanner is configured, so nothing can be stored right now.', code: 'unscanned' });
+      }
+      unscanned = true;
+    } else {
+      if (total > ceiling) {
+        await dropUpload(uid);
+        const kind = type.startsWith('video/') ? 'Videos' : 'Images';
+        return res.status(413).json({
+          error: kind + ' are capped at ' + fmtBytes(ceiling) + ' with a scanner on — past that it cannot read them, and storing what was never read is the hole this host closes.',
+          code: 'too-large'
+        });
+      }
+      /* the whole file, only for a type a model will actually look at, and
+         only after the ceiling held */
       const all = await pool.query('SELECT bytes FROM host_chunks WHERE id = $1 ORDER BY idx', [uid]);
       const buffer = Buffer.concat(all.rows.map(r2 => Buffer.from(r2.bytes)));
       const scan = await scanUpload({ buffer, mimetype: type, filename: originalName, userId, page: null });
@@ -446,16 +493,11 @@ async function hostFinish(req, res) {
       /* a scan that did not happen is not a pass */
       if (scan.unscanned || /^provider-error/.test(String(scan.reason || ''))) {
         await dropUpload(uid);
-        return res.status(422).json({ error: 'That image could not be scanned, so it was not stored.', code: 'unscanned' });
+        return res.status(422).json({ error: 'That file could not be scanned, so it was not stored.', code: 'unscanned' });
       }
       verdict = scan.verdict;
       fileHash = scan.hash || null;
       res.setHeader('X-Moderation', verdict);
-    } else {
-      await recordEvent({
-        hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
-        provider: 'none', mimetype: type, bytes: total, userId, page: null
-      });
     }
 
     const ipHash = crypto.createHash('sha256')
@@ -477,7 +519,7 @@ async function hostFinish(req, res) {
       mimetype: type,
       bytes: total,
       expiresAt: pending.expires_at || null,
-      moderation: verdict
+      moderation: unscanned ? 'unscanned' : verdict
     });
   } catch (err) {
     console.error('[host:finish] error:', err.message);
@@ -633,7 +675,7 @@ async function hostBlob(req, res) {
   if (bad) return res.status(415).json({ error: 'That kind of file is not accepted.', code: 'type' });
   const type = sniffType(buf);
   if (!type || !HOST_TYPES[type]) {
-    return res.status(415).json({ error: 'Only PNG, JPEG, GIF, WebP, MP3, OGG, WAV, FLAC and M4A can be hosted.', code: 'type' });
+    return res.status(415).json({ error: 'Only PNG, JPEG, GIF, WebP, MP4, WebM, MOV, MP3, OGG, WAV, FLAC and M4A can be hosted.', code: 'type' });
   }
 
   const tier = await hostTier(userId);
@@ -650,23 +692,37 @@ async function hostBlob(req, res) {
   const expiresAt = parseExpiry(req.query.expires);
   if (expiresAt === 'bad') return res.status(400).json({ error: 'Pick a deadline in the next year.', code: 'expiry' });
 
-  let verdict = 'allow';
+  const scannable = type.startsWith('image/') || type.startsWith('video/');
+  let verdict = ALLOW;
   let fileHash = null;
-  if (type.startsWith('image/')) {
+  let unscanned = false;
+  if (!scannable) {
+    await recordEvent({
+      hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
+      provider: 'none', mimetype: type, bytes: buf.length, userId, page: null
+    });
+  } else if (!isConfigured()) {
+    /* same rule as the sliced path: no provider, nothing to run, accept and
+       record unless the operator turned on strict mode */
+    const strict = moderationEnforced();
+    await recordEvent({
+      hash: null, verdict: strict ? BLOCK : ALLOW, reason: 'moderation-not-configured',
+      provider: 'none', mimetype: type, bytes: buf.length, userId, page: null
+    });
+    if (strict) {
+      return res.status(422).json({ error: 'Moderation is enforced but no scanner is configured, so nothing can be stored right now.', code: 'unscanned' });
+    }
+    unscanned = true;
+  } else {
     const scan = await scanUpload({ buffer: buf, mimetype: type, filename: 'fallback', userId, page: null });
     if (scan.verdict === BLOCK) {
       return res.status(422).json({ error: 'That file was refused by automated moderation.', code: 'rejected' });
     }
     if (scan.unscanned || /^provider-error/.test(String(scan.reason || ''))) {
-      return res.status(422).json({ error: 'That image could not be scanned, so it was not stored.', code: 'unscanned' });
+      return res.status(422).json({ error: 'That file could not be scanned, so it was not stored.', code: 'unscanned' });
     }
     verdict = scan.verdict;
     fileHash = scan.hash || null;
-  } else {
-    await recordEvent({
-      hash: null, verdict: ALLOW, reason: 'audio-not-scannable',
-      provider: 'none', mimetype: type, bytes: buf.length, userId, page: null
-    });
   }
 
   const id = crypto.randomBytes(7).toString('hex');
@@ -686,7 +742,7 @@ async function hostBlob(req, res) {
       mimetype: type,
       bytes: buf.length,
       expiresAt,
-      moderation: verdict,
+      moderation: unscanned ? 'unscanned' : verdict,
       storage: 'blob'
     });
   } catch (err) {
