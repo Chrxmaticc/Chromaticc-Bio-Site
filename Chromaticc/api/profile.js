@@ -552,11 +552,15 @@ const GLOBAL_WIDGET_CSS = `<style>
   .pc-free .pc-stat { min-width:0; padding:1.5cqh 3.2cqw; gap:.6cqh; }
   .pc-free .pc-stat b { font-size:clamp(9px,4.4cqh,14px); }
   .pc-free .pc-stat span { font-size:clamp(4.5px,1.7cqh,8px); letter-spacing:.1em; }
+  .pc-follow { font:800 11px/1 'Inter',system-ui,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.9); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:7px 16px; cursor:pointer; transition:background .18s,color .18s,translate .18s; }
+  .pc-follow:hover { background:rgba(255,255,255,.16); translate:0 -1px; }
+  .pc-follow.on { background:rgba(255,255,255,.92); color:#08080a; border-color:transparent; }
+  .pc-free .pc-follow { font-size:clamp(9px,4cqh,12px); padding:1.4cqh 4.5cqw; }
   @container (max-height:340px) {
     .pc-free .pc-loc, .pc-free .pc-soc-row { display:none !important; }
   }
   @container (max-height:210px) {
-    .pc-free .pc-tag, .pc-free .pc-badges { display:none !important; }
+    .pc-free .pc-tag { display:none !important; }
   }
   .w-anim-float { animation: wFloat 4s ease-in-out infinite; }
   .w-anim-pulse { animation: wPulse 2.4s ease-in-out infinite; }
@@ -907,13 +911,19 @@ function renderWidgetInner(widget, s, ctx) {
       const showName = slots.includes('name');
       const showHandle = slots.includes('handle') || showName;
       const showStats = slots.includes('stats') || slots.includes('views');
+      /* card options: the avatar ring, the badge list and the follow pill are
+         all optional. old cards keep them, and the badge list no longer needs
+         the slots string to mention it. */
+      const showRing = s.showRing !== false;
+      const showBadges = s.showBadges !== false;
+      const showFollow = s.showFollow !== false;
       const parts = [];
 
       if (slots.includes('avatar')) {
         const sz = !ctx.stack ? 'min(21vw, 100px, 44cqh)'
           : preset === 'discord-focused' ? 'clamp(64px,24vw,112px)' : 'clamp(58px,21vw,100px)';
         parts.push(`<div class="pc-part pc-avatar" style="position:relative;width:${sz};height:${sz};margin:0 auto 14px;flex-shrink:0;">
-          <span aria-hidden="true" style="position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 140deg,rgba(255,255,255,.92),rgba(255,255,255,.06),rgba(255,255,255,.55),rgba(255,255,255,.05),rgba(255,255,255,.92));opacity:.7;"></span>
+          ${showRing ? '<span aria-hidden="true" style="position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 140deg,rgba(255,255,255,.92),rgba(255,255,255,.06),rgba(255,255,255,.55),rgba(255,255,255,.05),rgba(255,255,255,.92));opacity:.7;"></span>' : ''}
           <img src="${esc(avatar)}" alt="${esc(displayName)}" style="position:relative;width:100%;height:100%;object-fit:contain;border-radius:50%;border:3px solid rgba(6,6,8,.92);box-shadow:0 16px 40px rgba(0,0,0,.55);display:block;">
         </div>`);
       }
@@ -925,7 +935,7 @@ function renderWidgetInner(widget, s, ctx) {
         const handleSize = ctx.stack ? 'clamp(10px,2.7vw,12px)' : 'clamp(8px, 3.2cqh, 12px)';
         parts.push(`<div class="pc-part pc-handle" style="font-size:${handleSize};font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.42);text-align:center;margin-bottom:12px;">${esc(handle)}</div>`);
       }
-      if (slots.includes('badges') && ctx.badges && ctx.badges.length) {
+      if (showBadges && ctx.badges && ctx.badges.length) {
         parts.push(`<div class="pc-part pc-badges" style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">${renderBadges(ctx.badges, 22, ctx.badgeStyle)}</div>`);
       }
       if (slots.includes('tagline') && tagline) {
@@ -941,6 +951,11 @@ function renderWidgetInner(widget, s, ctx) {
       if (slots.includes('socials') && socials.length) {
         const socSize = ctx.stack ? 'clamp(36px,10vw,44px)' : 'clamp(22px, 11cqh, 44px)';
         parts.push(`<div class="pc-part pc-soc-row" style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;">${socials.map(so => `<a class="pc-soc" href="${esc(safeHref(so.url))}" target="_blank" rel="noopener" aria-label="${esc(domainOf(so.url) || 'link')}" style="width:${socSize};height:${socSize};border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;text-decoration:none;overflow:hidden;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);">${so.iconUrl ? `<img src="${esc(so.iconUrl)}" alt="" style="width:64%;height:64%;object-fit:contain;">` : (getFavicon(so.url) || `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:17px;height:17px;"><circle cx="12" cy="12" r="10"/></svg>`)}</a>`).join('')}</div>`);
+      }
+      if (showFollow) {
+        parts.push(`<div class="pc-part pc-follow-row" style="display:flex;justify-content:center;">
+          <button class="pc-follow" type="button" data-follow-btn data-user="${esc(u.username)}" aria-label="Follow @${esc(u.username)}" aria-pressed="false">follow</button>
+        </div>`);
       }
       if (showStats) {
         parts.push(`<div class="pc-stats pc-part" style="margin-top:14px;">
@@ -1720,6 +1735,15 @@ export default async function handler(req, res) {
 
     const widgetsHTML = widgets.map(w => renderWidget(w, ctx)).join('\n');
 
+    /* the card can carry its own follow pill. when it does, the floating one
+       would only repeat it, so it stays for pages that have no such card. */
+    const cardsFollow = (list) => (Array.isArray(list) ? list : []).some(w => {
+      if (!w) return false;
+      if (w.type === 'profile-card' && (w.settings || {}).showFollow !== false) return true;
+      return cardsFollow(w.children);
+    });
+    const cardFollowShown = cardsFollow(layoutData.layout) || sitePages.some(p => cardsFollow(p.layout));
+
     /* ── pages: every page lives on one deck you can scroll, swipe or arrow through ── */
     const basePath = onSubdomain ? '' : '/' + encodeURIComponent(publicSlug);
     const deckDirection = ['up', 'down', 'left', 'right'].includes(String(settings.deckDirection)) ? String(settings.deckDirection) : 'down';
@@ -2160,22 +2184,30 @@ ${auroraCSS}
     window.addEventListener('scroll', hideTip, { passive:true });
   })();
   <\/script>
-  <a id="followBtn" href="/accounts.html" data-user="${esc(publicSlug)}" aria-label="Follow @${esc(publicSlug)}" aria-pressed="false" style="position:fixed;left:10px;bottom:10px;z-index:9999;font:600 10px/1 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .18s,color .18s;">follow</a>
+  ${cardFollowShown ? '' : `<a id="followBtn" data-follow-btn href="/accounts.html" data-user="${esc(publicSlug)}" aria-label="Follow @${esc(publicSlug)}" aria-pressed="false" style="position:fixed;left:10px;bottom:10px;z-index:9999;font:600 10px/1 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;text-decoration:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .18s,color .18s;">follow</a>`}
   <script>
   (function(){
-    var b = document.getElementById('followBtn');
-    if (!b) return;
-    var u = b.getAttribute('data-user');
+    /* every follow control on the page shares one state, so the card pill and
+       the floating one never disagree */
+    var btns = Array.prototype.slice.call(document.querySelectorAll('[data-follow-btn]'));
+    if (!btns.length) return;
+    var u = btns[0].getAttribute('data-user');
     function paint(d){
-      b.classList.toggle('on', !!d.following);
-      b.textContent = (d.following ? 'following' : 'follow') + (d.followers ? ' \u00b7 ' + d.followers : '');
-      b.setAttribute('aria-pressed', d.following ? 'true' : 'false');
-      b.style.background = d.following ? 'rgba(255,255,255,.92)' : 'rgba(0,0,0,.45)';
-      b.style.color = d.following ? '#000' : 'rgba(255,255,255,.85)';
+      btns.forEach(function(b){
+        b.classList.toggle('on', !!d.following);
+        b.textContent = (d.following ? 'following' : 'follow') + (d.followers ? ' \u00b7 ' + d.followers : '');
+        b.setAttribute('aria-pressed', d.following ? 'true' : 'false');
+        if (b.id === 'followBtn') {
+          b.style.background = d.following ? 'rgba(255,255,255,.92)' : 'rgba(0,0,0,.45)';
+          b.style.color = d.following ? '#000' : 'rgba(255,255,255,.85)';
+        }
+      });
     }
     fetch('/api/data?op=follow-state&user=' + encodeURIComponent(u), { credentials: 'same-origin', cache: 'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if (d) paint(d); }).catch(function(){});
-    b.addEventListener('click', function(e){
+    document.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-follow-btn]') : null;
+      if (!b) return;
       e.preventDefault();
       fetch('/api/data?op=follow', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: u }) })
         .then(function(r){ if (r.status === 401) { location.href = '/accounts.html'; throw new Error('auth'); } return r.ok ? r.json() : null; })

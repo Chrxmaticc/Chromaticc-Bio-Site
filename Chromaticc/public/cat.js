@@ -110,23 +110,43 @@
     '#chromaCat .cc-pose{position:absolute;inset:0;transform-origin:50% 96%;',
     'animation:ccBreathe 4.8s ease-in-out infinite;}',
     '#chromaCat.sleeping .cc-pose{animation-duration:7.4s;}',
-    '@keyframes ccBreathe{0%,100%{transform:scale(1,1)}46%{transform:scale(1.012,1.018)}72%{transform:scale(.996,.994)}}',
+    /* a breath shifts the weight a little sideways, the way a sitting cat does */
+    '@keyframes ccBreathe{0%,100%{transform:scale(1,1) translateX(0)}28%{transform:scale(1.006,1.01) translateX(.4px)}',
+    '46%{transform:scale(1.012,1.018) translateX(.2px)}72%{transform:scale(.996,.994) translateX(-.3px)}}',
     '#chromaCat svg{width:100%;height:100%;display:block;overflow:visible;',
     'filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));}',
     '#chromaCat .cc-tail{transform-box:fill-box;transform-origin:10% 88%;',
-    'animation:ccTail 5.2s cubic-bezier(.37,.01,.28,1) infinite;}',
-    '@keyframes ccTail{0%,44%,100%{transform:rotate(-5deg)}49%{transform:rotate(8deg)}',
-    '54%{transform:rotate(1deg)}60%{transform:rotate(10deg)}66%{transform:rotate(-4deg)}}',
+    'animation:ccTail 6.4s cubic-bezier(.4,.05,.3,1) infinite;transition:transform .2s ease;}',
+    /* the tip trails the base: each swing moves less and settles slower */
+    '@keyframes ccTail{0%,36%,100%{transform:rotate(-6deg)}42%{transform:rotate(2deg)}',
+    '49%{transform:rotate(11deg)}56%{transform:rotate(-1deg)}63%{transform:rotate(8deg)}',
+    '71%{transform:rotate(-5deg)}78%{transform:rotate(-2deg)}}',
+    '#chromaCat.happy .cc-tail{animation:ccTailHappy .6s ease-in-out 3;}',
+    '@keyframes ccTailHappy{0%,100%{transform:rotate(-6deg)}35%{transform:rotate(16deg)}70%{transform:rotate(-10deg)}}',
+    '#chromaCat.flying .cc-tail{animation:none;transform:rotate(24deg);}',
     '#chromaCat.sleeping .cc-tail{animation-duration:9s;}',
     '#chromaCat.annoyed .cc-tail{animation:ccTail 1.05s ease-in-out infinite;}',
-    '#chromaCat .cc-ear{transform-box:fill-box;}',
+    '#chromaCat .cc-ear{transform-box:fill-box;transition:transform .16s ease;}',
     '#chromaCat .cc-ear-l{transform-origin:82% 92%;animation:ccEarL 8.6s ease-in-out infinite;}',
     '#chromaCat .cc-ear-r{transform-origin:18% 92%;animation:ccEarR 9.8s ease-in-out -2.4s infinite;}',
     '@keyframes ccEarL{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-11deg)}94%{transform:rotate(4deg)}97%{transform:rotate(-3deg)}}',
     '@keyframes ccEarR{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(10deg)}96%{transform:rotate(-4deg)}}',
     '#chromaCat .cc-head{transform-box:fill-box;transform-origin:50% 96%;transition:transform .2s ease;}',
-    '#chromaCat .cc-eye{transform-box:fill-box;transform-origin:center;transition:transform .12s linear;}',
+    '#chromaCat .cc-eye{transform-box:fill-box;transform-origin:center;transition:transform .09s linear;}',
     '#chromaCat.sleeping .cc-eye{transform:scaleY(.15);}',
+    '#chromaCat .cc-whisk{transform-box:fill-box;transition:transform .18s ease;}',
+    '#chromaCat .cc-whisk-l{transform-origin:100% 50%;animation:ccWhiskL 8.3s ease-in-out infinite;}',
+    '#chromaCat .cc-whisk-r{transform-origin:0 50%;animation:ccWhiskR 9.7s ease-in-out -3.2s infinite;}',
+    '@keyframes ccWhiskL{0%,93%,100%{transform:rotate(0)}95.5%{transform:rotate(-3deg)}97.5%{transform:rotate(1.5deg)}}',
+    '@keyframes ccWhiskR{0%,91%,100%{transform:rotate(0)}94%{transform:rotate(3deg)}96.5%{transform:rotate(-1.5deg)}}',
+    '#chromaCat .cc-mouth{transform-box:fill-box;transform-origin:50% 50%;}',
+    '#chromaCat .cc-shadow{transform-box:fill-box;transform-origin:center;animation:ccShadow 4.8s ease-in-out infinite;}',
+    '@keyframes ccShadow{0%,100%{transform:scaleX(1);opacity:.13}46%{transform:scaleX(.95);opacity:.11}}',
+    '#chromaCat.sleeping .cc-shadow{animation-duration:7.4s}',
+    /* in the air the ears pin back, the tail streams out and the shadow shrinks */
+    '#chromaCat.flying .cc-ear-l{animation:none;transform:rotate(-16deg)}',
+    '#chromaCat.flying .cc-ear-r{animation:none;transform:rotate(14deg)}',
+    '#chromaCat.flying .cc-shadow{animation:none;transform:scaleX(.55);opacity:.06}',
     '#chromaCat .cc-z{position:absolute;right:4px;top:-2px;font:700 12px/1 Poppins,system-ui,sans-serif;',
     'color:currentColor;opacity:0;pointer-events:none;}',
     '#chromaCat.sleeping .cc-z{animation:ccZ 2.8s ease-out infinite;}',
@@ -168,6 +188,7 @@
   var ART = [
     '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.1"',
     ' stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">',
+    '<ellipse class="cc-shadow" cx="33" cy="56.6" rx="14" ry="2.4" fill="currentColor" stroke="none" opacity=".13"/>',
     '<path d="M20.5 46.5c-4.4 1.6-6.6 4.4-6.6 6.4h36.2c0-2-2.2-4.8-6.6-6.4"/>',
     '<path class="cc-tail" d="M47 51c7.4 0 9.6-5.2 7.4-9.8"/>',
     '<path d="M23 34.6c0-3.2 4-5.6 9-5.6s9 2.4 9 5.6v12.4H23z"/>',
@@ -178,9 +199,9 @@
     'c0 6.6-4.4 11.2-10.2 11.2s-10.2-4.6-10.2-11.2z"/>',
     '<circle class="cc-eye" cx="28" cy="24.6" r="1.85" fill="currentColor" stroke="none"/>',
     '<circle class="cc-eye" cx="36" cy="24.9" r="1.7" fill="currentColor" stroke="none"/>',
-    '<path d="M30.4 29.6c.9.7 2.3.7 3.2 0"/>',
-    '<path d="M17.5 25.6h-5.3M18.2 29.4l-4.6 1.1"/>',
-    '<path d="M46.5 26.1h5.2M45.6 29.9l4.6 1.1"/>',
+    '<path class="cc-mouth" d="M30.4 29.6c.9.7 2.3.7 3.2 0"/>',
+    '<path class="cc-whisk cc-whisk-l" d="M17.5 25.6h-5.3M18.2 29.4l-4.6 1.1"/>',
+    '<path class="cc-whisk cc-whisk-r" d="M46.5 26.1h5.2M45.6 29.9l4.6 1.1"/>',
     '</g>',
     '<path d="M26.6 47v5.9M37.4 47v5.9"/>',
     '</svg>'
@@ -196,6 +217,7 @@
   var blinkTimer = null;
   var chatTimer = null;
   var calmTimer = null;
+  var moodTimer = null;
   var sayTimer = null;
   var lastSay = 0;
   var surveyShown = false;
@@ -319,11 +341,16 @@
       hopTo._anim = anim;
       anim.onfinish = function () { if (hopTo._anim === anim) { anim.cancel(); hopTo._anim = null; } };
       anim.oncancel = anim.onfinish;
+      /* crouch first, stretch off the ground, tuck at the top, then land heavy.
+         the crouch is what makes it read as a jump and not a slide. */
+      root.classList.add('flying');
       body.animate([
         { transform: 'translateY(0) scale(1) rotate(0deg)', offset: 0 },
-        { transform: 'translateY(-' + arc * 0.35 + 'px) scale(.94,1.08) rotate(' + (lean * 0.4).toFixed(1) + 'deg)', offset: 0.18 },
-        { transform: 'translateY(-' + arc + 'px) scale(.9,1.1) rotate(' + lean.toFixed(1) + 'deg)', offset: 0.5 },
-        { transform: 'translateY(-2px) scale(1.08,.94) rotate(' + (lean * 0.25).toFixed(1) + 'deg)', offset: 0.86 },
+        { transform: 'translateY(3px) scale(1.07,.9) rotate(' + (lean * 0.15).toFixed(1) + 'deg)', offset: 0.1 },
+        { transform: 'translateY(-' + (arc * 0.3).toFixed(1) + 'px) scale(.93,1.09) rotate(' + (lean * 0.5).toFixed(1) + 'deg)', offset: 0.28 },
+        { transform: 'translateY(-' + arc + 'px) scale(.92,1.07) rotate(' + lean.toFixed(1) + 'deg)', offset: 0.54 },
+        { transform: 'translateY(-' + (arc * 0.25).toFixed(1) + 'px) scale(1.02,1) rotate(' + (lean * 0.4).toFixed(1) + 'deg)', offset: 0.82 },
+        { transform: 'translateY(2px) scale(1.08,.92) rotate(' + (lean * 0.15).toFixed(1) + 'deg)', offset: 0.93 },
         { transform: 'translateY(0) scale(1) rotate(0deg)', offset: 1 }
       ], { duration: dur, easing: 'ease-in-out' });
     } catch (e) {
@@ -336,6 +363,7 @@
 
   function land() {
     if (!alive) return;
+    root.classList.remove('flying');
     var puff = el('span', 'cc-puff');
     fx.appendChild(puff);
     setTimeout(function () { puff.remove(); }, 520);
@@ -343,10 +371,11 @@
       try {
         body.animate([
           { transform: 'scale(1,1)' },
-          { transform: 'scale(1.07,.9)' },
-          { transform: 'scale(.98,1.02)' },
+          { transform: 'scale(1.08,.9)' },
+          { transform: 'scale(.98,1.03)' },
+          { transform: 'scale(1.02,.99)' },
           { transform: 'scale(1,1)' }
-        ], { duration: 260, easing: 'ease-out' });
+        ], { duration: 340, easing: 'ease-out' });
       } catch (e) {}
     }
   }
@@ -482,6 +511,7 @@
     if (pets >= 10) {
       if (pets === 10) {
         say('please, stop FUCKING PETTING ME.', 5200, true);
+        root.classList.remove('happy');
         root.classList.add('annoyed');
       } else if (Math.random() < 0.45) {
         say(pick(LINES.annoyed), 2400);
@@ -493,6 +523,8 @@
 
     hearts(2 + Math.floor(Math.random() * 2));
     wiggle();
+    /* an angry cat does not wag its tail and half-close its eyes */
+    if (pets < 8) { slowBlink(); happyTail(); }
     if (pets === 1) say(pick(LINES.pet), 2200);
     else if (Math.random() < 0.4) say(pick(LINES.pet), 2000);
     if (pets === 4) surveyLine();
@@ -501,6 +533,93 @@
       setTimeout(zoomies, 260);
     }
     armIdle();
+  }
+
+  /* ── small cat habits ──
+     a half-closed eye and a fast tail when petted, a yawn or a wash when it
+     thinks nobody is looking, a slow look around when something moves. */
+  function slowBlink() {
+    if (!eyeNodes || reduce) return;
+    for (var i = 0; i < eyeNodes.length; i++) {
+      if (!eyeNodes[i].animate) continue;
+      try {
+        eyeNodes[i].animate(
+          [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.22)', offset: 0.55 }, { transform: 'scaleY(1)' }],
+          { duration: 620 + i * 60, easing: 'ease-in-out' }
+        );
+      } catch (e) {}
+    }
+  }
+
+  function happyTail() {
+    if (!alive || reduce) return;
+    root.classList.add('happy');
+    clearTimeout(happyTail._t);
+    happyTail._t = setTimeout(function () { root.classList.remove('happy'); }, 1900);
+  }
+
+  function groom() {
+    if (!body.animate || reduce) return;
+    try {
+      body.animate([
+        { transform: 'translateY(0) rotate(0deg)', offset: 0 },
+        { transform: 'translateY(1px) rotate(-3deg)', offset: 0.2 },
+        { transform: 'translateY(0) rotate(-1deg)', offset: 0.35 },
+        { transform: 'translateY(1px) rotate(-3deg)', offset: 0.5 },
+        { transform: 'translateY(0) rotate(-1deg)', offset: 0.65 },
+        { transform: 'translateY(1px) rotate(-3deg)', offset: 0.8 },
+        { transform: 'translateY(0) rotate(0deg)', offset: 1 }
+      ], { duration: 1500, easing: 'ease-in-out' });
+    } catch (e) {}
+  }
+
+  function yawn() {
+    if (!root || reduce) return;
+    try {
+      if (headNode) headNode.animate([
+        { transform: 'rotate(0deg) scale(1,1)' },
+        { transform: 'rotate(-2deg) scale(1.04,.94)', offset: 0.4 },
+        { transform: 'rotate(-2deg) scale(1.06,.9)', offset: 0.6 },
+        { transform: 'rotate(0deg) scale(1,1)' }
+      ], { duration: 980, easing: 'ease-in-out' });
+      var m = root.querySelector('.cc-mouth');
+      if (m && m.animate) m.animate([
+        { transform: 'scaleY(1)' },
+        { transform: 'scaleY(3.6)', offset: 0.5 },
+        { transform: 'scaleY(1)' }
+      ], { duration: 980, easing: 'ease-in-out' });
+    } catch (e) {}
+  }
+
+  function lookAround() {
+    if (!eyeNodes || reduce || mode === 'sleep') return;
+    var steps = [[-1.3, 0, -4], [1.4, 0.3, 4], [0, 0, 0]];
+    steps.forEach(function (s, i) {
+      setTimeout(function () {
+        if (!alive || mode === 'sleep') return;
+        for (var j = 0; j < eyeNodes.length; j++) eyeNodes[j].style.transform = 'translate(' + s[0] + 'px,' + s[1] + 'px)';
+        if (headNode) headNode.style.transform = 'rotate(' + s[2] + 'deg)';
+        if (i === steps.length - 1) setTimeout(function () {
+          if (mode === 'sleep') return;
+          for (var k = 0; k < eyeNodes.length; k++) eyeNodes[k].style.transform = '';
+          if (headNode) headNode.style.transform = '';
+        }, 500);
+      }, i * 650);
+    });
+  }
+
+  function idleBehavior() {
+    clearTimeout(moodTimer);
+    if (!alive) return;
+    moodTimer = setTimeout(function () {
+      if (!document.hidden && alive && mode === 'idle') {
+        var r = Math.random();
+        if (r < 0.38) groom();
+        else if (r < 0.7) yawn();
+        else lookAround();
+      }
+      idleBehavior();
+    }, rand(9000, 20000));
   }
 
   /* ── sleeping ── */
@@ -577,12 +696,14 @@
     clearTimeout(blinkTimer);
     blinkTimer = setTimeout(function () {
       if (alive && !document.hidden && mode !== 'sleep' && eyeNodes && !reduce) {
+        var wink = Math.random() < 0.12;
         for (var i = 0; i < eyeNodes.length; i++) {
+          if (wink && i > 0) continue;
           if (eyeNodes[i].animate) {
             try {
               eyeNodes[i].animate(
-                [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.08)' }, { transform: 'scaleY(1)' }],
-                { duration: 130, easing: 'ease-in-out' }
+                [{ transform: 'scaleY(1)' }, { transform: 'scaleY(' + (Math.random() < 0.5 ? '.06' : '.13') + ')' }, { transform: 'scaleY(1)' }],
+                { duration: 110 + Math.round(Math.random() * 60), easing: 'ease-in-out' }
               );
             } catch (e) {}
           }
@@ -624,6 +745,7 @@
     scheduleLeap();
     blink();
     chatter();
+    idleBehavior();
 
     /* greet, then the one about the survey */
     setTimeout(function () {

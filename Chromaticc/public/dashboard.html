@@ -819,6 +819,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .bg-profile:hover{background:var(--fill-1)}
 .bg-avatar{width:76px;height:76px;border-radius:50%;background:var(--avatar-grad);display:grid;place-items:center;overflow:hidden;border:2px solid var(--border-strong);font-size:1.5rem;font-weight:800;color:#fff}
 .bg-avatar img{width:100%;height:100%;object-fit:cover}
+.bg-avatar.has-ring{box-shadow:0 0 0 3px var(--border-strong),0 0 0 5px rgba(255,255,255,.08)}
+.bg-pfollow{margin-top:2px;padding:5px 13px;border:1px solid var(--border-strong);border-radius:999px;font:800 .56rem/1 'Poppins',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--text)}
 .bg-pname{font-size:1.16rem;font-weight:850;letter-spacing:-.03em;line-height:1.15}
 .bg-phandle{font-size:.6rem;color:var(--muted-2);font-family:'Poppins',sans-serif}
 .bg-ptag{font-size:.73rem;color:var(--muted);line-height:1.5;max-width:34ch}
@@ -833,13 +835,13 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .canvas-widget[data-card-fit] .bg-ptag{font-size:clamp(8px,4cqh,.73rem);line-height:1.35}
 .canvas-widget[data-card-fit] .bg-phandle{font-size:clamp(6px,2.6cqh,.6rem)}
 .canvas-widget[data-card-fit] .bg-profile{gap:1.4cqh;padding:1cqh 2px}
+.canvas-widget[data-card-fit] .bg-pfollow{font-size:clamp(7px,2.8cqh,.56rem);padding:1.2cqh 3.4cqw}
 @container (max-height:340px){
   .canvas-widget[data-card-fit] .bg-ploc,
   .canvas-widget[data-card-fit] .bg-psocials{display:none}
 }
 @container (max-height:210px){
-  .canvas-widget[data-card-fit] .bg-ptag,
-  .canvas-widget[data-card-fit] .dbw-badges{display:none}
+  .canvas-widget[data-card-fit] .bg-ptag{display:none}
 }
 .bg-card{position:relative;margin:5px 0;border-radius:16px;transition:box-shadow .18s,outline-color .18s;outline:2px solid transparent;outline-offset:2px;cursor:pointer}
 .bg-card:hover{outline-color:var(--border);z-index:6}
@@ -1901,7 +1903,7 @@ const widgetTypes = [
   { category:'Text', type:'marquee-text', name:'Marquee', defaults:{content:'Scrolling...', speed:5} },
   { category:'Text', type:'typewriter', name:'Typewriter', defaults:{text:'Hello world', speed:80, color:'#ffffff'} },
   { category:'Text', type:'glitch-text', name:'Glitch Text', defaults:{content:'GLITCH', color:'#ffffff'} },
-  { category:'Profile', type:'profile-card', name:'Profile Card', isContainer:true, defaults:{preset:'minimal', slots:'avatar,name,handle,badges,tagline,location,socials,stats', nameEffect:'none'} },
+  { category:'Profile', type:'profile-card', name:'Profile Card', isContainer:true, defaults:{preset:'minimal', slots:'avatar,name,handle,badges,tagline,location,socials,stats', nameEffect:'none', showRing:true, showBadges:true, showFollow:true} },
   { category:'Profile', type:'profile-circle', name:'Profile Circle', defaults:{src:'', borderColor:'#ffffff', showPresence:true} },
   { category:'Profile', type:'badges-showcase', name:'Badges Showcase', defaults:{title:'my badges', showLocked:false, size:44} },
   { category:'Profile', type:'level', name:'Level', defaults:{showLabel:true, showXP:true} },
@@ -2372,8 +2374,10 @@ function selectWidget(id, keepTab){
       ` contains <code>blob.vercel-storage.com</code>. web fonts and iframes can't load at all` +
       ` (use a system font stack like <code>system-ui, sans-serif</code>).</div>`;
   }
+  const KEY_LABELS = { showRing: 'avatar ring', showBadges: 'badge list', showFollow: 'follow button' };
   for (const key in def.defaults) {
     const val = s[key] ?? def.defaults[key];
+    const label = KEY_LABELS[key] || key;
     if (key === 'iconSize') {
       html += `<div class="field"><label>icon size</label><select data-key="iconSize">${['sm','md','lg'].map(v=>`<option value="${v}" ${val===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
       continue;
@@ -2394,13 +2398,13 @@ function selectWidget(id, keepTab){
       const audioBlock = ['audio','audio-embed','audio-player','audio-lyric','audio-viz'].includes(w.type);
       const videoBlock = ['video','video-embed'].includes(w.type);
       const accept = imageKey ? IMAGE_ACCEPT : audioBlock ? AUDIO_ACCEPT : videoBlock ? VIDEO_ACCEPT : '';
-      html += `<div class="field"><label>${key}</label><input type="text" data-key="${key}" value="${esc(val)}" placeholder="https://…">
+      html += `<div class="field"><label>${label}</label><input type="text" data-key="${key}" value="${esc(val)}" placeholder="https://…">
         <label class="btn btn-outline btn-sm" style="width:100%;justify-content:center;cursor:pointer;margin-top:6px;">upload<input type="file" data-upload="${key}"${accept ? ` accept="${accept}"` : ''} style="display:none;"></label></div>`;
-    } else if (isLong) html += `<div class="field"><label>${key}</label><textarea data-key="${key}" rows="3">${esc(val)}</textarea></div>`;
-    else if (isBool) html += `<div class="field-row"><span>${key}</span><input type="checkbox" data-key="${key}" ${val?'checked':''} style="width:auto;"></div>`;
-    else if (isNum) html += `<div class="field"><label>${key}</label><input type="number" data-key="${key}" value="${esc(val)}"></div>`;
-    else if (isColor) html += `<div class="field"><label>${key}</label><input type="color" data-key="${key}" value="${val||'#ffffff'}"></div>`;
-    else html += `<div class="field"><label>${key}</label><input type="text" data-key="${key}" value="${esc(val)}"></div>`;
+    } else if (isLong) html += `<div class="field"><label>${label}</label><textarea data-key="${key}" rows="3">${esc(val)}</textarea></div>`;
+    else if (isBool) html += `<div class="field-row"><span>${label}</span><input type="checkbox" data-key="${key}" ${val?'checked':''} style="width:auto;"></div>`;
+    else if (isNum) html += `<div class="field"><label>${label}</label><input type="number" data-key="${key}" value="${esc(val)}"></div>`;
+    else if (isColor) html += `<div class="field"><label>${label}</label><input type="color" data-key="${key}" value="${val||'#ffffff'}"></div>`;
+    else html += `<div class="field"><label>${label}</label><input type="text" data-key="${key}" value="${esc(val)}"></div>`;
   }
   html += `</div>`;
 
@@ -4505,14 +4509,18 @@ function pagePreview(w){
     case 'profile-card': {
       const slots = String(s.slots || 'avatar,name,badges,tagline,socials').split(',');
       const socials = (profileData.socials || []).filter(x => x && x.url);
+      const showRing = s.showRing !== false;
+      const showBadges = s.showBadges !== false;
+      const showFollow = s.showFollow !== false;
       const parts = [];
-      if (slots.includes('avatar')) parts.push('<div class="bg-avatar">' + (profileData.avatar ? '<img src="' + esc(profileData.avatar) + '" alt="">' : esc(String(dname).charAt(0).toUpperCase())) + '</div>');
+      if (slots.includes('avatar')) parts.push('<div class="bg-avatar' + (showRing ? ' has-ring' : '') + '">' + (profileData.avatar ? '<img src="' + esc(profileData.avatar) + '" alt="">' : esc(String(dname).charAt(0).toUpperCase())) + '</div>');
       if (slots.includes('name')) parts.push('<div class="bg-pname">' + esc(dname) + '</div>');
-      if (slots.includes('badges') && badges.length) parts.push('<div class="dbw-badges">' + badges.slice(0, 6).map(id => badgeSvg(id, 22, badgePaintFor(id, badgeStyle))).join('') + '</div>');
+      if (showBadges && badges.length) parts.push('<div class="dbw-badges">' + badges.slice(0, 6).map(id => badgeSvg(id, 22, badgePaintFor(id, badgeStyle))).join('') + '</div>');
       if (slots.includes('tagline') && profileData.tagline) parts.push('<div class="bg-ptag">' + esc(profileData.tagline) + '</div>');
       if (slots.includes('location') && profileData.location) parts.push('<div class="bg-phandle bg-ploc">' + esc(profileData.location) + '</div>');
       if (slots.includes('socials') && socials.length) parts.push('<div class="bg-psocials">' + socials.slice(0, 5).map(so => '<span class="bg-psocial">' + (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(domain(so.url).charAt(0).toUpperCase())) + '</span>').join('') + '</div>');
       if (slots.includes('views')) parts.push('<div class="bg-phandle">' + fmt(views) + ' views</div>');
+      if (showFollow) parts.push('<div class="bg-pfollow">follow</div>');
       return '<div class="bg-profile" style="padding:4px 0;cursor:default;">' + parts.join('') + '</div>';
     }
     case 'profile-circle': {
