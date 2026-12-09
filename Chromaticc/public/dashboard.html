@@ -821,6 +821,10 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .bg-avatar img{width:100%;height:100%;object-fit:cover}
 .bg-avatar.has-ring{box-shadow:0 0 0 3px var(--border-strong),0 0 0 5px rgba(255,255,255,.08)}
 .bg-pfollow{margin-top:2px;padding:5px 13px;border:1px solid var(--border-strong);border-radius:999px;font:800 .56rem/1 'Poppins',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--text)}
+.bg-pstats{display:flex;gap:4px;justify-content:center;width:100%;margin-top:2px}
+.bg-pstat{flex:1;max-width:64px;padding:4px 2px;border:1px solid var(--border);border-radius:8px;background:var(--fill-2);line-height:1.15;text-align:center}
+.bg-pstat b{display:block;font-size:.66rem}
+.bg-pstat small{display:block;font-size:.42rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2)}
 .bg-pname{font-size:1.16rem;font-weight:850;letter-spacing:-.03em;line-height:1.15}
 .bg-phandle{font-size:.6rem;color:var(--muted-2);font-family:'Poppins',sans-serif}
 .bg-ptag{font-size:.73rem;color:var(--muted);line-height:1.5;max-width:34ch}
@@ -836,6 +840,8 @@ html[data-theme="light"] .bg-device{background:linear-gradient(180deg,#f3f3f5,#c
 .canvas-widget[data-card-fit] .bg-phandle{font-size:clamp(6px,2.6cqh,.6rem)}
 .canvas-widget[data-card-fit] .bg-profile{gap:1.4cqh;padding:1cqh 2px}
 .canvas-widget[data-card-fit] .bg-pfollow{font-size:clamp(7px,2.8cqh,.56rem);padding:1.2cqh 3.4cqw}
+.canvas-widget[data-card-fit] .bg-pstat b{font-size:clamp(8px,3.4cqh,.66rem)}
+.canvas-widget[data-card-fit] .bg-pstat small{font-size:clamp(4.5px,1.8cqh,.42rem)}
 @container (max-height:340px){
   .canvas-widget[data-card-fit] .bg-ploc,
   .canvas-widget[data-card-fit] .bg-psocials{display:none}
@@ -1903,7 +1909,7 @@ const widgetTypes = [
   { category:'Text', type:'marquee-text', name:'Marquee', defaults:{content:'Scrolling...', speed:5} },
   { category:'Text', type:'typewriter', name:'Typewriter', defaults:{text:'Hello world', speed:80, color:'#ffffff'} },
   { category:'Text', type:'glitch-text', name:'Glitch Text', defaults:{content:'GLITCH', color:'#ffffff'} },
-  { category:'Profile', type:'profile-card', name:'Profile Card', isContainer:true, defaults:{preset:'minimal', slots:'avatar,name,handle,badges,tagline,location,socials,stats', nameEffect:'none', showRing:true, showBadges:true, showFollow:true} },
+  { category:'Profile', type:'profile-card', name:'Profile Card', isContainer:true, defaults:{preset:'minimal', slots:'avatar,name,handle,badges,tagline,location,socials,stats', nameEffect:'none', showRing:true, showBadges:true, showFollow:true, showStats:true} },
   { category:'Profile', type:'profile-circle', name:'Profile Circle', defaults:{src:'', borderColor:'#ffffff', showPresence:true} },
   { category:'Profile', type:'badges-showcase', name:'Badges Showcase', defaults:{title:'my badges', showLocked:false, size:44} },
   { category:'Profile', type:'level', name:'Level', defaults:{showLabel:true, showXP:true} },
@@ -2374,7 +2380,7 @@ function selectWidget(id, keepTab){
       ` contains <code>blob.vercel-storage.com</code>. web fonts and iframes can't load at all` +
       ` (use a system font stack like <code>system-ui, sans-serif</code>).</div>`;
   }
-  const KEY_LABELS = { showRing: 'avatar ring', showBadges: 'badge list', showFollow: 'follow button' };
+  const KEY_LABELS = { showRing: 'avatar ring', showBadges: 'badge list', showFollow: 'follow button', showStats: 'followers \u00b7 following \u00b7 views bar' };
   for (const key in def.defaults) {
     const val = s[key] ?? def.defaults[key];
     const label = KEY_LABELS[key] || key;
@@ -4512,6 +4518,8 @@ function pagePreview(w){
       const showRing = s.showRing !== false;
       const showBadges = s.showBadges !== false;
       const showFollow = s.showFollow !== false;
+      const showStats = s.showStats !== false
+        && (slots.includes('stats') || slots.includes('views') || s.showStats === true);
       const parts = [];
       if (slots.includes('avatar')) parts.push('<div class="bg-avatar' + (showRing ? ' has-ring' : '') + '">' + (profileData.avatar ? '<img src="' + esc(profileData.avatar) + '" alt="">' : esc(String(dname).charAt(0).toUpperCase())) + '</div>');
       if (slots.includes('name')) parts.push('<div class="bg-pname">' + esc(dname) + '</div>');
@@ -4519,7 +4527,7 @@ function pagePreview(w){
       if (slots.includes('tagline') && profileData.tagline) parts.push('<div class="bg-ptag">' + esc(profileData.tagline) + '</div>');
       if (slots.includes('location') && profileData.location) parts.push('<div class="bg-phandle bg-ploc">' + esc(profileData.location) + '</div>');
       if (slots.includes('socials') && socials.length) parts.push('<div class="bg-psocials">' + socials.slice(0, 5).map(so => '<span class="bg-psocial">' + (so.iconUrl ? '<img src="' + esc(so.iconUrl) + '" alt="">' : esc(domain(so.url).charAt(0).toUpperCase())) + '</span>').join('') + '</div>');
-      if (slots.includes('views')) parts.push('<div class="bg-phandle">' + fmt(views) + ' views</div>');
+      if (showStats) parts.push('<div class="bg-pstats"><div class="bg-pstat"><b>0</b><small>followers</small></div><div class="bg-pstat"><b>0</b><small>following</small></div><div class="bg-pstat"><b>' + fmt(views) + '</b><small>views</small></div></div>');
       if (showFollow) parts.push('<div class="bg-pfollow">follow</div>');
       return '<div class="bg-profile" style="padding:4px 0;cursor:default;">' + parts.join('') + '</div>';
     }

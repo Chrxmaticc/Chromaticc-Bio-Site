@@ -910,10 +910,11 @@ function renderWidgetInner(widget, s, ctx) {
          with the name, and anyone who wanted a view count gets the full pill. */
       const showName = slots.includes('name');
       const showHandle = slots.includes('handle') || showName;
-      const showStats = slots.includes('stats') || slots.includes('views');
-      /* card options: the avatar ring, the badge list and the follow pill are
-         all optional. old cards keep them, and the badge list no longer needs
-         the slots string to mention it. */
+      /* card options: the avatar ring, the badge list, the follow pill and the
+         followers/following/views bar are all optional. a card saved before the
+         bar switch existed keeps the slots rule, so old pages look the same. */
+      const showStats = s.showStats !== false
+        && (slots.includes('stats') || slots.includes('views') || s.showStats === true);
       const showRing = s.showRing !== false;
       const showBadges = s.showBadges !== false;
       const showFollow = s.showFollow !== false;
