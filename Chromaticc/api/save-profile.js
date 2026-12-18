@@ -633,6 +633,53 @@ async function handleAdmin(req, res) {
         return res.status(200).json(r.rows[0]);
       }
 
+      /* ─── SIGNUP KEYS: accounts are invite only ─── */
+      case 'key-create': {
+        const note = String(body.note || '').trim().slice(0, 120);
+        const days = Math.max(0, Math.min(parseInt(body.expiresDays) || 0, 365));
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const pick = () => Array.from(crypto.randomBytes(4), b => alphabet[b % alphabet.length]).join('');
+        const code = 'CHRM-' + pick() + '-' + pick() + '-' + pick();
+        await pool.query(
+          `INSERT INTO signup_keys (code, note, expires_at)
+           VALUES ($1, $2, CASE WHEN $3::int > 0 THEN NOW() + ($3::int || ' days')::interval ELSE NULL END)`,
+          [code, note || null, days]
+        );
+        await audit('key-create', null, { note, expiresDays: days, key: code });
+        return res.status(200).json({ ok: true, key: code });
+      }
+
+      case 'keys-list': {
+        const limit = Math.min(parseInt(req.query.limit) || 100, 300);
+        const r = await pool.query(
+          `SELECT k.code, k.note, k.created_at, k.expires_at, k.used_at, k.used_by,
+                  k.used_by_username, k.revoked, u.username AS used_username
+             FROM signup_keys k
+             LEFT JOIN users u ON u.id = k.used_by
+            ORDER BY k.created_at DESC LIMIT $1`, [limit]
+        );
+        return res.status(200).json({ keys: r.rows });
+      }
+
+      case 'key-revoke': {
+        const code = String(body.code || '').trim().toUpperCase();
+        const revoked = body.revoked !== false;
+        if (!code) return res.status(400).json({ error: 'missing key' });
+        const r = await pool.query('UPDATE signup_keys SET revoked = $1 WHERE code = $2', [revoked, code]);
+        if (!r.rowCount) return res.status(404).json({ error: 'key not found' });
+        await audit(revoked ? 'key-revoke' : 'key-restore', null, { key: code });
+        return res.status(200).json({ ok: true, revoked });
+      }
+
+      case 'key-delete': {
+        const code = String(body.code || '').trim().toUpperCase();
+        if (!code) return res.status(400).json({ error: 'missing key' });
+        const r = await pool.query('DELETE FROM signup_keys WHERE code = $1 AND used_at IS NULL', [code]);
+        if (!r.rowCount) return res.status(400).json({ error: 'used keys are kept as a record' });
+        await audit('key-delete', null, { key: code });
+        return res.status(200).json({ ok: true });
+      }
+
       /* ─── AUDIT LOG ─── */
       case 'audit-log': {
         const limit = Math.min(parseInt(req.query.limit) || 100, 500);

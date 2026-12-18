@@ -282,6 +282,11 @@ html[data-theme="dark"] .btn-submit::before{background:linear-gradient(120deg,tr
 
     <form class="form" id="signupForm" style="display:none;" autocomplete="on">
       <div class="field">
+        <label for="signupKey">invite key</label>
+        <input type="text" id="signupKey" name="key" required autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="CHRM-XXXX-XXXX-XXXX" style="letter-spacing:.08em;text-transform:uppercase;">
+      </div>
+      <div class="handle-note show" id="keyNote">accounts are invite only right now. ask the owner for a key.</div>
+      <div class="field">
         <label for="signupUsername">username</label>
         <input type="text" id="signupUsername" name="username" required autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="2-32 chars, letters/numbers/._-">
       </div>
@@ -411,8 +416,18 @@ tabSignup.addEventListener('click', () => {
   const raw = (params.get('handle') || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 32);
   const mode = (params.get('mode') || '').toLowerCase();
 
+  $('#signupKey').addEventListener('input', (e) => {
+    const el = e.target; const p = el.selectionStart;
+    el.value = el.value.toUpperCase();
+    try { el.setSelectionRange(p, p); } catch (err) {}
+  });
+
+  /* ?key=CHRM-... prefills the key and opens the signup tab */
+  const preKey = (params.get('key') || '').trim().toUpperCase().slice(0, 40);
+  if (preKey) $('#signupKey').value = preKey;
+
   if (mode === 'signup' && !raw) { tabSignup.click(); return; }
-  if (!raw) return;
+  if (!raw) { if (preKey) tabSignup.click(); return; }
 
   tabSignup.click();
   const input = $('#signupUsername');
@@ -520,6 +535,7 @@ loginForm.addEventListener('submit', async (e) => {
 /* Signup */
 signupForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const key = $('#signupKey').value.trim().toUpperCase();
   const username = $('#signupUsername').value.trim();
   const email = $('#signupEmail').value.trim();
   const password = $('#signupPassword').value;
@@ -528,6 +544,7 @@ signupForm.addEventListener('submit', async (e) => {
   const btn = $('#signupBtn');
   errEl.textContent = '';
 
+  if (!key) { errEl.textContent = 'an invite key is required'; return; }
   if (password !== confirm) { errEl.textContent = 'passwords do not match'; return; }
   if (password.length < 6) { errEl.textContent = 'password must be 6+ characters'; return; }
   if (!/^[a-zA-Z0-9_.-]{2,32}$/.test(username)) {
@@ -543,7 +560,7 @@ signupForm.addEventListener('submit', async (e) => {
     const res = await fetch(SIGNUP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, email, password }),
+      body: JSON.stringify({ key, username, email, password }),
       credentials: 'include'
     });
     const data = await res.json();

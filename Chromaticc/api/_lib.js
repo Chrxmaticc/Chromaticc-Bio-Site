@@ -130,6 +130,20 @@ export function ensureUserSchema() {
         CREATE INDEX IF NOT EXISTS follows_following_idx
           ON follows (following_id);
 
+        /* Signup keys: accounts are invite only, and a key is made in admin. */
+        CREATE TABLE IF NOT EXISTS signup_keys (
+          code             text PRIMARY KEY,
+          note             text,
+          created_at       timestamptz NOT NULL DEFAULT now(),
+          expires_at       timestamptz,
+          used_at          timestamptz,
+          used_by          bigint,
+          used_by_username text,
+          revoked          boolean NOT NULL DEFAULT false
+        );
+        CREATE INDEX IF NOT EXISTS signup_keys_created_idx
+          ON signup_keys (created_at DESC);
+
         /* The feedback survey. It was only ever created by setup-db.sh, so a
            deploy that landed before the script was run answered "surveys are
            not set up yet" and the dashboard showed "feedback failed". */

@@ -155,6 +155,23 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS notifications_user_idx
   ON notifications (user_id, created_at DESC);
 
+-- Signup keys: accounts are invite only, and a key is made in the admin panel.
+-- A key is single-use. The row stays after use so the admin list shows who
+-- joined with it; revoked keys stop working before they are used.
+CREATE TABLE IF NOT EXISTS signup_keys (
+  code             text PRIMARY KEY,
+  note             text,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  expires_at       timestamptz,
+  used_at          timestamptz,
+  used_by          bigint,
+  used_by_username text,
+  revoked          boolean NOT NULL DEFAULT false
+);
+
+CREATE INDEX IF NOT EXISTS signup_keys_created_idx
+  ON signup_keys (created_at DESC);
+
 -- The feedback survey. interest is which subscription they asked about, so the
 -- answers double as a waiting list.
 CREATE TABLE IF NOT EXISTS surveys (

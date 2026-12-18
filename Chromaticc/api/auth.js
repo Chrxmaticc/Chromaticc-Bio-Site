@@ -129,7 +129,9 @@ async function signup(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ message: 'Method not allowed' });
 
   const { username, email, password } = req.body || {};
+  const keyCode = String((req.body && req.body.key) || '').trim().toUpperCase();
   if (!username || !email || !password) return res.status(400).json({ message: 'Missing fields' });
+  if (!keyCode) return res.status(400).json({ message: 'An invite key is required to make an account' });
 
   if (!/^[a-zA-Z0-9_.-]{2,32}$/.test(username)) {
     return res.status(400).json({ message: 'Username: 2-32 chars, letters/numbers/._- only' });
@@ -139,6 +141,21 @@ async function signup(req, res) {
   }
 
   try {
+    /* accounts are invite only: a key made in the admin panel. check it first,
+       then claim it atomically after the user row exists, so two signups racing
+       for the same key cannot both win. */
+    const keyR = await pool.query(
+      'SELECT code, used_at, revoked, expires_at FROM signup_keys WHERE code = $1',
+      [keyCode]
+    );
+    const key = keyR.rows[0];
+    if (!key) return res.status(403).json({ message: 'That invite key is not valid' });
+    if (key.revoked) return res.status(403).json({ message: 'That invite key was revoked' });
+    if (key.used_at) return res.status(403).json({ message: 'That invite key was already used' });
+    if (key.expires_at && new Date(key.expires_at) <= new Date()) {
+      return res.status(403).json({ message: 'That invite key has expired' });
+    }
+
     /* A deleted account still owns its row, so it still owns its email address.
        Its username is free: the old row is renamed to a tombstone first and the
        name it had stays in deleted_username, so the record is still findable. */
@@ -172,6 +189,20 @@ async function signup(req, res) {
       [username, email, password_hash]
     );
     const user = created.rows[0];
+
+    const claimed = await pool.query(
+      `UPDATE signup_keys
+          SET used_at = NOW(), used_by = $1, used_by_username = $2
+        WHERE code = $3 AND used_at IS NULL AND revoked = FALSE
+          AND (expires_at IS NULL OR expires_at > NOW())`,
+      [user.id, user.username, keyCode]
+    );
+    if (!claimed.rowCount) {
+      /* lost the race for the key, or it was revoked mid-signup */
+      await pool.query('DELETE FROM profiles WHERE user_id = $1', [user.id]).catch(() => {});
+      await pool.query('DELETE FROM users WHERE id = $1', [user.id]).catch(() => {});
+      return res.status(403).json({ message: 'That invite key is no longer valid' });
+    }
 
     // seed empty profile row
     await pool.query(

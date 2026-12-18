@@ -217,6 +217,7 @@ input,select,textarea{font-family:inherit;}
     <span class="topbar-tag">ADMIN</span>
     <div class="topbar-spacer"></div>
     <button class="topbar-btn active" id="tabUsers" type="button">users</button>
+    <button class="topbar-btn" id="tabKeys" type="button">keys</button>
     <button class="topbar-btn" id="tabAudit" type="button">audit</button>
     <button class="topbar-btn" id="tabSurveys" type="button">surveys</button>
     <button class="topbar-btn" id="tabFiles" type="button">files</button>
@@ -248,6 +249,40 @@ input,select,textarea{font-family:inherit;}
     </div>
     <div class="detail-col" id="detailCol">
       <div class="detail-empty">// select a user to see details</div>
+    </div>
+  </div>
+
+  <!-- KEYS TAB -->
+  <div class="layout full" id="keysLayout" style="display:none;">
+    <div style="padding:24px;">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Signup keys</span>
+          <span id="keyCount" style="font-size:0.6rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;">—</span>
+        </div>
+        <p style="font-size:0.72rem;color:var(--muted);font-family:'Poppins',sans-serif;line-height:1.6;margin-bottom:14px;">// new accounts need a key. each key works once. make a key, send it to the person, and they paste it on the signup page.</p>
+        <div class="grid-3">
+          <div class="field">
+            <label>Note (who it is for)</label>
+            <input type="text" id="keyNoteInput" placeholder="optional" maxlength="120">
+          </div>
+          <div class="field">
+            <label>Expires</label>
+            <select id="keyExpiry">
+              <option value="0">never</option>
+              <option value="1">1 day</option>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end;">
+            <button class="btn btn-primary btn-full" id="makeKeyBtn" type="button">generate key</button>
+          </div>
+        </div>
+        <div class="audit-list" id="keyList" style="margin-top:16px;">
+          <div class="detail-empty" style="padding:20px;">// loading…</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -472,18 +507,20 @@ $('#logoutBtn').onclick = () => {
 
 /* ── TABS ── */
 function showTab(name){
-  ['users','audit','surveys','files','system'].forEach(t => {
+  ['users','keys','audit','surveys','files','system'].forEach(t => {
     const btn = $('#tab' + t.charAt(0).toUpperCase() + t.slice(1));
     const layout = $('#' + t + 'Layout');
     if (btn) btn.classList.toggle('active', t === name);
     if (layout) layout.style.display = (t === name) ? '' : 'none';
   });
+  if (name === 'keys') loadKeys();
   if (name === 'audit') loadAudit();
   if (name === 'surveys') loadSurveys();
   if (name === 'files') loadHostFiles();
   if (name === 'system') loadHealth();
 }
 $('#tabUsers').onclick = () => showTab('users');
+$('#tabKeys').onclick = () => showTab('keys');
 $('#tabAudit').onclick = () => showTab('audit');
 $('#tabSurveys').onclick = () => showTab('surveys');
 $('#tabFiles').onclick = () => showTab('files');
@@ -493,11 +530,108 @@ $('#refreshBtn').onclick = () => {
   loadStats();
   const active = document.querySelector('.topbar-btn.active').id;
   if (active === 'tabUsers') loadUsers($('#userSearch').value.trim());
+  if (active === 'tabKeys') loadKeys();
   if (active === 'tabAudit') loadAudit();
   if (active === 'tabSurveys') loadSurveys();
   if (active === 'tabFiles') loadHostFiles();
   if (active === 'tabSystem') loadHealth();
 };
+
+/* ── SIGNUP KEYS ── */
+async function loadKeys(){
+  const list = $('#keyList');
+  try {
+    const d = await api('keys-list');
+    const rows = d.keys || [];
+    const now = Date.now();
+    const isActive = k => !k.used_at && !k.revoked && !(k.expires_at && new Date(k.expires_at).getTime() <= now);
+    const active = rows.filter(isActive).length;
+    $('#keyCount').textContent = active + ' unused · ' + rows.length + ' total';
+
+    if (!rows.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;padding:8px 2px;">// no keys yet</div>';
+      return;
+    }
+
+    list.innerHTML = rows.map(k => {
+      const expired = !k.used_at && k.expires_at && new Date(k.expires_at).getTime() <= now;
+      const status = k.used_at
+        ? '<span style="color:var(--success);">used by @' + esc(k.used_username || k.used_by_username || k.used_by || '?') + ' · ' + esc(new Date(k.used_at).toLocaleString()) + '</span>'
+        : k.revoked
+          ? '<span style="color:var(--danger);">revoked</span>'
+          : expired
+            ? '<span style="color:var(--muted);">expired ' + esc(new Date(k.expires_at).toLocaleString()) + '</span>'
+            : '<span style="color:#fff;">unused</span>' + (k.expires_at ? ' · expires ' + esc(new Date(k.expires_at).toLocaleString()) : '');
+      return `
+      <div class="audit-row" style="align-items:flex-start;flex-direction:column;gap:6px;">
+        <div style="display:flex;gap:10px;width:100%;align-items:center;flex-wrap:wrap;">
+          <span class="audit-action" style="min-width:210px;letter-spacing:0.08em;${k.used_at || k.revoked || expired ? 'opacity:.55;' : ''}">${esc(k.code)}</span>
+          <span class="audit-target" style="flex:1 1 140px;min-width:120px;white-space:normal;overflow:visible;text-overflow:clip;">${status}</span>
+          <span class="audit-time">${esc(new Date(k.created_at).toLocaleString())}</span>
+        </div>
+        ${k.note ? `<div class="audit-target" style="white-space:normal;">note: ${esc(k.note)}</div>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline" type="button" data-copy="${esc(k.code)}" style="padding:5px 10px;font-size:0.62rem;">copy key</button>
+          ${k.used_at ? '' : `<button class="btn btn-outline" type="button" data-copy="${esc(location.origin + '/accounts.html?mode=signup&key=' + encodeURIComponent(k.code))}" style="padding:5px 10px;font-size:0.62rem;">copy signup link</button>`}
+          ${k.used_at ? '' : `<button class="btn btn-outline" type="button" data-toggle="${esc(k.code)}" data-to="${k.revoked ? '0' : '1'}" style="padding:5px 10px;font-size:0.62rem;">${k.revoked ? 'restore' : 'revoke'}</button>`}
+          ${k.used_at ? '' : `<button class="btn btn-danger" type="button" data-drop="${esc(k.code)}" style="padding:5px 10px;font-size:0.62rem;">delete</button>`}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = `<div style="color:var(--danger);font-family:'JetBrains Mono',monospace;font-size:0.72rem;padding:8px 2px;">// ${esc(e.message)}</div>`;
+    toast('keys failed: ' + e.message, 'err');
+  }
+}
+
+$('#makeKeyBtn').onclick = async () => {
+  const btn = $('#makeKeyBtn');
+  btn.disabled = true;
+  try {
+    const note = $('#keyNoteInput').value.trim();
+    const expiresDays = parseInt($('#keyExpiry').value) || 0;
+    const r = await api('key-create', { body: { note, expiresDays } });
+    $('#keyNoteInput').value = '';
+    try { await navigator.clipboard.writeText(r.key); toast('key made and copied: ' + r.key, 'ok'); }
+    catch (err) { toast('key made: ' + r.key, 'ok'); }
+    await modal({ title: 'New signup key', body: 'Send this to the person. It works once. Click the box to select it.', code: r.key, confirmText: 'done' });
+    loadKeys();
+  } catch(e) { toast('failed: ' + e.message, 'err'); }
+  btn.disabled = false;
+};
+
+$('#keyList').addEventListener('click', async (e) => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.copy); toast('copied', 'ok'); }
+    catch (err) { toast('copy failed', 'err'); }
+    return;
+  }
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) {
+    const revoked = tog.dataset.to === '1';
+    if (revoked) {
+      const ok = await modal({ title: 'Revoke ' + tog.dataset.toggle + '?', body: 'The key stops working for new signups. You can restore it later.', confirmText: 'revoke', danger: true });
+      if (!ok) return;
+    }
+    try {
+      await api('key-revoke', { body: { code: tog.dataset.toggle, revoked } });
+      toast(revoked ? 'key revoked' : 'key restored', 'ok');
+      loadKeys();
+    } catch (err) { toast('failed: ' + err.message, 'err'); }
+    return;
+  }
+  const drop = e.target.closest('[data-drop]');
+  if (drop) {
+    const ok = await modal({ title: 'Delete ' + drop.dataset.drop + '?', body: 'The key is removed for good. It was never used.', confirmText: 'delete', danger: true });
+    if (!ok) return;
+    try {
+      await api('key-delete', { body: { code: drop.dataset.drop } });
+      toast('key deleted', 'ok');
+      loadKeys();
+    } catch (err) { toast('failed: ' + err.message, 'err'); }
+  }
+});
 
 /* ── SURVEYS ── */
 async function loadSurveys(){
